@@ -32,6 +32,7 @@ canvas#game{display:block;width:100%;height:100%}
 .btns{position:fixed;bottom:118px;right:14px;z-index:20;display:flex;flex-direction:column;gap:6px;align-items:flex-end}
 .abtn{background:#22c55e;color:#052e16;border:none;padding:8px 12px;border-radius:10px;font-weight:bold;font-size:11px;cursor:pointer;box-shadow:0 4px 10px rgba(0,0,0,.3)}
 .sbtn{background:#f59e0b;color:#451a03}
+.admbtn{background:linear-gradient(90deg,#f59e0b,#eab308);color:#1e1b4b;border:1px solid #fef08a}
 #chat{position:fixed;bottom:14px;left:14px;z-index:20;width:240px;max-width:58vw;pointer-events:auto}
 #msgs{max-height:110px;overflow-y:auto;background:rgba(15,23,42,.82);border:1px solid #334155;border-radius:10px;padding:7px;font-size:11px;margin-bottom:5px;display:flex;flex-direction:column;gap:3px}
 .crow{display:flex;gap:4px}
@@ -80,6 +81,8 @@ canvas#game{display:block;width:100%;height:100%}
 </div>
 
 <div class="btns" id="actBtns" style="display:none">
+  <button class="abtn admbtn" id="admAnnBtn" style="display:none" onclick="adminAnnounce()">📢 Duyuru Yap</button>
+  <button class="abtn admbtn" id="admTpBtn" style="display:none" onclick="adminTeleport()">⚡ Meydana Işınlan</button>
   <button class="abtn" id="actBtn" onclick="doAction()">✨ Etkileşim</button>
   <button class="abtn sbtn" onclick="doTask()">🎁 Görev (+25)</button>
 </div>
@@ -117,7 +120,7 @@ let me = null;
 let others = {};
 let pts = 0;
 
-function drawCharSprite(ctx, x, y, type, color, scale=1, t=0, name='') {
+function drawCharSprite(ctx, x, y, type, color, scale=1, t=0, name='', isAdmin=false) {
   ctx.save();
   ctx.translate(x, y);
   ctx.scale(scale, scale);
@@ -131,24 +134,19 @@ function drawCharSprite(ctx, x, y, type, color, scale=1, t=0, name='') {
   const bob = Math.sin(t * 6) * 1.5;
 
   if (type === 'hunter') {
-    // Avcı Pelerini
     ctx.fillStyle = '#14532d';
     ctx.beginPath();
     ctx.moveTo(-12, -4+bob); ctx.lineTo(12, -4+bob); ctx.lineTo(15, 16); ctx.lineTo(-15, 16);
     ctx.fill();
-    // Gövde
     ctx.fillStyle = color;
     ctx.fillRect(-9, -4+bob, 18, 18);
-    // Kemer
     ctx.fillStyle = '#78350f';
     ctx.fillRect(-9, 6+bob, 18, 3);
-    // Kafa & Avcı Başlığı
     ctx.fillStyle = '#fde68a';
     ctx.beginPath(); ctx.arc(0, -12+bob, 8, 0, Math.PI*2); ctx.fill();
     ctx.fillStyle = '#166534';
     ctx.beginPath(); ctx.arc(0, -14+bob, 8.5, Math.PI, 0); ctx.fill();
     ctx.fillRect(-10, -15+bob, 20, 3);
-    // Yay Detayı
     ctx.strokeStyle = '#d97706';
     ctx.lineWidth = 2.5;
     ctx.beginPath();
@@ -159,41 +157,34 @@ function drawCharSprite(ctx, x, y, type, color, scale=1, t=0, name='') {
     ctx.beginPath(); ctx.moveTo(13, -8+bob); ctx.lineTo(13, 12+bob); ctx.stroke();
 
   } else if (type === 'mystic') {
-    // Gizemli Koyu Pelerin
     ctx.fillStyle = '#1e1b4b';
     ctx.beginPath();
     ctx.moveTo(0, -22+bob); ctx.lineTo(16, 17); ctx.lineTo(-16, 17);
     ctx.closePath(); ctx.fill();
-    // İç Aura Şeridi
     ctx.strokeStyle = color;
     ctx.lineWidth = 2;
     ctx.beginPath(); ctx.moveTo(0, -6+bob); ctx.lineTo(0, 16); ctx.stroke();
-    // Kapüşon & Gölgeli Yüz
     ctx.fillStyle = '#312e81';
     ctx.beginPath(); ctx.arc(0, -12+bob, 9.5, 0, Math.PI*2); ctx.fill();
     ctx.fillStyle = '#090d16';
     ctx.beginPath(); ctx.arc(0, -11+bob, 6.5, 0, Math.PI*2); ctx.fill();
-    // Parlayan Gizemli Gözler
     ctx.fillStyle = color;
     ctx.fillRect(-3.5, -12+bob, 2.5, 2);
     ctx.fillRect(1.5, -12+bob, 2.5, 2);
 
   } else if (type === 'mage') {
-    // Büyülü Cübbe
     ctx.fillStyle = '#1d4ed8';
     ctx.beginPath();
     ctx.moveTo(-10, -5+bob); ctx.lineTo(10, -5+bob); ctx.lineTo(14, 17); ctx.lineTo(-14, 17);
     ctx.fill();
     ctx.fillStyle = color;
     ctx.fillRect(-3, -4+bob, 6, 20);
-    // Kafa & Büyücü Şapkası
     ctx.fillStyle = '#fde68a';
     ctx.beginPath(); ctx.arc(0, -11+bob, 7.5, 0, Math.PI*2); ctx.fill();
     ctx.fillStyle = '#1e3a8a';
     ctx.beginPath();
     ctx.moveTo(-13, -15+bob); ctx.lineTo(13, -15+bob); ctx.lineTo(0, -30+bob);
     ctx.closePath(); ctx.fill();
-    // Süzülen Büyü Küresi
     const orbY = -4 + Math.sin(t * 8) * 3;
     ctx.fillStyle = color;
     ctx.beginPath(); ctx.arc(-15, orbY, 4, 0, Math.PI*2); ctx.fill();
@@ -201,33 +192,27 @@ function drawCharSprite(ctx, x, y, type, color, scale=1, t=0, name='') {
     ctx.beginPath(); ctx.arc(-16, orbY-1, 1.5, 0, Math.PI*2); ctx.fill();
 
   } else if (type === 'knight') {
-    // Şövalye Zırhı
     ctx.fillStyle = '#64748b';
     ctx.fillRect(-10, -5+bob, 20, 20);
     ctx.fillStyle = color;
     ctx.fillRect(-8, -3+bob, 16, 6);
-    // Kask
     ctx.fillStyle = '#94a3b8';
     ctx.beginPath(); ctx.arc(0, -13+bob, 8.5, 0, Math.PI*2); ctx.fill();
     ctx.fillStyle = '#0f172a';
     ctx.fillRect(-5, -14+bob, 10, 3);
-    // Kalkan
     ctx.fillStyle = color;
     ctx.beginPath(); ctx.arc(-12, 4+bob, 6, 0, Math.PI*2); ctx.fill();
 
   } else if (type === 'ranger') {
-    // Kaşif Kıyafeti
     ctx.fillStyle = color;
     ctx.fillRect(-9, -5+bob, 18, 19);
     ctx.fillStyle = '#fde68a';
     ctx.beginPath(); ctx.arc(0, -12+bob, 8, 0, Math.PI*2); ctx.fill();
-    // Kaşif Şapkası
     ctx.fillStyle = '#92400e';
     ctx.fillRect(-12, -16+bob, 24, 3);
     ctx.fillRect(-7, -21+bob, 14, 5);
 
   } else {
-    // Siber Karakter
     ctx.fillStyle = '#0f172a';
     ctx.fillRect(-9, -5+bob, 18, 19);
     ctx.strokeStyle = color;
@@ -235,16 +220,30 @@ function drawCharSprite(ctx, x, y, type, color, scale=1, t=0, name='') {
     ctx.strokeRect(-9, -5+bob, 18, 19);
     ctx.fillStyle = '#cbd5e1';
     ctx.beginPath(); ctx.arc(0, -12+bob, 8, 0, Math.PI*2); ctx.fill();
-    // Neon Vizör
     ctx.fillStyle = color;
     ctx.fillRect(-6, -14+bob, 12, 4);
+  }
+
+  // Admin Tacı
+  if (isAdmin) {
+    ctx.fillStyle = '#facc15';
+    ctx.beginPath();
+    ctx.moveTo(-7, -24+bob);
+    ctx.lineTo(-7, -30+bob);
+    ctx.lineTo(-3, -27+bob);
+    ctx.lineTo(0, -32+bob);
+    ctx.lineTo(3, -27+bob);
+    ctx.lineTo(7, -30+bob);
+    ctx.lineTo(7, -24+bob);
+    ctx.closePath();
+    ctx.fill();
   }
 
   if (name) {
     ctx.font = 'bold 11px sans-serif';
     ctx.textAlign = 'center';
-    ctx.fillStyle = '#fff';
-    ctx.fillText(name, 0, -33);
+    ctx.fillStyle = isAdmin ? '#facc15' : '#fff';
+    ctx.fillText(isAdmin ? '👑 ' + name : name, 0, isAdmin ? -37 : -33);
   }
   ctx.restore();
 }
@@ -301,12 +300,13 @@ function doRegister() {
   const u = document.getElementById('rUser').value.trim();
   const p = document.getElementById('rPass').value.trim();
   const err = document.getElementById('rErr');
+  if (u.toLowerCase() === 'admin') { err.textContent = 'Bu kullanıcı adı ayrılmıştır!'; return; }
   if (u.length < 2 || p.length < 2) { err.textContent = 'Kullanıcı adı ve şifre en az 2 karakter olmalı.'; return; }
   usersDB.get(u).once(data => {
     if (data && data.pass) {
       err.textContent = 'Bu kullanıcı adı zaten alınmış!';
     } else {
-      const profile = { name: u, pass: p, charType: selChar, color: selCol, x: 400, y: 300 };
+      const profile = { name: u, pass: p, charType: selChar, color: selCol, isAdmin: false };
       usersDB.get(u).put(profile);
       startGame(profile);
     }
@@ -318,6 +318,13 @@ function doLogin() {
   const p = document.getElementById('lPass').value.trim();
   const err = document.getElementById('lErr');
   if (!u || !p) { err.textContent = 'Lütfen kullanıcı adı ve şifre gir.'; return; }
+
+  // Özel Admin Girişi
+  if (u.toLowerCase() === 'admin' && p === 'Memo2016') {
+    startGame({ name: 'Admin', charType: 'mystic', color: '#facc15', isAdmin: true });
+    return;
+  }
+
   usersDB.get(u).once(data => {
     if (!data || !data.pass) {
       err.textContent = 'Böyle bir hesap bulunamadı. Kaydol sekmesinden hesap açabilirsin.';
@@ -330,7 +337,14 @@ function doLogin() {
 }
 
 function startGame(profile) {
-  me = { name: profile.name, charType: profile.charType || 'hunter', color: profile.color || '#22c55e', x: 400, y: 300 };
+  me = {
+    name: profile.name,
+    charType: profile.charType || 'hunter',
+    color: profile.color || '#22c55e',
+    isAdmin: !!profile.isAdmin,
+    x: 400,
+    y: 300
+  };
   document.getElementById('auth').style.display = 'none';
   document.getElementById('hud').style.display = 'flex';
   document.getElementById('actBtns').style.display = 'flex';
@@ -338,9 +352,16 @@ function startGame(profile) {
   document.getElementById('joy').style.display = 'block';
 
   const cObj = CHARS.find(c => c.id === me.charType) || CHARS[0];
-  document.getElementById('roleBdg').textContent = cObj.icon + ' ' + cObj.name;
+  if (me.isAdmin) {
+    document.getElementById('roleBdg').textContent = '👑 Kurucu Admin';
+    document.getElementById('roleBdg').style.color = '#facc15';
+    document.getElementById('admAnnBtn').style.display = 'block';
+    document.getElementById('admTpBtn').style.display = 'block';
+  } else {
+    document.getElementById('roleBdg').textContent = cObj.icon + ' ' + cObj.name;
+  }
 
-  addChat('Sistem', 'Hoş geldin ' + me.name + ' (' + cObj.name + ')!');
+  addChat('Sistem', 'Hoş geldin ' + me.name + '!', true);
   syncPos();
 
   playersDB.map().on((val, id) => {
@@ -349,20 +370,32 @@ function startGame(profile) {
 
   chatDB.map().once(val => {
     if (val && val.u && val.t && (Date.now() - (val.ts || 0) < 60000)) {
-      addChat(val.u, val.t);
+      addChat(val.u, val.t, val.adm);
     }
   });
 }
 
 function syncPos() {
   if (!me) return;
-  playersDB.get(me.name).put({ name: me.name, charType: me.charType, color: me.color, x: Math.round(me.x), y: Math.round(me.y), ts: Date.now() });
+  playersDB.get(me.name).put({
+    name: me.name,
+    charType: me.charType,
+    color: me.color,
+    isAdmin: me.isAdmin,
+    x: Math.round(me.x),
+    y: Math.round(me.y),
+    ts: Date.now()
+  });
 }
 
-function addChat(u, t) {
+function addChat(u, t, isAdm=false) {
   const m = document.getElementById('msgs');
   const d = document.createElement('div');
-  d.innerHTML = `<b style="color:#38bdf8">${u}:</b> ${t}`;
+  if (isAdm) {
+    d.innerHTML = `<b style="color:#facc15">👑 [${u}]:</b> <span style="color:#fef08a">${t}</span>`;
+  } else {
+    d.innerHTML = `<b style="color:#38bdf8">${u}:</b> ${t}`;
+  }
   m.appendChild(d);
   m.scrollTop = m.scrollHeight;
 }
@@ -371,14 +404,29 @@ function sendMsg() {
   const inp = document.getElementById('cInp');
   const txt = inp.value.trim();
   if (!txt || !me) return;
-  chatDB.set({ u: me.name, t: txt, ts: Date.now() });
+  chatDB.set({ u: me.name, t: txt, adm: me.isAdmin, ts: Date.now() });
   inp.value = '';
+}
+
+function adminAnnounce() {
+  if (!me || !me.isAdmin) return;
+  const msg = prompt('Tüm dünyaya gönderilecek duyuru mesajını yaz:');
+  if (msg && msg.trim()) {
+    chatDB.set({ u: 'ADMIN DUYURU', t: '📢 ' + msg.trim(), adm: true, ts: Date.now() });
+  }
+}
+
+function adminTeleport() {
+  if (!me || !me.isAdmin) return;
+  me.x = 600;
+  me.y = 450;
+  syncPos();
 }
 
 function doAction() {
   if (!me) return;
   const cObj = CHARS.find(c => c.id === me.charType) || CHARS[0];
-  chatDB.set({ u: me.name, t: cObj.icon + ' özel yeteneğini kullandı!', ts: Date.now() });
+  chatDB.set({ u: me.name, t: cObj.icon + ' özel yeteneğini kullandı!', adm: me.isAdmin, ts: Date.now() });
 }
 
 function doTask() {
@@ -424,8 +472,9 @@ function loop(now) {
     if (keys['d'] || keys['arrowright']) vx = 1;
 
     if (vx || vy) {
-      me.x = Math.max(40, Math.min(1160, me.x + vx * 3.5));
-      me.y = Math.max(40, Math.min(860, me.y + vy * 3.5));
+      const spd = me.isAdmin ? 5.2 : 3.5;
+      me.x = Math.max(40, Math.min(1160, me.x + vx * spd));
+      me.y = Math.max(40, Math.min(860, me.y + vy * spd));
       if (now - lastSync > 120) { syncPos(); lastSync = now; }
     }
 
@@ -435,14 +484,12 @@ function loop(now) {
     ctx.save();
     ctx.translate(camX, camY);
 
-    // Zemin Izgarası
     ctx.fillStyle = '#1e293b';
     ctx.fillRect(0, 0, 1200, 900);
     ctx.strokeStyle = '#334155';
     for (let gx=0; gx<=1200; gx+=60) { ctx.beginPath(); ctx.moveTo(gx,0); ctx.lineTo(gx,900); ctx.stroke(); }
     for (let gy=0; gy<=900; gy+=60) { ctx.beginPath(); ctx.moveTo(0,gy); ctx.lineTo(1200,gy); ctx.stroke(); }
 
-    // Bölgeler
     ctx.fillStyle = 'rgba(2,132,199,0.25)'; ctx.fillRect(80, 80, 260, 200);
     ctx.fillStyle = '#38bdf8'; ctx.font = 'bold 14px sans-serif'; ctx.fillText('☕ Kafe & Sohbet Alanı', 110, 110);
 
@@ -451,16 +498,14 @@ function loop(now) {
 
     document.getElementById('locBdg').textContent = (me.x < 350 && me.y < 300) ? '☕ Kafe' : (me.x > 800 && me.y > 540) ? '🌲 Orman' : '📍 Meydan';
 
-    // Diğer Oyuncular
     const t = now / 1000;
     Object.values(others).forEach(o => {
       if (Date.now() - (o.ts || 0) < 30000) {
-        drawCharSprite(ctx, o.x, o.y, o.charType || 'hunter', o.color || '#38bdf8', 1, t, o.name);
+        drawCharSprite(ctx, o.x, o.y, o.charType || 'hunter', o.color || '#38bdf8', 1, t, o.name, !!o.isAdmin);
       }
     });
 
-    // Kendi Karakterimiz
-    drawCharSprite(ctx, me.x, me.y, me.charType, me.color, 1.05, (vx||vy)?t:0, me.name);
+    drawCharSprite(ctx, me.x, me.y, me.charType, me.color, 1.05, (vx||vy)?t:0, me.name, me.isAdmin);
     ctx.restore();
   }
   requestAnimationFrame(loop);
