@@ -7,39 +7,46 @@
 <script src="https://cdn.jsdelivr.net/npm/gun/gun.js"></script>
 <style>
 *{box-sizing:border-box;margin:0;padding:0;font-family:'Segoe UI',sans-serif;user-select:none}
-html,body{width:100%;height:100%;overflow:hidden;background:#090d16;color:#fff}
-#auth{position:fixed;inset:0;z-index:100;background:radial-gradient(circle at center,#16213e 0%,#090d16 100%);display:flex;justify-content:center;align-items:center;padding:15px}
-.box{background:rgba(15,23,42,.95);border:1px solid #334155;padding:20px;border-radius:18px;width:100%;max-width:360px;text-align:center;max-height:94vh;overflow-y:auto;box-shadow:0 20px 50px rgba(0,0,0,.6)}
+html,body{width:100%;height:100%;overflow:hidden;background:#060911;color:#fff}
+#auth{position:fixed;inset:0;z-index:100;background:radial-gradient(circle at center,#172554 0%,#060911 100%);display:flex;justify-content:center;align-items:center;padding:15px}
+.box{background:rgba(15,23,42,.96);border:1px solid #334155;padding:20px;border-radius:18px;width:100%;max-width:370px;text-align:center;max-height:94vh;overflow-y:auto;box-shadow:0 24px 60px rgba(0,0,0,.75)}
 .box h2{margin-bottom:14px;font-size:21px;background:linear-gradient(90deg,#38bdf8,#a855f7);-webkit-background-clip:text;-webkit-text-fill-color:transparent}
 .tabs{display:flex;background:#0f172a;border-radius:10px;padding:4px;margin-bottom:14px;border:1px solid #1e293b}
 .tab{flex:1;padding:8px;border:none;background:transparent;color:#94a3b8;font-weight:bold;font-size:13px;border-radius:7px;cursor:pointer;transition:.2s}
 .tab.active{background:#0284c7;color:#fff;box-shadow:0 2px 8px rgba(2,132,199,.4)}
 .inp{width:100%;padding:10px 12px;border-radius:9px;border:1px solid #475569;background:#0f172a;color:#fff;font-size:13px;margin-bottom:9px;outline:none}
 .inp:focus{border-color:#38bdf8}
-.btn{width:100%;padding:11px;background:linear-gradient(90deg,#0284c7,#2563eb);color:#fff;border:none;border-radius:9px;font-size:14px;font-weight:bold;cursor:pointer;margin-top:4px}
+.btn{width:100%;padding:11px;background:linear-gradient(90deg,#0284c7,#2563eb);color:#fff;border:none;border-radius:9px;font-size:14px;font-weight:bold;cursor:pointer;margin-top:4px;box-shadow:0 4px 14px rgba(2,132,199,.35)}
 .btn:active{transform:scale(.98)}
+.btn-join{background:linear-gradient(90deg,#16a34a,#22c55e);box-shadow:0 4px 15px rgba(34,197,94,.4)}
 .err{color:#f87171;font-size:12px;min-height:16px;margin-bottom:6px}
-.char-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:10px 0}
-.char-card{background:#0f172a;border:2px solid #334155;border-radius:12px;padding:8px 4px;cursor:pointer;display:flex;flex-direction:column;align-items:center;transition:.2s}
+.char-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin:8px 0}
+.char-card{background:#0f172a;border:2px solid #334155;border-radius:12px;padding:6px 4px;cursor:pointer;display:flex;flex-direction:column;align-items:center;transition:.2s}
 .char-card.sel{border-color:#38bdf8;background:#1e293b;transform:translateY(-2px);box-shadow:0 4px 12px rgba(56,189,248,.25)}
-.char-card span{font-size:11px;font-weight:bold;margin-top:4px;color:#e2e8f0}
-.cols{display:flex;justify-content:center;gap:8px;margin:10px 0}
-.col{width:24px;height:24px;border-radius:50%;border:2px solid transparent;cursor:pointer;transition:.2s}
+.char-card span{font-size:10.5px;font-weight:bold;margin-top:3px;color:#e2e8f0}
+.cols{display:flex;justify-content:center;gap:8px;margin:8px 0}
+.col{width:23px;height:23px;border-radius:50%;border:2px solid transparent;cursor:pointer;transition:.2s}
 .col.sel{border-color:#fff;transform:scale(1.2)}
+.lobby-preview{background:radial-gradient(circle,#1e293b 0%,#0f172a 100%);border:1px solid #334155;border-radius:14px;padding:12px;margin:10px 0;display:flex;flex-direction:column;align-items:center}
+.spawn-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:7px;margin:8px 0 12px}
+.spawn-opt{background:#0f172a;border:1.5px solid #334155;border-radius:10px;padding:8px;font-size:11.5px;font-weight:bold;cursor:pointer;color:#cbd5e1;transition:.2s}
+.spawn-opt.sel{border-color:#22c55e;background:rgba(34,197,94,.15);color:#fff}
 canvas#game{display:block;width:100%;height:100%}
 .top{position:fixed;top:10px;left:10px;right:10px;z-index:10;display:flex;justify-content:space-between;gap:5px;pointer-events:none;flex-wrap:wrap}
-.bdg{background:rgba(15,23,42,.88);border:1px solid #334155;padding:6px 11px;border-radius:12px;font-size:11px;font-weight:bold;backdrop-filter:blur(4px)}
+.bdg{background:rgba(15,23,42,.88);border:1px solid #334155;padding:6px 11px;border-radius:12px;font-size:11px;font-weight:bold;backdrop-filter:blur(6px)}
 .btns{position:fixed;bottom:118px;right:14px;z-index:20;display:flex;flex-direction:column;gap:6px;align-items:flex-end}
-.abtn{background:#22c55e;color:#052e16;border:none;padding:8px 12px;border-radius:10px;font-weight:bold;font-size:11px;cursor:pointer;box-shadow:0 4px 10px rgba(0,0,0,.3)}
+.abtn{background:#22c55e;color:#052e16;border:none;padding:8px 12px;border-radius:10px;font-weight:bold;font-size:11px;cursor:pointer;box-shadow:0 4px 10px rgba(0,0,0,.35)}
 .sbtn{background:#f59e0b;color:#451a03}
+.fbtn{background:linear-gradient(90deg,#0284c7,#38bdf8);color:#fff}
 .admbtn{background:linear-gradient(90deg,#f59e0b,#eab308);color:#1e1b4b;border:1px solid #fef08a}
-#chat{position:fixed;bottom:14px;left:14px;z-index:20;width:240px;max-width:58vw;pointer-events:auto}
-#msgs{max-height:110px;overflow-y:auto;background:rgba(15,23,42,.82);border:1px solid #334155;border-radius:10px;padding:7px;font-size:11px;margin-bottom:5px;display:flex;flex-direction:column;gap:3px}
+#chat{position:fixed;bottom:14px;left:14px;z-index:20;width:245px;max-width:58vw;pointer-events:auto}
+#msgs{max-height:112px;overflow-y:auto;background:rgba(15,23,42,.85);border:1px solid #334155;border-radius:10px;padding:7px;font-size:11px;margin-bottom:5px;display:flex;flex-direction:column;gap:3px}
 .crow{display:flex;gap:4px}
 .crow input{flex:1;padding:7px 9px;border-radius:8px;border:1px solid #475569;background:rgba(15,23,42,.92);color:#fff;font-size:11px;outline:none}
 .crow button{padding:7px 11px;border-radius:8px;border:none;background:#0284c7;color:#fff;font-weight:bold;font-size:11px;cursor:pointer}
 #joy{position:fixed;bottom:18px;right:18px;width:92px;height:92px;border-radius:50%;background:rgba(255,255,255,.08);border:2px solid rgba(255,255,255,.22);z-index:20;touch-action:none}
 #knob{position:absolute;top:27px;left:27px;width:34px;height:34px;border-radius:50%;background:rgba(56,189,248,.85);pointer-events:none}
+#toast{position:fixed;top:52px;left:50%;transform:translateX(-50%);background:rgba(15,23,42,.95);border:1px solid #38bdf8;padding:8px 16px;border-radius:20px;font-size:12px;font-weight:bold;z-index:50;display:none;box-shadow:0 6px 20px rgba(0,0,0,.5)}
 </style>
 </head>
 <body>
@@ -47,35 +54,54 @@ canvas#game{display:block;width:100%;height:100%}
 <div id="auth">
   <div class="box">
     <h2>Gel Konuşalım 3B</h2>
-    <div class="tabs">
-      <button class="tab active" id="tabLogin" onclick="switchMode('login')">Giriş Yap</button>
-      <button class="tab" id="tabReg" onclick="switchMode('reg')">Kaydol</button>
+
+    <!-- ADIM 1: GİRİŞ / KAYIT -->
+    <div id="stepAuth">
+      <div class="tabs">
+        <button class="tab active" id="tabLogin" onclick="switchMode('login')">Giriş Yap</button>
+        <button class="tab" id="tabReg" onclick="switchMode('reg')">Kaydol</button>
+      </div>
+
+      <div id="loginView">
+        <input class="inp" id="lUser" placeholder="Kullanıcı Adın" maxlength="16">
+        <input class="inp" id="lPass" type="password" placeholder="Şifren">
+        <div class="err" id="lErr"></div>
+        <button class="btn" onclick="doLogin()">Devam Et ➔</button>
+      </div>
+
+      <div id="regView" style="display:none">
+        <input class="inp" id="rUser" placeholder="Yeni Kullanıcı Adı" maxlength="16">
+        <input class="inp" id="rPass" type="password" placeholder="Şifre Belirle">
+        <div style="font-size:11px;color:#94a3b8;text-align:left;margin-top:4px">Meslek / Sınıf Seç:</div>
+        <div class="char-grid" id="charGrid"></div>
+        <div style="font-size:11px;color:#94a3b8;text-align:left">Aura / Kıyafet Rengi:</div>
+        <div class="cols" id="colRow"></div>
+        <div class="err" id="rErr"></div>
+        <button class="btn" onclick="doRegister()">Hesabı Hazırla ➔</button>
+      </div>
     </div>
 
-    <div id="loginView">
-      <input class="inp" id="lUser" placeholder="Kullanıcı Adın" maxlength="16">
-      <input class="inp" id="lPass" type="password" placeholder="Şifren">
-      <div class="err" id="lErr"></div>
-      <button class="btn" onclick="doLogin()">Dünyaya Gir</button>
-    </div>
-
-    <div id="regView" style="display:none">
-      <input class="inp" id="rUser" placeholder="Yeni Kullanıcı Adı" maxlength="16">
-      <input class="inp" id="rPass" type="password" placeholder="Şifre Belirle">
-      <div style="font-size:11px;color:#94a3b8;text-align:left;margin-top:4px">Karakter Sınıfını Seç:</div>
-      <div class="char-grid" id="charGrid"></div>
-      <div style="font-size:11px;color:#94a3b8;text-align:left">Aura / Kıyafet Rengi:</div>
-      <div class="cols" id="colRow"></div>
-      <div class="err" id="rErr"></div>
-      <button class="btn" onclick="doRegister()">Hesap Oluştur ve Başla</button>
+    <!-- ADIM 2: OYUNA KATIL (LOBİ) -->
+    <div id="stepLobby" style="display:none">
+      <div style="font-size:12px;color:#94a3b8">Karakterin Hazır!</div>
+      <div class="lobby-preview">
+        <canvas id="lobbyCvs" width="120" height="105"></canvas>
+        <div id="lobbyName" style="font-weight:bold;font-size:15px;margin-top:4px"></div>
+        <div id="lobbyRole" style="font-size:11.5px;color:#38bdf8;margin-top:2px"></div>
+      </div>
+      <div style="font-size:11.5px;color:#cbd5e1;text-align:left;font-weight:bold">📍 Nerede Doğmak İstersin?</div>
+      <div class="spawn-grid" id="spawnGrid"></div>
+      <button class="btn btn-join" onclick="joinWorld()">🚀 Oyuna Katıl</button>
+      <div style="margin-top:10px;font-size:11px;color:#64748b;cursor:pointer" onclick="backToAuth()">← Hesap Değiştir</div>
     </div>
   </div>
 </div>
 
 <canvas id="game"></canvas>
+<div id="toast"></div>
 
 <div class="top" id="hud" style="display:none">
-  <div class="bdg" id="locBdg">📍 Meydan</div>
+  <div class="bdg" id="locBdg">📍 Merkez Meydan</div>
   <div class="bdg" id="roleBdg">🏹 Avcı</div>
   <div class="bdg" id="ptsBdg">⭐ Puan: 0</div>
 </div>
@@ -83,7 +109,8 @@ canvas#game{display:block;width:100%;height:100%}
 <div class="btns" id="actBtns" style="display:none">
   <button class="abtn admbtn" id="admAnnBtn" style="display:none" onclick="adminAnnounce()">📢 Duyuru Yap</button>
   <button class="abtn admbtn" id="admTpBtn" style="display:none" onclick="adminTeleport()">⚡ Meydana Işınlan</button>
-  <button class="abtn" id="actBtn" onclick="doAction()">✨ Etkileşim</button>
+  <button class="abtn fbtn" id="fishBtn" onclick="doFish()">🎣 Olta At</button>
+  <button class="abtn" id="actBtn" onclick="doAction()">✨ Yetenek</button>
   <button class="abtn sbtn" onclick="doTask()">🎁 Görev (+25)</button>
 </div>
 
@@ -99,45 +126,82 @@ canvas#game{display:block;width:100%;height:100%}
 
 <script>
 const gun = Gun(['https://gun-manhattan.herokuapp.com/gun']);
-const room = gun.get('gel-konusalim-3b-v2');
+const room = gun.get('gel-konusalim-3b-v3');
 const usersDB = room.get('users');
 const playersDB = room.get('players');
 const chatDB = room.get('chat');
 
 const CHARS = [
-  {id:'hunter', name:'Avcı', icon:'🏹', defCol:'#22c55e'},
-  {id:'mystic', name:'Gizemli', icon:'🕵️', defCol:'#a855f7'},
-  {id:'mage',   name:'Büyülü', icon:'🔮', defCol:'#38bdf8'},
-  {id:'knight', name:'Şövalye', icon:'🛡️', defCol:'#f59e0b'},
-  {id:'ranger', name:'Kaşif', icon:'🧭', defCol:'#fb7185'},
-  {id:'cyber',  name:'Siber', icon:'⚡', defCol:'#14b8a6'}
+  {id:'hunter', name:'Avcı',     icon:'🏹', defCol:'#22c55e'},
+  {id:'fisher', name:'Balıkçı',  icon:'🎣', defCol:'#0ea5e9'},
+  {id:'mystic', name:'Gizemli',  icon:'🕵️', defCol:'#a855f7'},
+  {id:'mage',   name:'Büyülü',   icon:'🔮', defCol:'#38bdf8'},
+  {id:'knight', name:'Şövalye',  icon:'🛡️', defCol:'#f59e0b'},
+  {id:'cyber',  name:'Siber',    icon:'⚡', defCol:'#14b8a6'}
 ];
-const COLORS = ['#22c55e','#a855f7','#38bdf8','#f59e0b','#fb7185','#14b8a6'];
+const COLORS = ['#22c55e','#0ea5e9','#a855f7','#38bdf8','#f59e0b','#fb7185'];
+
+const SPAWNS = [
+  {id:'plaza',  name:'🏛️ Merkez Meydan',  x:1200, y:900},
+  {id:'cafe',   name:'☕ Sahil Kafesi',    x:420,  y:340},
+  {id:'dock',   name:'🎣 Balıkçı İskelesi',x:480,  y:1420},
+  {id:'forest', name:'🌲 Kadim Orman',     x:1920, y:520}
+];
 
 let selChar = 'hunter';
 let selCol = '#22c55e';
+let selSpawn = SPAWNS[0];
+let pendingProfile = null;
+let lobbyAnimId = null;
+
 let me = null;
 let others = {};
 let pts = 0;
+let isFishing = false;
 
-function drawCharSprite(ctx, x, y, type, color, scale=1, t=0, name='', isAdmin=false) {
+// Harita Boyutu (Büyütülmüş Arena)
+const MAP_W = 2400;
+const MAP_H = 1800;
+
+// Dekoratif ağaçlar ve taşlar
+const TREES = [];
+for (let i = 0; i < 48; i++) {
+  const tx = 1500 + ((i * 293) % 820);
+  const ty = 120 + ((i * 419) % 1500);
+  TREES.push({ x: tx, y: ty, r: 22 + (i % 12) });
+}
+
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.style.display = 'block';
+  clearTimeout(t._tm);
+  t._tm = setTimeout(() => t.style.display = 'none', 2800);
+}
+
+function drawCharSprite(ctx, x, y, type, color, scale=1, t=0, name='', isAdmin=false, fishing=false) {
   ctx.save();
   ctx.translate(x, y);
   ctx.scale(scale, scale);
 
-  // Gölge
-  ctx.fillStyle = 'rgba(0,0,0,0.35)';
+  // Aura parlaması
+  const grad = ctx.createRadialGradient(0, 4, 2, 0, 4, 26);
+  grad.addColorStop(0, color + '55');
+  grad.addColorStop(1, 'transparent');
+  ctx.fillStyle = grad;
+  ctx.beginPath(); ctx.arc(0, 4, 26, 0, Math.PI*2); ctx.fill();
+
+  // Zemin Gölgesi
+  ctx.fillStyle = 'rgba(0,0,0,0.45)';
   ctx.beginPath();
-  ctx.ellipse(0, 18, 14, 6, 0, 0, Math.PI*2);
+  ctx.ellipse(0, 19, 14, 6, 0, 0, Math.PI*2);
   ctx.fill();
 
-  const bob = Math.sin(t * 6) * 1.5;
+  const bob = Math.sin(t * 5) * 1.6;
 
   if (type === 'hunter') {
     ctx.fillStyle = '#14532d';
-    ctx.beginPath();
-    ctx.moveTo(-12, -4+bob); ctx.lineTo(12, -4+bob); ctx.lineTo(15, 16); ctx.lineTo(-15, 16);
-    ctx.fill();
+    ctx.beginPath(); ctx.moveTo(-12,-4+bob); ctx.lineTo(12,-4+bob); ctx.lineTo(15,16); ctx.lineTo(-15,16); ctx.fill();
     ctx.fillStyle = color;
     ctx.fillRect(-9, -4+bob, 18, 18);
     ctx.fillStyle = '#78350f';
@@ -147,96 +211,93 @@ function drawCharSprite(ctx, x, y, type, color, scale=1, t=0, name='', isAdmin=f
     ctx.fillStyle = '#166534';
     ctx.beginPath(); ctx.arc(0, -14+bob, 8.5, Math.PI, 0); ctx.fill();
     ctx.fillRect(-10, -15+bob, 20, 3);
-    ctx.strokeStyle = '#d97706';
-    ctx.lineWidth = 2.5;
-    ctx.beginPath();
-    ctx.arc(12, 2+bob, 11, -Math.PI/2.2, Math.PI/2.2);
-    ctx.stroke();
-    ctx.strokeStyle = '#e2e8f0';
-    ctx.lineWidth = 1;
+    ctx.strokeStyle = '#d97706'; ctx.lineWidth = 2.5;
+    ctx.beginPath(); ctx.arc(12, 2+bob, 11, -Math.PI/2.2, Math.PI/2.2); ctx.stroke();
+    ctx.strokeStyle = '#e2e8f0'; ctx.lineWidth = 1;
     ctx.beginPath(); ctx.moveTo(13, -8+bob); ctx.lineTo(13, 12+bob); ctx.stroke();
+
+  } else if (type === 'fisher') {
+    // Balıkçı Yeleği
+    ctx.fillStyle = '#0369a1';
+    ctx.fillRect(-10, -4+bob, 20, 19);
+    ctx.fillStyle = color;
+    ctx.fillRect(-7, -3+bob, 14, 15);
+    // Cep detayları
+    ctx.fillStyle = '#bae6fd';
+    ctx.fillRect(-6, 3+bob, 4, 4); ctx.fillRect(2, 3+bob, 4, 4);
+    // Kafa & Balıkçı Şapkası
+    ctx.fillStyle = '#fde68a';
+    ctx.beginPath(); ctx.arc(0, -12+bob, 8, 0, Math.PI*2); ctx.fill();
+    ctx.fillStyle = '#eab308';
+    ctx.fillRect(-12, -16+bob, 24, 3);
+    ctx.beginPath(); ctx.arc(0, -16+bob, 7.5, Math.PI, 0); ctx.fill();
+    // Olta Kamışı
+    ctx.strokeStyle = '#cbd5e1'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(8, 6+bob); ctx.lineTo(22, -16+bob); ctx.stroke();
+    if (fishing) {
+      ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(22, -16+bob); ctx.lineTo(22, 22); ctx.stroke();
+      ctx.fillStyle = '#ef4444';
+      ctx.beginPath(); ctx.arc(22, 22 + Math.sin(t*10)*2, 3, 0, Math.PI*2); ctx.fill();
+    }
 
   } else if (type === 'mystic') {
     ctx.fillStyle = '#1e1b4b';
-    ctx.beginPath();
-    ctx.moveTo(0, -22+bob); ctx.lineTo(16, 17); ctx.lineTo(-16, 17);
-    ctx.closePath(); ctx.fill();
-    ctx.strokeStyle = color;
-    ctx.lineWidth = 2;
-    ctx.beginPath(); ctx.moveTo(0, -6+bob); ctx.lineTo(0, 16); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(0,-22+bob); ctx.lineTo(16,17); ctx.lineTo(-16,17); ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = color; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(0,-6+bob); ctx.lineTo(0,16); ctx.stroke();
     ctx.fillStyle = '#312e81';
-    ctx.beginPath(); ctx.arc(0, -12+bob, 9.5, 0, Math.PI*2); ctx.fill();
-    ctx.fillStyle = '#090d16';
-    ctx.beginPath(); ctx.arc(0, -11+bob, 6.5, 0, Math.PI*2); ctx.fill();
+    ctx.beginPath(); ctx.arc(0,-12+bob,9.5,0,Math.PI*2); ctx.fill();
+    ctx.fillStyle = '#060911';
+    ctx.beginPath(); ctx.arc(0,-11+bob,6.5,0,Math.PI*2); ctx.fill();
     ctx.fillStyle = color;
-    ctx.fillRect(-3.5, -12+bob, 2.5, 2);
-    ctx.fillRect(1.5, -12+bob, 2.5, 2);
+    ctx.fillRect(-3.5,-12+bob,2.5,2); ctx.fillRect(1.5,-12+bob,2.5,2);
 
   } else if (type === 'mage') {
     ctx.fillStyle = '#1d4ed8';
-    ctx.beginPath();
-    ctx.moveTo(-10, -5+bob); ctx.lineTo(10, -5+bob); ctx.lineTo(14, 17); ctx.lineTo(-14, 17);
-    ctx.fill();
+    ctx.beginPath(); ctx.moveTo(-10,-5+bob); ctx.lineTo(10,-5+bob); ctx.lineTo(14,17); ctx.lineTo(-14,17); ctx.fill();
     ctx.fillStyle = color;
-    ctx.fillRect(-3, -4+bob, 6, 20);
+    ctx.fillRect(-3,-4+bob,6,20);
     ctx.fillStyle = '#fde68a';
-    ctx.beginPath(); ctx.arc(0, -11+bob, 7.5, 0, Math.PI*2); ctx.fill();
+    ctx.beginPath(); ctx.arc(0,-11+bob,7.5,0,Math.PI*2); ctx.fill();
     ctx.fillStyle = '#1e3a8a';
-    ctx.beginPath();
-    ctx.moveTo(-13, -15+bob); ctx.lineTo(13, -15+bob); ctx.lineTo(0, -30+bob);
-    ctx.closePath(); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(-13,-15+bob); ctx.lineTo(13,-15+bob); ctx.lineTo(0,-30+bob); ctx.closePath(); ctx.fill();
     const orbY = -4 + Math.sin(t * 8) * 3;
     ctx.fillStyle = color;
-    ctx.beginPath(); ctx.arc(-15, orbY, 4, 0, Math.PI*2); ctx.fill();
+    ctx.beginPath(); ctx.arc(-15, orbY, 4.2, 0, Math.PI*2); ctx.fill();
     ctx.fillStyle = '#fff';
     ctx.beginPath(); ctx.arc(-16, orbY-1, 1.5, 0, Math.PI*2); ctx.fill();
 
   } else if (type === 'knight') {
     ctx.fillStyle = '#64748b';
-    ctx.fillRect(-10, -5+bob, 20, 20);
+    ctx.fillRect(-10,-5+bob,20,20);
     ctx.fillStyle = color;
-    ctx.fillRect(-8, -3+bob, 16, 6);
+    ctx.fillRect(-8,-3+bob,16,6);
     ctx.fillStyle = '#94a3b8';
-    ctx.beginPath(); ctx.arc(0, -13+bob, 8.5, 0, Math.PI*2); ctx.fill();
+    ctx.beginPath(); ctx.arc(0,-13+bob,8.5,0,Math.PI*2); ctx.fill();
     ctx.fillStyle = '#0f172a';
-    ctx.fillRect(-5, -14+bob, 10, 3);
+    ctx.fillRect(-5,-14+bob,10,3);
     ctx.fillStyle = color;
-    ctx.beginPath(); ctx.arc(-12, 4+bob, 6, 0, Math.PI*2); ctx.fill();
-
-  } else if (type === 'ranger') {
-    ctx.fillStyle = color;
-    ctx.fillRect(-9, -5+bob, 18, 19);
-    ctx.fillStyle = '#fde68a';
-    ctx.beginPath(); ctx.arc(0, -12+bob, 8, 0, Math.PI*2); ctx.fill();
-    ctx.fillStyle = '#92400e';
-    ctx.fillRect(-12, -16+bob, 24, 3);
-    ctx.fillRect(-7, -21+bob, 14, 5);
+    ctx.beginPath(); ctx.arc(-12,4+bob,6,0,Math.PI*2); ctx.fill();
 
   } else {
     ctx.fillStyle = '#0f172a';
-    ctx.fillRect(-9, -5+bob, 18, 19);
-    ctx.strokeStyle = color;
-    ctx.lineWidth = 2;
-    ctx.strokeRect(-9, -5+bob, 18, 19);
+    ctx.fillRect(-9,-5+bob,18,19);
+    ctx.strokeStyle = color; ctx.lineWidth = 2;
+    ctx.strokeRect(-9,-5+bob,18,19);
     ctx.fillStyle = '#cbd5e1';
-    ctx.beginPath(); ctx.arc(0, -12+bob, 8, 0, Math.PI*2); ctx.fill();
+    ctx.beginPath(); ctx.arc(0,-12+bob,8,0,Math.PI*2); ctx.fill();
     ctx.fillStyle = color;
-    ctx.fillRect(-6, -14+bob, 12, 4);
+    ctx.fillRect(-6,-14+bob,12,4);
   }
 
   // Admin Tacı
   if (isAdmin) {
     ctx.fillStyle = '#facc15';
     ctx.beginPath();
-    ctx.moveTo(-7, -24+bob);
-    ctx.lineTo(-7, -30+bob);
-    ctx.lineTo(-3, -27+bob);
-    ctx.lineTo(0, -32+bob);
-    ctx.lineTo(3, -27+bob);
-    ctx.lineTo(7, -30+bob);
-    ctx.lineTo(7, -24+bob);
-    ctx.closePath();
-    ctx.fill();
+    ctx.moveTo(-7,-24+bob); ctx.lineTo(-7,-30+bob); ctx.lineTo(-3,-27+bob);
+    ctx.lineTo(0,-32+bob); ctx.lineTo(3,-27+bob); ctx.lineTo(7,-30+bob); ctx.lineTo(7,-24+bob);
+    ctx.closePath(); ctx.fill();
   }
 
   if (name) {
@@ -255,8 +316,8 @@ function renderAuthPreviews() {
     const card = document.createElement('div');
     card.className = 'char-card' + (selChar === c.id ? ' sel' : '');
     const cvs = document.createElement('canvas');
-    cvs.width = 56; cvs.height = 56;
-    drawCharSprite(cvs.getContext('2d'), 28, 34, c.id, selCol, 0.9, 0);
+    cvs.width = 56; cvs.height = 54;
+    drawCharSprite(cvs.getContext('2d'), 28, 33, c.id, selCol, 0.88, 0);
     const lbl = document.createElement('span');
     lbl.textContent = c.icon + ' ' + c.name;
     card.appendChild(cvs);
@@ -308,7 +369,7 @@ function doRegister() {
     } else {
       const profile = { name: u, pass: p, charType: selChar, color: selCol, isAdmin: false };
       usersDB.get(u).put(profile);
-      startGame(profile);
+      openLobby(profile);
     }
   });
 }
@@ -319,9 +380,8 @@ function doLogin() {
   const err = document.getElementById('lErr');
   if (!u || !p) { err.textContent = 'Lütfen kullanıcı adı ve şifre gir.'; return; }
 
-  // Özel Admin Girişi
   if (u.toLowerCase() === 'admin' && p === 'Memo2016') {
-    startGame({ name: 'Admin', charType: 'mystic', color: '#facc15', isAdmin: true });
+    openLobby({ name: 'Admin', charType: 'mystic', color: '#facc15', isAdmin: true });
     return;
   }
 
@@ -331,20 +391,65 @@ function doLogin() {
     } else if (data.pass !== p) {
       err.textContent = 'Şifre hatalı!';
     } else {
-      startGame(data);
+      openLobby(data);
     }
   });
 }
 
-function startGame(profile) {
+function openLobby(profile) {
+  pendingProfile = profile;
+  document.getElementById('stepAuth').style.display = 'none';
+  document.getElementById('stepLobby').style.display = 'block';
+
+  const cObj = CHARS.find(c => c.id === (profile.charType || 'hunter')) || CHARS[0];
+  document.getElementById('lobbyName').textContent = profile.isAdmin ? '👑 ' + profile.name : profile.name;
+  document.getElementById('lobbyRole').textContent = profile.isAdmin ? 'Kurucu Admin • Özel Yetkili' : cObj.icon + ' ' + cObj.name + ' Sınıfı';
+
+  // Doğuş noktası seçenekleri
+  const sg = document.getElementById('spawnGrid');
+  sg.innerHTML = '';
+  SPAWNS.forEach(sp => {
+    const btn = document.createElement('div');
+    btn.className = 'spawn-opt' + (selSpawn.id === sp.id ? ' sel' : '');
+    btn.textContent = sp.name;
+    btn.onclick = () => {
+      selSpawn = sp;
+      openLobby(profile);
+    };
+    sg.appendChild(btn);
+  });
+
+  // Canlı karakter ön izleme animasyonu
+  cancelAnimationFrame(lobbyAnimId);
+  const lcvs = document.getElementById('lobbyCvs');
+  const lctx = lcvs.getContext('2d');
+  function animLobby(now) {
+    lctx.clearRect(0, 0, lcvs.width, lcvs.height);
+    drawCharSprite(lctx, 60, 62, profile.charType || 'hunter', profile.color || '#22c55e', 1.45, now/1000, '', !!profile.isAdmin);
+    lobbyAnimId = requestAnimationFrame(animLobby);
+  }
+  lobbyAnimId = requestAnimationFrame(animLobby);
+}
+
+function backToAuth() {
+  cancelAnimationFrame(lobbyAnimId);
+  document.getElementById('stepLobby').style.display = 'none';
+  document.getElementById('stepAuth').style.display = 'block';
+}
+
+function joinWorld() {
+  if (!pendingProfile) return;
+  cancelAnimationFrame(lobbyAnimId);
+
   me = {
-    name: profile.name,
-    charType: profile.charType || 'hunter',
-    color: profile.color || '#22c55e',
-    isAdmin: !!profile.isAdmin,
-    x: 400,
-    y: 300
+    name: pendingProfile.name,
+    charType: pendingProfile.charType || 'hunter',
+    color: pendingProfile.color || '#22c55e',
+    isAdmin: !!pendingProfile.isAdmin,
+    x: selSpawn.x,
+    y: selSpawn.y
   };
+
   document.getElementById('auth').style.display = 'none';
   document.getElementById('hud').style.display = 'flex';
   document.getElementById('actBtns').style.display = 'flex';
@@ -361,7 +466,7 @@ function startGame(profile) {
     document.getElementById('roleBdg').textContent = cObj.icon + ' ' + cObj.name;
   }
 
-  addChat('Sistem', 'Hoş geldin ' + me.name + '!', true);
+  addChat('Sistem', me.name + ' (' + selSpawn.name + ') dünyaya katıldı!', true);
   syncPos();
 
   playersDB.map().on((val, id) => {
@@ -384,6 +489,7 @@ function syncPos() {
     isAdmin: me.isAdmin,
     x: Math.round(me.x),
     y: Math.round(me.y),
+    fishing: isFishing,
     ts: Date.now()
   });
 }
@@ -418,9 +524,38 @@ function adminAnnounce() {
 
 function adminTeleport() {
   if (!me || !me.isAdmin) return;
-  me.x = 600;
-  me.y = 450;
+  me.x = 1200; me.y = 900;
   syncPos();
+  showToast('⚡ Merkez Meydana ışınlandın!');
+}
+
+function doFish() {
+  if (!me || isFishing) return;
+  const nearWater = (me.x < 780 && me.y > 1250);
+  if (!nearWater) {
+    showToast('🎣 Balık tutmak için güneybatıdaki Balıkçı İskelesine git!');
+    return;
+  }
+  isFishing = true;
+  syncPos();
+  showToast('🎣 Olta suya atıldı, bekleniyor...');
+  setTimeout(() => {
+    isFishing = false;
+    syncPos();
+    const catches = [
+      { name: '🐟 Gümüş Levrek', p: 30 },
+      { name: '🐠 Altın Mercan', p: 50 },
+      { name: '🦈 Dev Kılıçbalığı', p: 90 },
+      { name: '👢 Eski Çizme', p: 5 }
+    ];
+    const bonus = me.charType === 'fisher' ? 20 : 0;
+    const item = catches[Math.floor(Math.random() * catches.length)];
+    const total = item.p + bonus;
+    pts += total;
+    document.getElementById('ptsBdg').textContent = '⭐ Puan: ' + pts;
+    showToast(`🎉 ${item.name} yakaladın! (+${total} Puan)`);
+    chatDB.set({ u: me.name, t: `🎣 ${item.name} yakaladı! (+${total} Puan)`, adm: me.isAdmin, ts: Date.now() });
+  }, 2400);
 }
 
 function doAction() {
@@ -432,6 +567,7 @@ function doAction() {
 function doTask() {
   pts += 25;
   document.getElementById('ptsBdg').textContent = '⭐ Puan: ' + pts;
+  showToast('🎁 Günlük görev tamamlandı (+25 Puan)');
 }
 
 // Oyun Haritası ve Kontroller
@@ -461,7 +597,7 @@ function moveJoy(e) {
 
 let lastSync = 0;
 function loop(now) {
-  ctx.fillStyle = '#0f172a';
+  ctx.fillStyle = '#060911';
   ctx.fillRect(0, 0, canvas.width, canvas.height);
 
   if (me) {
@@ -471,41 +607,114 @@ function loop(now) {
     if (keys['a'] || keys['arrowleft']) vx = -1;
     if (keys['d'] || keys['arrowright']) vx = 1;
 
-    if (vx || vy) {
-      const spd = me.isAdmin ? 5.2 : 3.5;
-      me.x = Math.max(40, Math.min(1160, me.x + vx * spd));
-      me.y = Math.max(40, Math.min(860, me.y + vy * spd));
+    if ((vx || vy) && !isFishing) {
+      const spd = me.isAdmin ? 5.6 : 3.8;
+      me.x = Math.max(45, Math.min(MAP_W - 45, me.x + vx * spd));
+      me.y = Math.max(45, Math.min(MAP_H - 45, me.y + vy * spd));
       if (now - lastSync > 120) { syncPos(); lastSync = now; }
     }
 
     const camX = canvas.width/2 - me.x;
     const camY = canvas.height/2 - me.y;
+    const t = now / 1000;
 
     ctx.save();
     ctx.translate(camX, camY);
 
-    ctx.fillStyle = '#1e293b';
-    ctx.fillRect(0, 0, 1200, 900);
-    ctx.strokeStyle = '#334155';
-    for (let gx=0; gx<=1200; gx+=60) { ctx.beginPath(); ctx.moveTo(gx,0); ctx.lineTo(gx,900); ctx.stroke(); }
-    for (let gy=0; gy<=900; gy+=60) { ctx.beginPath(); ctx.moveTo(0,gy); ctx.lineTo(1200,gy); ctx.stroke(); }
+    // Zemin Dokusu
+    const bgGrad = ctx.createLinearGradient(0, 0, MAP_W, MAP_H);
+    bgGrad.addColorStop(0, '#0f172a');
+    bgGrad.addColorStop(0.5, '#1e293b');
+    bgGrad.addColorStop(1, '#0f2922');
+    ctx.fillStyle = bgGrad;
+    ctx.fillRect(0, 0, MAP_W, MAP_H);
 
-    ctx.fillStyle = 'rgba(2,132,199,0.25)'; ctx.fillRect(80, 80, 260, 200);
-    ctx.fillStyle = '#38bdf8'; ctx.font = 'bold 14px sans-serif'; ctx.fillText('☕ Kafe & Sohbet Alanı', 110, 110);
+    // Taş Karo Izgarası
+    ctx.strokeStyle = 'rgba(148,163,184,0.08)';
+    ctx.lineWidth = 1;
+    for (let gx=0; gx<=MAP_W; gx+=80) { ctx.beginPath(); ctx.moveTo(gx,0); ctx.lineTo(gx,MAP_H); ctx.stroke(); }
+    for (let gy=0; gy<=MAP_H; gy+=80) { ctx.beginPath(); ctx.moveTo(0,gy); ctx.lineTo(MAP_W,gy); ctx.stroke(); }
 
-    ctx.fillStyle = 'rgba(34,197,94,0.2)'; ctx.fillRect(820, 560, 280, 240);
-    ctx.fillStyle = '#4ade80'; ctx.fillText('🌲 Gizemli Orman', 860, 590);
+    // Arena Dış Duvarı
+    ctx.strokeStyle = '#38bdf8';
+    ctx.lineWidth = 6;
+    ctx.strokeRect(10, 10, MAP_W - 20, MAP_H - 20);
 
-    document.getElementById('locBdg').textContent = (me.x < 350 && me.y < 300) ? '☕ Kafe' : (me.x > 800 && me.y > 540) ? '🌲 Orman' : '📍 Meydan';
+    // 1. MERKEZ MEYDAN & ENERJİ ÇEŞMESİ
+    ctx.fillStyle = 'rgba(56,189,248,0.08)';
+    ctx.beginPath(); ctx.arc(1200, 900, 240, 0, Math.PI*2); ctx.fill();
+    ctx.strokeStyle = 'rgba(56,189,248,0.3)'; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.arc(1200, 900, 240, 0, Math.PI*2); ctx.stroke();
+    // Parlayan Kristal
+    ctx.fillStyle = '#38bdf8';
+    ctx.beginPath();
+    ctx.arc(1200, 900, 18 + Math.sin(t*4)*3, 0, Math.PI*2);
+    ctx.fill();
+    ctx.fillStyle = '#e0f2fe';
+    ctx.font = 'bold 14px sans-serif'; ctx.textAlign = 'center';
+    ctx.fillText('🏛️ MERKEZ MEYDAN', 1200, 860);
 
-    const t = now / 1000;
+    // 2. SAHİL KAFESİ (Kuzeybatı)
+    ctx.fillStyle = 'rgba(245,158,11,0.14)';
+    ctx.fillRect(180, 160, 480, 340);
+    ctx.strokeStyle = '#f59e0b'; ctx.lineWidth = 2;
+    ctx.strokeRect(180, 160, 480, 340);
+    ctx.fillStyle = '#fbbf24'; ctx.font = 'bold 15px sans-serif';
+    ctx.fillText('☕ SAHİL KAFESİ & SOHBET', 420, 200);
+
+    // 3. DENİZ & BALIKÇI İSKELESİ (Güneybatı)
+    const waterGrad = ctx.createLinearGradient(0, 1300, 0, MAP_H);
+    waterGrad.addColorStop(0, '#0284c7');
+    waterGrad.addColorStop(1, '#1e3a8a');
+    ctx.fillStyle = waterGrad;
+    ctx.fillRect(16, 1320, 760, 464);
+    // Dalga Efektleri
+    ctx.strokeStyle = 'rgba(255,255,255,0.22)'; ctx.lineWidth = 2;
+    for (let w=0; w<6; w++) {
+      const wy = 1380 + w * 65;
+      const wx = 80 + Math.sin(t*2 + w) * 30;
+      ctx.beginPath(); ctx.moveTo(wx, wy); ctx.lineTo(wx + 140, wy); ctx.stroke();
+    }
+    // Ahşap İskele
+    ctx.fillStyle = '#78350f';
+    ctx.fillRect(410, 1260, 140, 240);
+    ctx.strokeStyle = '#451a03';
+    for (let py=1270; py<1490; py+=20) {
+      ctx.beginPath(); ctx.moveTo(410, py); ctx.lineTo(550, py); ctx.stroke();
+    }
+    ctx.fillStyle = '#bae6fd'; ctx.font = 'bold 15px sans-serif';
+    ctx.fillText('🎣 BALIKÇI İSKELESİ (Olta At)', 480, 1245);
+
+    // 4. KADİM ORMAN (Doğu)
+    ctx.fillStyle = 'rgba(34,197,94,0.12)';
+    ctx.fillRect(1480, 100, 860, 1580);
+    TREES.forEach(tr => {
+      ctx.fillStyle = 'rgba(0,0,0,0.35)';
+      ctx.beginPath(); ctx.arc(tr.x+6, tr.y+8, tr.r, 0, Math.PI*2); ctx.fill();
+      ctx.fillStyle = '#15803d';
+      ctx.beginPath(); ctx.arc(tr.x, tr.y, tr.r, 0, Math.PI*2); ctx.fill();
+      ctx.fillStyle = '#22c55e';
+      ctx.beginPath(); ctx.arc(tr.x-4, tr.y-4, tr.r*0.65, 0, Math.PI*2); ctx.fill();
+    });
+    ctx.fillStyle = '#4ade80'; ctx.font = 'bold 16px sans-serif';
+    ctx.fillText('🌲 KADİM ORMAN', 1920, 140);
+
+    // Konum Rozeti Güncelleme
+    let locTxt = '🏛️ Merkez Meydan';
+    if (me.x < 680 && me.y < 520) locTxt = '☕ Sahil Kafesi';
+    else if (me.x < 780 && me.y > 1250) locTxt = '🎣 Balıkçı İskelesi';
+    else if (me.x > 1480) locTxt = '🌲 Kadim Orman';
+    document.getElementById('locBdg').textContent = locTxt;
+
+    // Diğer Oyuncular
     Object.values(others).forEach(o => {
       if (Date.now() - (o.ts || 0) < 30000) {
-        drawCharSprite(ctx, o.x, o.y, o.charType || 'hunter', o.color || '#38bdf8', 1, t, o.name, !!o.isAdmin);
+        drawCharSprite(ctx, o.x, o.y, o.charType || 'hunter', o.color || '#38bdf8', 1, t, o.name, !!o.isAdmin, !!o.fishing);
       }
     });
 
-    drawCharSprite(ctx, me.x, me.y, me.charType, me.color, 1.05, (vx||vy)?t:0, me.name, me.isAdmin);
+    // Kendi Karakterimiz
+    drawCharSprite(ctx, me.x, me.y, me.charType, me.color, 1.05, (vx||vy)?t:0, me.name, me.isAdmin, isFishing);
     ctx.restore();
   }
   requestAnimationFrame(loop);
