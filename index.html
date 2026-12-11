@@ -5,48 +5,51 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>Gel Konuşalım 3B</title>
 <script src="https://cdn.jsdelivr.net/npm/gun/gun.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <style>
 *{box-sizing:border-box;margin:0;padding:0;font-family:'Segoe UI',sans-serif;user-select:none}
-html,body{width:100%;height:100%;overflow:hidden;background:#060911;color:#fff}
-#auth{position:fixed;inset:0;z-index:100;background:radial-gradient(circle at center,#172554 0%,#060911 100%);display:flex;justify-content:center;align-items:center;padding:15px}
-.box{background:rgba(15,23,42,.96);border:1px solid #334155;padding:20px;border-radius:18px;width:100%;max-width:370px;text-align:center;max-height:94vh;overflow-y:auto;box-shadow:0 24px 60px rgba(0,0,0,.75)}
-.box h2{margin-bottom:14px;font-size:21px;background:linear-gradient(90deg,#38bdf8,#a855f7);-webkit-background-clip:text;-webkit-text-fill-color:transparent}
-.tabs{display:flex;background:#0f172a;border-radius:10px;padding:4px;margin-bottom:14px;border:1px solid #1e293b}
-.tab{flex:1;padding:8px;border:none;background:transparent;color:#94a3b8;font-weight:bold;font-size:13px;border-radius:7px;cursor:pointer;transition:.2s}
-.tab.active{background:#0284c7;color:#fff;box-shadow:0 2px 8px rgba(2,132,199,.4)}
-.inp{width:100%;padding:10px 12px;border-radius:9px;border:1px solid #475569;background:#0f172a;color:#fff;font-size:13px;margin-bottom:9px;outline:none}
+html,body{width:100%;height:100%;overflow:hidden;background:#070b14;color:#fff}
+#auth{position:fixed;inset:0;z-index:100;background:radial-gradient(circle at center,#1e1b4b 0%,#070b14 100%);display:flex;justify-content:center;align-items:center;padding:15px}
+.box{background:rgba(15,23,42,.95);border:1px solid #334155;padding:20px;border-radius:20px;width:100%;max-width:375px;text-align:center;max-height:94vh;overflow-y:auto;box-shadow:0 25px 60px rgba(0,0,0,.8);backdrop-filter:blur(10px)}
+.box h2{margin-bottom:4px;font-size:22px;background:linear-gradient(90deg,#38bdf8,#a855f7,#f472b6);-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+.sub{font-size:11.5px;color:#94a3b8;margin-bottom:14px}
+.tabs{display:flex;background:#0f172a;border-radius:11px;padding:4px;margin-bottom:14px;border:1px solid #1e293b}
+.tab{flex:1;padding:8px;border:none;background:transparent;color:#94a3b8;font-weight:bold;font-size:13px;border-radius:8px;cursor:pointer;transition:.2s}
+.tab.active{background:linear-gradient(90deg,#0284c7,#2563eb);color:#fff;box-shadow:0 2px 10px rgba(2,132,199,.4)}
+.inp{width:100%;padding:10px 12px;border-radius:10px;border:1px solid #475569;background:#0f172a;color:#fff;font-size:13px;margin-bottom:9px;outline:none}
 .inp:focus{border-color:#38bdf8}
-.btn{width:100%;padding:11px;background:linear-gradient(90deg,#0284c7,#2563eb);color:#fff;border:none;border-radius:9px;font-size:14px;font-weight:bold;cursor:pointer;margin-top:4px;box-shadow:0 4px 14px rgba(2,132,199,.35)}
+.btn{width:100%;padding:11px;background:linear-gradient(90deg,#0284c7,#2563eb);color:#fff;border:none;border-radius:10px;font-size:14px;font-weight:bold;cursor:pointer;margin-top:4px;box-shadow:0 4px 14px rgba(2,132,199,.4)}
 .btn:active{transform:scale(.98)}
-.btn-join{background:linear-gradient(90deg,#16a34a,#22c55e);box-shadow:0 4px 15px rgba(34,197,94,.4)}
+.btn-join{background:linear-gradient(90deg,#16a34a,#22c55e);box-shadow:0 4px 16px rgba(34,197,94,.45)}
 .err{color:#f87171;font-size:12px;min-height:16px;margin-bottom:6px}
 .char-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin:8px 0}
-.char-card{background:#0f172a;border:2px solid #334155;border-radius:12px;padding:6px 4px;cursor:pointer;display:flex;flex-direction:column;align-items:center;transition:.2s}
-.char-card.sel{border-color:#38bdf8;background:#1e293b;transform:translateY(-2px);box-shadow:0 4px 12px rgba(56,189,248,.25)}
+.char-card{background:#0f172a;border:2px solid #334155;border-radius:12px;padding:8px 4px;cursor:pointer;display:flex;flex-direction:column;align-items:center;transition:.2s}
+.char-card.sel{border-color:#38bdf8;background:#1e293b;transform:translateY(-2px);box-shadow:0 4px 12px rgba(56,189,248,.3)}
+.char-card b{font-size:18px}
 .char-card span{font-size:10.5px;font-weight:bold;margin-top:3px;color:#e2e8f0}
 .cols{display:flex;justify-content:center;gap:8px;margin:8px 0}
 .col{width:23px;height:23px;border-radius:50%;border:2px solid transparent;cursor:pointer;transition:.2s}
-.col.sel{border-color:#fff;transform:scale(1.2)}
-.lobby-preview{background:radial-gradient(circle,#1e293b 0%,#0f172a 100%);border:1px solid #334155;border-radius:14px;padding:12px;margin:10px 0;display:flex;flex-direction:column;align-items:center}
+.col.sel{border-color:#fff;transform:scale(1.22)}
+.lobby-card{background:linear-gradient(145deg,#1e293b,#0f172a);border:1px solid #334155;border-radius:14px;padding:12px;margin:10px 0}
 .spawn-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:7px;margin:8px 0 12px}
-.spawn-opt{background:#0f172a;border:1.5px solid #334155;border-radius:10px;padding:8px;font-size:11.5px;font-weight:bold;cursor:pointer;color:#cbd5e1;transition:.2s}
-.spawn-opt.sel{border-color:#22c55e;background:rgba(34,197,94,.15);color:#fff}
-canvas#game{display:block;width:100%;height:100%}
+.spawn-opt{background:#0f172a;border:1.5px solid #334155;border-radius:10px;padding:8px;font-size:11px;font-weight:bold;cursor:pointer;color:#cbd5e1;transition:.2s}
+.spawn-opt.sel{border-color:#22c55e;background:rgba(34,197,94,.18);color:#fff}
+#sceneWrap{position:fixed;inset:0;z-index:1;touch-action:none}
 .top{position:fixed;top:10px;left:10px;right:10px;z-index:10;display:flex;justify-content:space-between;gap:5px;pointer-events:none;flex-wrap:wrap}
-.bdg{background:rgba(15,23,42,.88);border:1px solid #334155;padding:6px 11px;border-radius:12px;font-size:11px;font-weight:bold;backdrop-filter:blur(6px)}
+.bdg{background:rgba(15,23,42,.82);border:1px solid rgba(148,163,184,.25);padding:6px 11px;border-radius:12px;font-size:11px;font-weight:bold;backdrop-filter:blur(8px);pointer-events:auto}
 .btns{position:fixed;bottom:118px;right:14px;z-index:20;display:flex;flex-direction:column;gap:6px;align-items:flex-end}
-.abtn{background:#22c55e;color:#052e16;border:none;padding:8px 12px;border-radius:10px;font-weight:bold;font-size:11px;cursor:pointer;box-shadow:0 4px 10px rgba(0,0,0,.35)}
+.abtn{background:#22c55e;color:#052e16;border:none;padding:8px 12px;border-radius:10px;font-weight:bold;font-size:11px;cursor:pointer;box-shadow:0 4px 12px rgba(0,0,0,.4)}
 .sbtn{background:#f59e0b;color:#451a03}
 .fbtn{background:linear-gradient(90deg,#0284c7,#38bdf8);color:#fff}
 .admbtn{background:linear-gradient(90deg,#f59e0b,#eab308);color:#1e1b4b;border:1px solid #fef08a}
 #chat{position:fixed;bottom:14px;left:14px;z-index:20;width:245px;max-width:58vw;pointer-events:auto}
-#msgs{max-height:112px;overflow-y:auto;background:rgba(15,23,42,.85);border:1px solid #334155;border-radius:10px;padding:7px;font-size:11px;margin-bottom:5px;display:flex;flex-direction:column;gap:3px}
+#msgs{max-height:112px;overflow-y:auto;background:rgba(15,23,42,.82);border:1px solid rgba(148,163,184,.25);border-radius:10px;padding:7px;font-size:11px;margin-bottom:5px;display:flex;flex-direction:column;gap:3px;backdrop-filter:blur(6px)}
 .crow{display:flex;gap:4px}
-.crow input{flex:1;padding:7px 9px;border-radius:8px;border:1px solid #475569;background:rgba(15,23,42,.92);color:#fff;font-size:11px;outline:none}
+.crow input{flex:1;padding:7px 9px;border-radius:8px;border:1px solid #475569;background:rgba(15,23,42,.9);color:#fff;font-size:11px;outline:none}
 .crow button{padding:7px 11px;border-radius:8px;border:none;background:#0284c7;color:#fff;font-weight:bold;font-size:11px;cursor:pointer}
-#joy{position:fixed;bottom:18px;right:18px;width:92px;height:92px;border-radius:50%;background:rgba(255,255,255,.08);border:2px solid rgba(255,255,255,.22);z-index:20;touch-action:none}
-#knob{position:absolute;top:27px;left:27px;width:34px;height:34px;border-radius:50%;background:rgba(56,189,248,.85);pointer-events:none}
-#toast{position:fixed;top:52px;left:50%;transform:translateX(-50%);background:rgba(15,23,42,.95);border:1px solid #38bdf8;padding:8px 16px;border-radius:20px;font-size:12px;font-weight:bold;z-index:50;display:none;box-shadow:0 6px 20px rgba(0,0,0,.5)}
+#joy{position:fixed;bottom:18px;right:18px;width:92px;height:92px;border-radius:50%;background:rgba(255,255,255,.1);border:2px solid rgba(255,255,255,.25);z-index:20;touch-action:none;backdrop-filter:blur(4px)}
+#knob{position:absolute;top:27px;left:27px;width:34px;height:34px;border-radius:50%;background:rgba(56,189,248,.9);pointer-events:none}
+#toast{position:fixed;top:52px;left:50%;transform:translateX(-50%);background:rgba(15,23,42,.95);border:1px solid #38bdf8;padding:8px 16px;border-radius:20px;font-size:12px;font-weight:bold;z-index:50;display:none;box-shadow:0 6px 20px rgba(0,0,0,.6)}
 </style>
 </head>
 <body>
@@ -54,6 +57,7 @@ canvas#game{display:block;width:100%;height:100%}
 <div id="auth">
   <div class="box">
     <h2>Gel Konuşalım 3B</h2>
+    <div class="sub">3 Boyutlu Sanal Sosyal Dünya & Sohbet</div>
 
     <!-- ADIM 1: GİRİŞ / KAYIT -->
     <div id="stepAuth">
@@ -74,7 +78,7 @@ canvas#game{display:block;width:100%;height:100%}
         <input class="inp" id="rPass" type="password" placeholder="Şifre Belirle">
         <div style="font-size:11px;color:#94a3b8;text-align:left;margin-top:4px">Meslek / Sınıf Seç:</div>
         <div class="char-grid" id="charGrid"></div>
-        <div style="font-size:11px;color:#94a3b8;text-align:left">Aura / Kıyafet Rengi:</div>
+        <div style="font-size:11px;color:#94a3b8;text-align:left">Kıyafet / Aura Rengi:</div>
         <div class="cols" id="colRow"></div>
         <div class="err" id="rErr"></div>
         <button class="btn" onclick="doRegister()">Hesabı Hazırla ➔</button>
@@ -83,35 +87,35 @@ canvas#game{display:block;width:100%;height:100%}
 
     <!-- ADIM 2: OYUNA KATIL (LOBİ) -->
     <div id="stepLobby" style="display:none">
-      <div style="font-size:12px;color:#94a3b8">Karakterin Hazır!</div>
-      <div class="lobby-preview">
-        <canvas id="lobbyCvs" width="120" height="105"></canvas>
-        <div id="lobbyName" style="font-weight:bold;font-size:15px;margin-top:4px"></div>
+      <div class="lobby-card">
+        <div id="lobbyIcon" style="font-size:38px;margin-bottom:4px">🏹</div>
+        <div id="lobbyName" style="font-weight:bold;font-size:16px"></div>
         <div id="lobbyRole" style="font-size:11.5px;color:#38bdf8;margin-top:2px"></div>
       </div>
-      <div style="font-size:11.5px;color:#cbd5e1;text-align:left;font-weight:bold">📍 Nerede Doğmak İstersin?</div>
+      <div style="font-size:11.5px;color:#cbd5e1;text-align:left;font-weight:bold">📍 Başlangıç Mekanı Seç:</div>
       <div class="spawn-grid" id="spawnGrid"></div>
-      <button class="btn btn-join" onclick="joinWorld()">🚀 Oyuna Katıl</button>
+      <button class="btn btn-join" onclick="joinWorld()">🚀 3B Şehre Katıl</button>
       <div style="margin-top:10px;font-size:11px;color:#64748b;cursor:pointer" onclick="backToAuth()">← Hesap Değiştir</div>
     </div>
   </div>
 </div>
 
-<canvas id="game"></canvas>
+<div id="sceneWrap"></div>
 <div id="toast"></div>
 
 <div class="top" id="hud" style="display:none">
-  <div class="bdg" id="locBdg">📍 Merkez Meydan</div>
+  <div class="bdg" id="locBdg">⛲ Çeşme Meydanı</div>
   <div class="bdg" id="roleBdg">🏹 Avcı</div>
-  <div class="bdg" id="ptsBdg">⭐ Puan: 0</div>
+  <div class="bdg" id="ptsBdg">⭐ 0</div>
+  <div class="bdg" style="cursor:pointer;background:#0284c7" onclick="toggleCam()">🎥 Açı</div>
 </div>
 
 <div class="btns" id="actBtns" style="display:none">
-  <button class="abtn admbtn" id="admAnnBtn" style="display:none" onclick="adminAnnounce()">📢 Duyuru Yap</button>
-  <button class="abtn admbtn" id="admTpBtn" style="display:none" onclick="adminTeleport()">⚡ Meydana Işınlan</button>
+  <button class="abtn admbtn" id="admAnnBtn" style="display:none" onclick="adminAnnounce()">📢 Duyuru</button>
+  <button class="abtn admbtn" id="admTpBtn" style="display:none" onclick="adminTeleport()">⚡ Meydan</button>
   <button class="abtn fbtn" id="fishBtn" onclick="doFish()">🎣 Olta At</button>
   <button class="abtn" id="actBtn" onclick="doAction()">✨ Yetenek</button>
-  <button class="abtn sbtn" onclick="doTask()">🎁 Görev (+25)</button>
+  <button class="abtn sbtn" id="taskBtn" onclick="doTask()">🎁 Görev</button>
 </div>
 
 <div id="chat" style="display:none">
@@ -126,7 +130,7 @@ canvas#game{display:block;width:100%;height:100%}
 
 <script>
 const gun = Gun(['https://gun-manhattan.herokuapp.com/gun']);
-const room = gun.get('gel-konusalim-3b-v3');
+const room = gun.get('gel-konusalim-3b-v4');
 const usersDB = room.get('users');
 const playersDB = room.get('players');
 const chatDB = room.get('chat');
@@ -142,34 +146,29 @@ const CHARS = [
 const COLORS = ['#22c55e','#0ea5e9','#a855f7','#38bdf8','#f59e0b','#fb7185'];
 
 const SPAWNS = [
-  {id:'plaza',  name:'🏛️ Merkez Meydan',  x:1200, y:900},
-  {id:'cafe',   name:'☕ Sahil Kafesi',    x:420,  y:340},
-  {id:'dock',   name:'🎣 Balıkçı İskelesi',x:480,  y:1420},
-  {id:'forest', name:'🌲 Kadim Orman',     x:1920, y:520}
+  {id:'plaza',   name:'⛲ Çeşme Meydanı',  x:0,   z:0},
+  {id:'cafe',    name:'☕ Köşe Kafe',      x:-28, z:-25},
+  {id:'dock',    name:'🏖️ Sahil & İskele', x:-26, z:32},
+  {id:'stadium', name:'⚽ Futbol Sahası',  x:32,  z:-24},
+  {id:'luna',    name:'🎡 Lunapark',       x:32,  z:26},
+  {id:'forest',  name:'🌲 Kadim Orman',    x:0,   z:-38}
 ];
 
 let selChar = 'hunter';
 let selCol = '#22c55e';
 let selSpawn = SPAWNS[0];
 let pendingProfile = null;
-let lobbyAnimId = null;
 
 let me = null;
-let others = {};
+let myMesh = null;
+let otherMeshes = {};
+let othersData = {};
 let pts = 0;
 let isFishing = false;
 
-// Harita Boyutu (Büyütülmüş Arena)
-const MAP_W = 2400;
-const MAP_H = 1800;
-
-// Dekoratif ağaçlar ve taşlar
-const TREES = [];
-for (let i = 0; i < 48; i++) {
-  const tx = 1500 + ((i * 293) % 820);
-  const ty = 120 + ((i * 419) % 1500);
-  TREES.push({ x: tx, y: ty, r: 22 + (i % 12) });
-}
+// Kamera Kontrolü (3B Takip + Döndürme)
+let camYaw = 0;
+let camMode = 0; // 0: Yakın 3B Takip, 1: Geniş İzometrik 3B
 
 function showToast(msg) {
   const t = document.getElementById('toast');
@@ -179,155 +178,14 @@ function showToast(msg) {
   t._tm = setTimeout(() => t.style.display = 'none', 2800);
 }
 
-function drawCharSprite(ctx, x, y, type, color, scale=1, t=0, name='', isAdmin=false, fishing=false) {
-  ctx.save();
-  ctx.translate(x, y);
-  ctx.scale(scale, scale);
-
-  // Aura parlaması
-  const grad = ctx.createRadialGradient(0, 4, 2, 0, 4, 26);
-  grad.addColorStop(0, color + '55');
-  grad.addColorStop(1, 'transparent');
-  ctx.fillStyle = grad;
-  ctx.beginPath(); ctx.arc(0, 4, 26, 0, Math.PI*2); ctx.fill();
-
-  // Zemin Gölgesi
-  ctx.fillStyle = 'rgba(0,0,0,0.45)';
-  ctx.beginPath();
-  ctx.ellipse(0, 19, 14, 6, 0, 0, Math.PI*2);
-  ctx.fill();
-
-  const bob = Math.sin(t * 5) * 1.6;
-
-  if (type === 'hunter') {
-    ctx.fillStyle = '#14532d';
-    ctx.beginPath(); ctx.moveTo(-12,-4+bob); ctx.lineTo(12,-4+bob); ctx.lineTo(15,16); ctx.lineTo(-15,16); ctx.fill();
-    ctx.fillStyle = color;
-    ctx.fillRect(-9, -4+bob, 18, 18);
-    ctx.fillStyle = '#78350f';
-    ctx.fillRect(-9, 6+bob, 18, 3);
-    ctx.fillStyle = '#fde68a';
-    ctx.beginPath(); ctx.arc(0, -12+bob, 8, 0, Math.PI*2); ctx.fill();
-    ctx.fillStyle = '#166534';
-    ctx.beginPath(); ctx.arc(0, -14+bob, 8.5, Math.PI, 0); ctx.fill();
-    ctx.fillRect(-10, -15+bob, 20, 3);
-    ctx.strokeStyle = '#d97706'; ctx.lineWidth = 2.5;
-    ctx.beginPath(); ctx.arc(12, 2+bob, 11, -Math.PI/2.2, Math.PI/2.2); ctx.stroke();
-    ctx.strokeStyle = '#e2e8f0'; ctx.lineWidth = 1;
-    ctx.beginPath(); ctx.moveTo(13, -8+bob); ctx.lineTo(13, 12+bob); ctx.stroke();
-
-  } else if (type === 'fisher') {
-    // Balıkçı Yeleği
-    ctx.fillStyle = '#0369a1';
-    ctx.fillRect(-10, -4+bob, 20, 19);
-    ctx.fillStyle = color;
-    ctx.fillRect(-7, -3+bob, 14, 15);
-    // Cep detayları
-    ctx.fillStyle = '#bae6fd';
-    ctx.fillRect(-6, 3+bob, 4, 4); ctx.fillRect(2, 3+bob, 4, 4);
-    // Kafa & Balıkçı Şapkası
-    ctx.fillStyle = '#fde68a';
-    ctx.beginPath(); ctx.arc(0, -12+bob, 8, 0, Math.PI*2); ctx.fill();
-    ctx.fillStyle = '#eab308';
-    ctx.fillRect(-12, -16+bob, 24, 3);
-    ctx.beginPath(); ctx.arc(0, -16+bob, 7.5, Math.PI, 0); ctx.fill();
-    // Olta Kamışı
-    ctx.strokeStyle = '#cbd5e1'; ctx.lineWidth = 2;
-    ctx.beginPath(); ctx.moveTo(8, 6+bob); ctx.lineTo(22, -16+bob); ctx.stroke();
-    if (fishing) {
-      ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 1;
-      ctx.beginPath(); ctx.moveTo(22, -16+bob); ctx.lineTo(22, 22); ctx.stroke();
-      ctx.fillStyle = '#ef4444';
-      ctx.beginPath(); ctx.arc(22, 22 + Math.sin(t*10)*2, 3, 0, Math.PI*2); ctx.fill();
-    }
-
-  } else if (type === 'mystic') {
-    ctx.fillStyle = '#1e1b4b';
-    ctx.beginPath(); ctx.moveTo(0,-22+bob); ctx.lineTo(16,17); ctx.lineTo(-16,17); ctx.closePath(); ctx.fill();
-    ctx.strokeStyle = color; ctx.lineWidth = 2;
-    ctx.beginPath(); ctx.moveTo(0,-6+bob); ctx.lineTo(0,16); ctx.stroke();
-    ctx.fillStyle = '#312e81';
-    ctx.beginPath(); ctx.arc(0,-12+bob,9.5,0,Math.PI*2); ctx.fill();
-    ctx.fillStyle = '#060911';
-    ctx.beginPath(); ctx.arc(0,-11+bob,6.5,0,Math.PI*2); ctx.fill();
-    ctx.fillStyle = color;
-    ctx.fillRect(-3.5,-12+bob,2.5,2); ctx.fillRect(1.5,-12+bob,2.5,2);
-
-  } else if (type === 'mage') {
-    ctx.fillStyle = '#1d4ed8';
-    ctx.beginPath(); ctx.moveTo(-10,-5+bob); ctx.lineTo(10,-5+bob); ctx.lineTo(14,17); ctx.lineTo(-14,17); ctx.fill();
-    ctx.fillStyle = color;
-    ctx.fillRect(-3,-4+bob,6,20);
-    ctx.fillStyle = '#fde68a';
-    ctx.beginPath(); ctx.arc(0,-11+bob,7.5,0,Math.PI*2); ctx.fill();
-    ctx.fillStyle = '#1e3a8a';
-    ctx.beginPath(); ctx.moveTo(-13,-15+bob); ctx.lineTo(13,-15+bob); ctx.lineTo(0,-30+bob); ctx.closePath(); ctx.fill();
-    const orbY = -4 + Math.sin(t * 8) * 3;
-    ctx.fillStyle = color;
-    ctx.beginPath(); ctx.arc(-15, orbY, 4.2, 0, Math.PI*2); ctx.fill();
-    ctx.fillStyle = '#fff';
-    ctx.beginPath(); ctx.arc(-16, orbY-1, 1.5, 0, Math.PI*2); ctx.fill();
-
-  } else if (type === 'knight') {
-    ctx.fillStyle = '#64748b';
-    ctx.fillRect(-10,-5+bob,20,20);
-    ctx.fillStyle = color;
-    ctx.fillRect(-8,-3+bob,16,6);
-    ctx.fillStyle = '#94a3b8';
-    ctx.beginPath(); ctx.arc(0,-13+bob,8.5,0,Math.PI*2); ctx.fill();
-    ctx.fillStyle = '#0f172a';
-    ctx.fillRect(-5,-14+bob,10,3);
-    ctx.fillStyle = color;
-    ctx.beginPath(); ctx.arc(-12,4+bob,6,0,Math.PI*2); ctx.fill();
-
-  } else {
-    ctx.fillStyle = '#0f172a';
-    ctx.fillRect(-9,-5+bob,18,19);
-    ctx.strokeStyle = color; ctx.lineWidth = 2;
-    ctx.strokeRect(-9,-5+bob,18,19);
-    ctx.fillStyle = '#cbd5e1';
-    ctx.beginPath(); ctx.arc(0,-12+bob,8,0,Math.PI*2); ctx.fill();
-    ctx.fillStyle = color;
-    ctx.fillRect(-6,-14+bob,12,4);
-  }
-
-  // Admin Tacı
-  if (isAdmin) {
-    ctx.fillStyle = '#facc15';
-    ctx.beginPath();
-    ctx.moveTo(-7,-24+bob); ctx.lineTo(-7,-30+bob); ctx.lineTo(-3,-27+bob);
-    ctx.lineTo(0,-32+bob); ctx.lineTo(3,-27+bob); ctx.lineTo(7,-30+bob); ctx.lineTo(7,-24+bob);
-    ctx.closePath(); ctx.fill();
-  }
-
-  if (name) {
-    ctx.font = 'bold 11px sans-serif';
-    ctx.textAlign = 'center';
-    ctx.fillStyle = isAdmin ? '#facc15' : '#fff';
-    ctx.fillText(isAdmin ? '👑 ' + name : name, 0, isAdmin ? -37 : -33);
-  }
-  ctx.restore();
-}
-
-function renderAuthPreviews() {
+function renderAuthChars() {
   const grid = document.getElementById('charGrid');
   grid.innerHTML = '';
   CHARS.forEach(c => {
     const card = document.createElement('div');
     card.className = 'char-card' + (selChar === c.id ? ' sel' : '');
-    const cvs = document.createElement('canvas');
-    cvs.width = 56; cvs.height = 54;
-    drawCharSprite(cvs.getContext('2d'), 28, 33, c.id, selCol, 0.88, 0);
-    const lbl = document.createElement('span');
-    lbl.textContent = c.icon + ' ' + c.name;
-    card.appendChild(cvs);
-    card.appendChild(lbl);
-    card.onclick = () => {
-      selChar = c.id;
-      selCol = c.defCol;
-      renderAuthPreviews();
-      renderColors();
-    };
+    card.innerHTML = `<b>${c.icon}</b><span>${c.name}</span>`;
+    card.onclick = () => { selChar = c.id; selCol = c.defCol; renderAuthChars(); renderColors(); };
     grid.appendChild(card);
   });
 }
@@ -339,11 +197,7 @@ function renderColors() {
     const d = document.createElement('div');
     d.className = 'col' + (selCol === col ? ' sel' : '');
     d.style.background = col;
-    d.onclick = () => {
-      selCol = col;
-      renderColors();
-      renderAuthPreviews();
-    };
+    d.onclick = () => { selCol = col; renderColors(); };
     row.appendChild(d);
   });
 }
@@ -364,9 +218,8 @@ function doRegister() {
   if (u.toLowerCase() === 'admin') { err.textContent = 'Bu kullanıcı adı ayrılmıştır!'; return; }
   if (u.length < 2 || p.length < 2) { err.textContent = 'Kullanıcı adı ve şifre en az 2 karakter olmalı.'; return; }
   usersDB.get(u).once(data => {
-    if (data && data.pass) {
-      err.textContent = 'Bu kullanıcı adı zaten alınmış!';
-    } else {
+    if (data && data.pass) err.textContent = 'Bu kullanıcı adı zaten alınmış!';
+    else {
       const profile = { name: u, pass: p, charType: selChar, color: selCol, isAdmin: false };
       usersDB.get(u).put(profile);
       openLobby(profile);
@@ -386,13 +239,9 @@ function doLogin() {
   }
 
   usersDB.get(u).once(data => {
-    if (!data || !data.pass) {
-      err.textContent = 'Böyle bir hesap bulunamadı. Kaydol sekmesinden hesap açabilirsin.';
-    } else if (data.pass !== p) {
-      err.textContent = 'Şifre hatalı!';
-    } else {
-      openLobby(data);
-    }
+    if (!data || !data.pass) err.textContent = 'Hesap bulunamadı. Kaydol sekmesinden hesap açabilirsin.';
+    else if (data.pass !== p) err.textContent = 'Şifre hatalı!';
+    else openLobby(data);
   });
 }
 
@@ -402,53 +251,203 @@ function openLobby(profile) {
   document.getElementById('stepLobby').style.display = 'block';
 
   const cObj = CHARS.find(c => c.id === (profile.charType || 'hunter')) || CHARS[0];
-  document.getElementById('lobbyName').textContent = profile.isAdmin ? '👑 ' + profile.name : profile.name;
-  document.getElementById('lobbyRole').textContent = profile.isAdmin ? 'Kurucu Admin • Özel Yetkili' : cObj.icon + ' ' + cObj.name + ' Sınıfı';
+  document.getElementById('lobbyIcon').textContent = profile.isAdmin ? '👑' : cObj.icon;
+  document.getElementById('lobbyName').textContent = profile.name;
+  document.getElementById('lobbyName').style.color = profile.color || '#fff';
+  document.getElementById('lobbyRole').textContent = profile.isAdmin ? 'Kurucu Admin • Özel Yetkili' : cObj.name + ' Sınıfı';
 
-  // Doğuş noktası seçenekleri
   const sg = document.getElementById('spawnGrid');
   sg.innerHTML = '';
   SPAWNS.forEach(sp => {
     const btn = document.createElement('div');
     btn.className = 'spawn-opt' + (selSpawn.id === sp.id ? ' sel' : '');
     btn.textContent = sp.name;
-    btn.onclick = () => {
-      selSpawn = sp;
-      openLobby(profile);
-    };
+    btn.onclick = () => { selSpawn = sp; openLobby(profile); };
     sg.appendChild(btn);
   });
-
-  // Canlı karakter ön izleme animasyonu
-  cancelAnimationFrame(lobbyAnimId);
-  const lcvs = document.getElementById('lobbyCvs');
-  const lctx = lcvs.getContext('2d');
-  function animLobby(now) {
-    lctx.clearRect(0, 0, lcvs.width, lcvs.height);
-    drawCharSprite(lctx, 60, 62, profile.charType || 'hunter', profile.color || '#22c55e', 1.45, now/1000, '', !!profile.isAdmin);
-    lobbyAnimId = requestAnimationFrame(animLobby);
-  }
-  lobbyAnimId = requestAnimationFrame(animLobby);
 }
 
 function backToAuth() {
-  cancelAnimationFrame(lobbyAnimId);
   document.getElementById('stepLobby').style.display = 'none';
   document.getElementById('stepAuth').style.display = 'block';
 }
 
+// ================= THREE.JS 3B DÜNYA KURULUMU =================
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x0b132b);
+scene.fog = new THREE.FogExp2(0x0b132b, 0.011);
+
+const camera = new THREE.PerspectiveCamera(58, window.innerWidth / window.innerHeight, 0.1, 300);
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setSize(window.innerWidth, window.innerHeight);
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+renderer.shadowMap.enabled = true;
+document.getElementById('sceneWrap').appendChild(renderer.domElement);
+
+// Işıklar
+const hemiLight = new THREE.HemisphereLight(0x93c5fd, 0x1e293b, 0.95);
+scene.add(hemiLight);
+
+const dirLight = new THREE.DirectionalLight(0xffffff, 0.9);
+dirLight.position.set(35, 60, 25);
+dirLight.castShadow = true;
+dirLight.shadow.mapSize.width = 1024;
+dirLight.shadow.mapSize.height = 1024;
+scene.add(dirLight);
+
+// Zemin (Geniş Şehir Alanı)
+const groundGeo = new THREE.PlaneGeometry(130, 130);
+const groundMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.85 });
+const ground = new THREE.Mesh(groundGeo, groundMat);
+ground.rotation.x = -Math.PI / 2;
+ground.receiveShadow = true;
+scene.add(ground);
+
+// Yollar
+const roadMat = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.9 });
+const roadH = new THREE.Mesh(new THREE.PlaneGeometry(110, 7), roadMat);
+roadH.rotation.x = -Math.PI / 2; roadH.position.y = 0.02; scene.add(roadH);
+const roadV = new THREE.Mesh(new THREE.PlaneGeometry(7, 110), roadMat);
+roadV.rotation.x = -Math.PI / 2; roadV.position.y = 0.02; scene.add(roadV);
+
+// 1. ÇEŞME MEYDANI (Merkez)
+const plazaFloor = new THREE.Mesh(new THREE.CircleGeometry(13, 32), new THREE.MeshStandardMaterial({ color: 0x475569 }));
+plazaFloor.rotation.x = -Math.PI / 2; plazaFloor.position.y = 0.03; scene.add(plazaFloor);
+
+const fountainBase = new THREE.Mesh(new THREE.CylinderGeometry(3.6, 4, 0.8, 24), new THREE.MeshStandardMaterial({ color: 0x94a3b8 }));
+fountainBase.position.y = 0.4; fountainBase.castShadow = true; scene.add(fountainBase);
+
+const fountainWater = new THREE.Mesh(new THREE.CylinderGeometry(3.2, 3.2, 0.85, 24), new THREE.MeshStandardMaterial({ color: 0x38bdf8, emissive: 0x0284c7, emissiveIntensity: 0.4 }));
+fountainWater.position.y = 0.42; scene.add(fountainWater);
+
+const fountainPillar = new THREE.Mesh(new THREE.CylinderGeometry(0.6, 0.9, 2.6, 16), new THREE.MeshStandardMaterial({ color: 0xe2e8f0 }));
+fountainPillar.position.y = 1.5; scene.add(fountainPillar);
+
+// 2. KÖŞE KAFE (-28, -25)
+const cafeFloor = new THREE.Mesh(new THREE.BoxGeometry(16, 0.2, 14), new THREE.MeshStandardMaterial({ color: 0x78350f }));
+cafeFloor.position.set(-28, 0.1, -25); scene.add(cafeFloor);
+const cafeBuilding = new THREE.Mesh(new THREE.BoxGeometry(10, 5, 8), new THREE.MeshStandardMaterial({ color: 0xf59e0b }));
+cafeBuilding.position.set(-28, 2.6, -27); cafeBuilding.castShadow = true; scene.add(cafeBuilding);
+const cafeRoof = new THREE.Mesh(new THREE.BoxGeometry(11.5, 0.6, 9.5), new THREE.MeshStandardMaterial({ color: 0xb45309 }));
+cafeRoof.position.set(-28, 5.3, -27); scene.add(cafeRoof);
+
+// 3. SAHİL KORDONU & BALIKÇI İSKELESİ (-26, +32)
+const seaMesh = new THREE.Mesh(new THREE.PlaneGeometry(52, 34), new THREE.MeshStandardMaterial({ color: 0x0284c7, emissive: 0x0369a1, emissiveIntensity: 0.35, roughness: 0.2 }));
+seaMesh.rotation.x = -Math.PI / 2; seaMesh.position.set(-28, 0.04, 42); scene.add(seaMesh);
+
+const dockMesh = new THREE.Mesh(new THREE.BoxGeometry(5, 0.35, 16), new THREE.MeshStandardMaterial({ color: 0x92400e }));
+dockMesh.position.set(-26, 0.25, 34); dockMesh.castShadow = true; scene.add(dockMesh);
+
+// 4. FUTBOL SAHASI (+32, -24)
+const pitchMesh = new THREE.Mesh(new THREE.PlaneGeometry(24, 16), new THREE.MeshStandardMaterial({ color: 0x16a34a }));
+pitchMesh.rotation.x = -Math.PI / 2; pitchMesh.position.set(32, 0.04, -24); scene.add(pitchMesh);
+const ballMesh = new THREE.Mesh(new THREE.SphereGeometry(0.55, 16, 16), new THREE.MeshStandardMaterial({ color: 0xffffff }));
+ballMesh.position.set(32, 0.55, -24); ballMesh.castShadow = true; scene.add(ballMesh);
+
+// 5. LUNAPARK & DÖNME DOLAP (+32, +26)
+const lunaBase = new THREE.Mesh(new THREE.CircleGeometry(12, 24), new THREE.MeshStandardMaterial({ color: 0x312e81 }));
+lunaBase.rotation.x = -Math.PI / 2; lunaBase.position.set(32, 0.04, 26); scene.add(lunaBase);
+const ferrisWheel = new THREE.Mesh(new THREE.TorusGeometry(6.5, 0.35, 10, 28), new THREE.MeshStandardMaterial({ color: 0xf472b6, emissive: 0xdb2777, emissiveIntensity: 0.5 }));
+ferrisWheel.position.set(32, 8.5, 26); scene.add(ferrisWheel);
+
+// 6. KADİM ORMAN AĞAÇLARI
+const trunkMat = new THREE.MeshStandardMaterial({ color: 0x5c4033 });
+const leafMat = new THREE.MeshStandardMaterial({ color: 0x15803d });
+for (let i = 0; i < 34; i++) {
+  const tx = -42 + ((i * 19) % 84);
+  const tz = -48 - ((i * 7) % 14);
+  const tree = new THREE.Group();
+  const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.5, 2.2, 8), trunkMat);
+  trunk.position.y = 1.1; trunk.castShadow = true;
+  const crown = new THREE.Mesh(new THREE.ConeGeometry(2.1, 4.5, 8), leafMat);
+  crown.position.y = 4; crown.castShadow = true;
+  tree.add(trunk, crown);
+  tree.position.set(tx, 0, tz);
+  scene.add(tree);
+}
+
+// 3B İsim Etiketi Oluşturucu
+function makeNameSprite(text, isAdmin) {
+  const cvs = document.createElement('canvas');
+  cvs.width = 256; cvs.height = 64;
+  const ctx = cvs.getContext('2d');
+  ctx.fillStyle = 'rgba(15,23,42,0.75)';
+  ctx.roundRect(24, 12, 208, 40, 14);
+  ctx.fill();
+  ctx.font = 'bold 22px sans-serif';
+  ctx.textAlign = 'center';
+  ctx.fillStyle = isAdmin ? '#facc15' : '#ffffff';
+  ctx.fillText(isAdmin ? '👑 ' + text : text, 128, 39);
+  const tex = new THREE.CanvasTexture(cvs);
+  const spr = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true }));
+  spr.scale.set(3.4, 0.85, 1);
+  spr.position.y = 3.15;
+  return spr;
+}
+
+// 3B Karakter Modeli Oluşturucu
+function create3DCharacter(profile) {
+  const grp = new THREE.Group();
+  const col = new THREE.Color(profile.color || '#22c55e');
+
+  // Gövde
+  const body = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.45, 0.55, 1.35, 14),
+    new THREE.MeshStandardMaterial({ color: col, roughness: 0.4 })
+  );
+  body.position.y = 0.95; body.castShadow = true;
+  grp.add(body);
+
+  // Kafa
+  const head = new THREE.Mesh(
+    new THREE.SphereGeometry(0.44, 16, 16),
+    new THREE.MeshStandardMaterial({ color: 0xfde68a })
+  );
+  head.position.y = 1.95; head.castShadow = true;
+  grp.add(head);
+
+  // Sınıfa Göre 3B Aksesuar
+  if (profile.charType === 'mage') {
+    const hat = new THREE.Mesh(new THREE.ConeGeometry(0.55, 0.95, 12), new THREE.MeshStandardMaterial({ color: 0x1d4ed8 }));
+    hat.position.y = 2.65; grp.add(hat);
+  } else if (profile.charType === 'fisher') {
+    const hat = new THREE.Mesh(new THREE.CylinderGeometry(0.62, 0.62, 0.12, 16), new THREE.MeshStandardMaterial({ color: 0xeab308 }));
+    hat.position.y = 2.32; grp.add(hat);
+    const rod = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.04, 2.2, 6), new THREE.MeshStandardMaterial({ color: 0xe2e8f0 }));
+    rod.position.set(0.65, 1.6, 0.5); rod.rotation.x = 0.5; grp.add(rod);
+  } else if (profile.charType === 'knight') {
+    const shield = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.45, 0.12, 12), new THREE.MeshStandardMaterial({ color: 0x94a3b8 }));
+    shield.rotation.z = Math.PI/2; shield.position.set(-0.62, 1.05, 0.1); grp.add(shield);
+  } else if (profile.charType === 'mystic') {
+    const hood = new THREE.Mesh(new THREE.SphereGeometry(0.48, 14, 14), new THREE.MeshStandardMaterial({ color: 0x312e81 }));
+    hood.position.set(0, 1.98, -0.05); grp.add(hood);
+  }
+
+  // Admin Tacı
+  if (profile.isAdmin) {
+    const crown = new THREE.Mesh(new THREE.CylinderGeometry(0.36, 0.28, 0.28, 8), new THREE.MeshStandardMaterial({ color: 0xfacc15, emissive: 0xca8a04 }));
+    crown.position.y = 2.52; grp.add(crown);
+  }
+
+  // İsim Tabelası
+  grp.add(makeNameSprite(profile.name, !!profile.isAdmin));
+  return grp;
+}
+
 function joinWorld() {
   if (!pendingProfile) return;
-  cancelAnimationFrame(lobbyAnimId);
-
   me = {
     name: pendingProfile.name,
     charType: pendingProfile.charType || 'hunter',
     color: pendingProfile.color || '#22c55e',
     isAdmin: !!pendingProfile.isAdmin,
     x: selSpawn.x,
-    y: selSpawn.y
+    z: selSpawn.z
   };
+
+  myMesh = create3DCharacter(me);
+  myMesh.position.set(me.x, 0, me.z);
+  scene.add(myMesh);
 
   document.getElementById('auth').style.display = 'none';
   document.getElementById('hud').style.display = 'flex';
@@ -466,11 +465,16 @@ function joinWorld() {
     document.getElementById('roleBdg').textContent = cObj.icon + ' ' + cObj.name;
   }
 
-  addChat('Sistem', me.name + ' (' + selSpawn.name + ') dünyaya katıldı!', true);
+  addChat('Sistem', me.name + ' (' + selSpawn.name + ') 3B şehre katıldı!', true);
   syncPos();
 
   playersDB.map().on((val, id) => {
-    if (val && id !== me.name && val.name) others[id] = val;
+    if (!val || id === me.name || !val.name) return;
+    othersData[id] = val;
+    if (!otherMeshes[id]) {
+      otherMeshes[id] = create3DCharacter(val);
+      scene.add(otherMeshes[id]);
+    }
   });
 
   chatDB.map().once(val => {
@@ -483,25 +487,17 @@ function joinWorld() {
 function syncPos() {
   if (!me) return;
   playersDB.get(me.name).put({
-    name: me.name,
-    charType: me.charType,
-    color: me.color,
-    isAdmin: me.isAdmin,
-    x: Math.round(me.x),
-    y: Math.round(me.y),
-    fishing: isFishing,
-    ts: Date.now()
+    name: me.name, charType: me.charType, color: me.color, isAdmin: me.isAdmin,
+    x: Number(me.x.toFixed(2)), z: Number(me.z.toFixed(2)), ts: Date.now()
   });
 }
 
 function addChat(u, t, isAdm=false) {
   const m = document.getElementById('msgs');
   const d = document.createElement('div');
-  if (isAdm) {
-    d.innerHTML = `<b style="color:#facc15">👑 [${u}]:</b> <span style="color:#fef08a">${t}</span>`;
-  } else {
-    d.innerHTML = `<b style="color:#38bdf8">${u}:</b> ${t}`;
-  }
+  d.innerHTML = isAdm
+    ? `<b style="color:#facc15">👑 [${u}]:</b> <span style="color:#fef08a">${t}</span>`
+    : `<b style="color:#38bdf8">${u}:</b> ${t}`;
   m.appendChild(d);
   m.scrollTop = m.scrollHeight;
 }
@@ -516,46 +512,45 @@ function sendMsg() {
 
 function adminAnnounce() {
   if (!me || !me.isAdmin) return;
-  const msg = prompt('Tüm dünyaya gönderilecek duyuru mesajını yaz:');
-  if (msg && msg.trim()) {
-    chatDB.set({ u: 'ADMIN DUYURU', t: '📢 ' + msg.trim(), adm: true, ts: Date.now() });
-  }
+  const msg = prompt('Tüm 3B şehre gönderilecek duyuru:');
+  if (msg && msg.trim()) chatDB.set({ u: 'ADMIN DUYURU', t: '📢 ' + msg.trim(), adm: true, ts: Date.now() });
 }
 
 function adminTeleport() {
   if (!me || !me.isAdmin) return;
-  me.x = 1200; me.y = 900;
+  me.x = 0; me.z = 0;
   syncPos();
-  showToast('⚡ Merkez Meydana ışınlandın!');
+  showToast('⚡ Çeşme Meydanına ışınlandın!');
+}
+
+function toggleCam() {
+  camMode = (camMode + 1) % 2;
+  showToast(camMode === 0 ? '🎥 Yakın 3B Takip Açısı' : '🎥 Geniş Şehir Açısı');
 }
 
 function doFish() {
   if (!me || isFishing) return;
-  const nearWater = (me.x < 780 && me.y > 1250);
-  if (!nearWater) {
-    showToast('🎣 Balık tutmak için güneybatıdaki Balıkçı İskelesine git!');
+  if (!(me.x < -12 && me.z > 24)) {
+    showToast('🎣 Balık tutmak için Sahil & İskele bölgesine git!');
     return;
   }
   isFishing = true;
-  syncPos();
-  showToast('🎣 Olta suya atıldı, bekleniyor...');
+  showToast('🎣 Olta 3B denize atıldı...');
   setTimeout(() => {
     isFishing = false;
-    syncPos();
     const catches = [
       { name: '🐟 Gümüş Levrek', p: 30 },
       { name: '🐠 Altın Mercan', p: 50 },
-      { name: '🦈 Dev Kılıçbalığı', p: 90 },
-      { name: '👢 Eski Çizme', p: 5 }
+      { name: '🦈 Dev Kılıçbalığı', p: 90 }
     ];
     const bonus = me.charType === 'fisher' ? 20 : 0;
     const item = catches[Math.floor(Math.random() * catches.length)];
     const total = item.p + bonus;
     pts += total;
-    document.getElementById('ptsBdg').textContent = '⭐ Puan: ' + pts;
-    showToast(`🎉 ${item.name} yakaladın! (+${total} Puan)`);
+    document.getElementById('ptsBdg').textContent = '⭐ ' + pts;
+    showToast(`🎉 ${item.name} yakaladın! (+${total})`);
     chatDB.set({ u: me.name, t: `🎣 ${item.name} yakaladı! (+${total} Puan)`, adm: me.isAdmin, ts: Date.now() });
-  }, 2400);
+  }, 2200);
 }
 
 function doAction() {
@@ -566,23 +561,30 @@ function doAction() {
 
 function doTask() {
   pts += 25;
-  document.getElementById('ptsBdg').textContent = '⭐ Puan: ' + pts;
-  showToast('🎁 Günlük görev tamamlandı (+25 Puan)');
+  document.getElementById('ptsBdg').textContent = '⭐ ' + pts;
+  showToast('🎁 Görev tamamlandı (+25 Puan)');
 }
 
-// Oyun Haritası ve Kontroller
-const canvas = document.getElementById('game');
-const ctx = canvas.getContext('2d');
-let keys = {}, joyVec = {x:0, y:0};
+// Dokunmatik Kamera Döndürme
+let rotDragging = false, lastRotX = 0;
+const wrap = document.getElementById('sceneWrap');
+wrap.addEventListener('pointerdown', e => { rotDragging = true; lastRotX = e.clientX; });
+window.addEventListener('pointermove', e => {
+  if (rotDragging) {
+    camYaw -= (e.clientX - lastRotX) * 0.008;
+    lastRotX = e.clientX;
+  }
+});
+window.addEventListener('pointerup', () => rotDragging = false);
 
-window.onresize = () => { canvas.width = window.innerWidth; canvas.height = window.innerHeight; };
-window.onresize();
+// Joystick & Klavye
+let keys = {}, joyVec = {x:0, y:0};
 window.onkeydown = e => keys[e.key.toLowerCase()] = true;
 window.onkeyup = e => keys[e.key.toLowerCase()] = false;
 
 const joy = document.getElementById('joy'), knob = document.getElementById('knob');
 let dragging = false;
-joy.addEventListener('pointerdown', e => { dragging = true; moveJoy(e); });
+joy.addEventListener('pointerdown', e => { e.stopPropagation(); dragging = true; moveJoy(e); });
 window.addEventListener('pointermove', e => { if (dragging) moveJoy(e); });
 window.addEventListener('pointerup', () => { dragging = false; joyVec = {x:0, y:0}; knob.style.transform = 'translate(0,0)'; });
 function moveJoy(e) {
@@ -595,134 +597,83 @@ function moveJoy(e) {
   joyVec = { x: dx/28, y: dy/28 };
 }
 
+window.onresize = () => {
+  camera.aspect = window.innerWidth / window.innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(window.innerWidth, window.innerHeight);
+};
+
 let lastSync = 0;
-function loop(now) {
-  ctx.fillStyle = '#060911';
-  ctx.fillRect(0, 0, canvas.width, canvas.height);
+function animate(now) {
+  requestAnimationFrame(animate);
+  const t = now / 1000;
 
-  if (me) {
-    let vx = joyVec.x, vy = joyVec.y;
-    if (keys['w'] || keys['arrowup']) vy = -1;
-    if (keys['s'] || keys['arrowdown']) vy = 1;
-    if (keys['a'] || keys['arrowleft']) vx = -1;
-    if (keys['d'] || keys['arrowright']) vx = 1;
+  // Lunapark dönme dolap ve futbol topu animasyonu
+  ferrisWheel.rotation.z = t * 0.35;
+  ballMesh.position.y = 0.55 + Math.abs(Math.sin(t * 3)) * 0.6;
 
-    if ((vx || vy) && !isFishing) {
-      const spd = me.isAdmin ? 5.6 : 3.8;
-      me.x = Math.max(45, Math.min(MAP_W - 45, me.x + vx * spd));
-      me.y = Math.max(45, Math.min(MAP_H - 45, me.y + vy * spd));
+  if (me && myMesh) {
+    let ix = joyVec.x, iz = joyVec.y;
+    if (keys['w'] || keys['arrowup']) iz = -1;
+    if (keys['s'] || keys['arrowdown']) iz = 1;
+    if (keys['a'] || keys['arrowleft']) ix = -1;
+    if (keys['d'] || keys['arrowright']) ix = 1;
+
+    if ((ix || iz) && !isFishing) {
+      const spd = me.isAdmin ? 0.24 : 0.16;
+      const sin = Math.sin(camYaw), cos = Math.cos(camYaw);
+      const vx = ix * cos + iz * sin;
+      const vz = iz * cos - ix * sin;
+
+      me.x = Math.max(-55, Math.min(55, me.x + vx * spd));
+      me.z = Math.max(-55, Math.min(55, me.z + vz * spd));
+      myMesh.rotation.y = Math.atan2(vx, vz);
+      myMesh.position.y = Math.abs(Math.sin(t * 10)) * 0.14;
+
       if (now - lastSync > 120) { syncPos(); lastSync = now; }
+    } else {
+      myMesh.position.y = 0;
     }
 
-    const camX = canvas.width/2 - me.x;
-    const camY = canvas.height/2 - me.y;
-    const t = now / 1000;
+    myMesh.position.x = me.x;
+    myMesh.position.z = me.z;
 
-    ctx.save();
-    ctx.translate(camX, camY);
+    // 3B Kamera Takibi
+    const dist = camMode === 0 ? 11.5 : 22;
+    const height = camMode === 0 ? 6.8 : 15;
+    const targetCamX = me.x + Math.sin(camYaw) * dist;
+    const targetCamZ = me.z + Math.cos(camYaw) * dist;
+    camera.position.lerp(new THREE.Vector3(targetCamX, height, targetCamZ), 0.14);
+    camera.lookAt(me.x, 1.4, me.z);
 
-    // Zemin Dokusu
-    const bgGrad = ctx.createLinearGradient(0, 0, MAP_W, MAP_H);
-    bgGrad.addColorStop(0, '#0f172a');
-    bgGrad.addColorStop(0.5, '#1e293b');
-    bgGrad.addColorStop(1, '#0f2922');
-    ctx.fillStyle = bgGrad;
-    ctx.fillRect(0, 0, MAP_W, MAP_H);
+    // Bölge Bildirimi
+    let loc = '⛲ Çeşme Meydanı';
+    if (me.x < -16 && me.z < -14) loc = '☕ Köşe Kafe';
+    else if (me.x < -12 && me.z > 24) loc = '🏖️ Sahil & İskele';
+    else if (me.x > 18 && me.z < -12) loc = '⚽ Futbol Sahası';
+    else if (me.x > 18 && me.z > 12) loc = '🎡 Lunapark';
+    else if (me.z < -34) loc = '🌲 Kadim Orman';
+    document.getElementById('locBdg').textContent = loc;
 
-    // Taş Karo Izgarası
-    ctx.strokeStyle = 'rgba(148,163,184,0.08)';
-    ctx.lineWidth = 1;
-    for (let gx=0; gx<=MAP_W; gx+=80) { ctx.beginPath(); ctx.moveTo(gx,0); ctx.lineTo(gx,MAP_H); ctx.stroke(); }
-    for (let gy=0; gy<=MAP_H; gy+=80) { ctx.beginPath(); ctx.moveTo(0,gy); ctx.lineTo(MAP_W,gy); ctx.stroke(); }
-
-    // Arena Dış Duvarı
-    ctx.strokeStyle = '#38bdf8';
-    ctx.lineWidth = 6;
-    ctx.strokeRect(10, 10, MAP_W - 20, MAP_H - 20);
-
-    // 1. MERKEZ MEYDAN & ENERJİ ÇEŞMESİ
-    ctx.fillStyle = 'rgba(56,189,248,0.08)';
-    ctx.beginPath(); ctx.arc(1200, 900, 240, 0, Math.PI*2); ctx.fill();
-    ctx.strokeStyle = 'rgba(56,189,248,0.3)'; ctx.lineWidth = 3;
-    ctx.beginPath(); ctx.arc(1200, 900, 240, 0, Math.PI*2); ctx.stroke();
-    // Parlayan Kristal
-    ctx.fillStyle = '#38bdf8';
-    ctx.beginPath();
-    ctx.arc(1200, 900, 18 + Math.sin(t*4)*3, 0, Math.PI*2);
-    ctx.fill();
-    ctx.fillStyle = '#e0f2fe';
-    ctx.font = 'bold 14px sans-serif'; ctx.textAlign = 'center';
-    ctx.fillText('🏛️ MERKEZ MEYDAN', 1200, 860);
-
-    // 2. SAHİL KAFESİ (Kuzeybatı)
-    ctx.fillStyle = 'rgba(245,158,11,0.14)';
-    ctx.fillRect(180, 160, 480, 340);
-    ctx.strokeStyle = '#f59e0b'; ctx.lineWidth = 2;
-    ctx.strokeRect(180, 160, 480, 340);
-    ctx.fillStyle = '#fbbf24'; ctx.font = 'bold 15px sans-serif';
-    ctx.fillText('☕ SAHİL KAFESİ & SOHBET', 420, 200);
-
-    // 3. DENİZ & BALIKÇI İSKELESİ (Güneybatı)
-    const waterGrad = ctx.createLinearGradient(0, 1300, 0, MAP_H);
-    waterGrad.addColorStop(0, '#0284c7');
-    waterGrad.addColorStop(1, '#1e3a8a');
-    ctx.fillStyle = waterGrad;
-    ctx.fillRect(16, 1320, 760, 464);
-    // Dalga Efektleri
-    ctx.strokeStyle = 'rgba(255,255,255,0.22)'; ctx.lineWidth = 2;
-    for (let w=0; w<6; w++) {
-      const wy = 1380 + w * 65;
-      const wx = 80 + Math.sin(t*2 + w) * 30;
-      ctx.beginPath(); ctx.moveTo(wx, wy); ctx.lineTo(wx + 140, wy); ctx.stroke();
-    }
-    // Ahşap İskele
-    ctx.fillStyle = '#78350f';
-    ctx.fillRect(410, 1260, 140, 240);
-    ctx.strokeStyle = '#451a03';
-    for (let py=1270; py<1490; py+=20) {
-      ctx.beginPath(); ctx.moveTo(410, py); ctx.lineTo(550, py); ctx.stroke();
-    }
-    ctx.fillStyle = '#bae6fd'; ctx.font = 'bold 15px sans-serif';
-    ctx.fillText('🎣 BALIKÇI İSKELESİ (Olta At)', 480, 1245);
-
-    // 4. KADİM ORMAN (Doğu)
-    ctx.fillStyle = 'rgba(34,197,94,0.12)';
-    ctx.fillRect(1480, 100, 860, 1580);
-    TREES.forEach(tr => {
-      ctx.fillStyle = 'rgba(0,0,0,0.35)';
-      ctx.beginPath(); ctx.arc(tr.x+6, tr.y+8, tr.r, 0, Math.PI*2); ctx.fill();
-      ctx.fillStyle = '#15803d';
-      ctx.beginPath(); ctx.arc(tr.x, tr.y, tr.r, 0, Math.PI*2); ctx.fill();
-      ctx.fillStyle = '#22c55e';
-      ctx.beginPath(); ctx.arc(tr.x-4, tr.y-4, tr.r*0.65, 0, Math.PI*2); ctx.fill();
-    });
-    ctx.fillStyle = '#4ade80'; ctx.font = 'bold 16px sans-serif';
-    ctx.fillText('🌲 KADİM ORMAN', 1920, 140);
-
-    // Konum Rozeti Güncelleme
-    let locTxt = '🏛️ Merkez Meydan';
-    if (me.x < 680 && me.y < 520) locTxt = '☕ Sahil Kafesi';
-    else if (me.x < 780 && me.y > 1250) locTxt = '🎣 Balıkçı İskelesi';
-    else if (me.x > 1480) locTxt = '🌲 Kadim Orman';
-    document.getElementById('locBdg').textContent = locTxt;
-
-    // Diğer Oyuncular
-    Object.values(others).forEach(o => {
-      if (Date.now() - (o.ts || 0) < 30000) {
-        drawCharSprite(ctx, o.x, o.y, o.charType || 'hunter', o.color || '#38bdf8', 1, t, o.name, !!o.isAdmin, !!o.fishing);
+    // Diğer Oyuncuları Yumuşak Hareket Ettir
+    Object.keys(otherMeshes).forEach(id => {
+      const d = othersData[id];
+      const m = otherMeshes[id];
+      if (!d || Date.now() - (d.ts || 0) > 30000) {
+        scene.remove(m);
+        delete otherMeshes[id];
+      } else {
+        m.position.lerp(new THREE.Vector3(d.x, 0, d.z), 0.18);
       }
     });
-
-    // Kendi Karakterimiz
-    drawCharSprite(ctx, me.x, me.y, me.charType, me.color, 1.05, (vx||vy)?t:0, me.name, me.isAdmin, isFishing);
-    ctx.restore();
   }
-  requestAnimationFrame(loop);
+
+  renderer.render(scene, camera);
 }
 
-renderAuthPreviews();
+renderAuthChars();
 renderColors();
-requestAnimationFrame(loop);
+requestAnimationFrame(animate);
 </script>
 </body>
 </html>
