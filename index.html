@@ -10,12 +10,13 @@
 *{box-sizing:border-box;margin:0;padding:0;font-family:'Segoe UI',sans-serif;user-select:none}
 html,body{width:100%;height:100%;overflow:hidden;background:#070b14;color:#fff}
 #auth{position:fixed;inset:0;z-index:100;background:radial-gradient(circle at center,#1e1b4b 0%,#070b14 100%);display:flex;justify-content:center;align-items:center;padding:15px}
-.box{background:rgba(15,23,42,.95);border:1px solid #334155;padding:20px;border-radius:20px;width:100%;max-width:375px;text-align:center;max-height:94vh;overflow-y:auto;box-shadow:0 25px 60px rgba(0,0,0,.8);backdrop-filter:blur(10px)}
+.box{background:rgba(15,23,42,.95);border:1px solid #334155;padding:20px;border-radius:20px;width:100%;max-width:380px;text-align:center;max-height:94vh;overflow-y:auto;box-shadow:0 25px 60px rgba(0,0,0,.8);backdrop-filter:blur(10px)}
 .box h2{margin-bottom:4px;font-size:22px;background:linear-gradient(90deg,#38bdf8,#a855f7,#f472b6);-webkit-background-clip:text;-webkit-text-fill-color:transparent}
 .sub{font-size:11.5px;color:#94a3b8;margin-bottom:14px}
-.tabs{display:flex;background:#0f172a;border-radius:11px;padding:4px;margin-bottom:14px;border:1px solid #1e293b}
-.tab{flex:1;padding:8px;border:none;background:transparent;color:#94a3b8;font-weight:bold;font-size:13px;border-radius:8px;cursor:pointer;transition:.2s}
+.tabs{display:flex;background:#0f172a;border-radius:11px;padding:4px;margin-bottom:14px;border:1px solid #1e293b;gap:4px}
+.tab{flex:1;padding:8px 4px;border:none;background:transparent;color:#94a3b8;font-weight:bold;font-size:12px;border-radius:8px;cursor:pointer;transition:.2s}
 .tab.active{background:linear-gradient(90deg,#0284c7,#2563eb);color:#fff;box-shadow:0 2px 10px rgba(2,132,199,.4)}
+.tab-guest.active{background:linear-gradient(90deg,#16a34a,#22c55e)}
 .inp{width:100%;padding:10px 12px;border-radius:10px;border:1px solid #475569;background:#0f172a;color:#fff;font-size:13px;margin-bottom:9px;outline:none}
 .inp:focus{border-color:#38bdf8}
 .btn{width:100%;padding:11px;background:linear-gradient(90deg,#0284c7,#2563eb);color:#fff;border:none;border-radius:10px;font-size:14px;font-weight:bold;cursor:pointer;margin-top:4px;box-shadow:0 4px 14px rgba(2,132,199,.4)}
@@ -59,7 +60,6 @@ html,body{width:100%;height:100%;overflow:hidden;background:#070b14;color:#fff}
 #joy{position:fixed;bottom:18px;right:18px;width:92px;height:92px;border-radius:50%;background:rgba(255,255,255,.1);border:2px solid rgba(255,255,255,.25);z-index:20;touch-action:none;backdrop-filter:blur(4px)}
 #knob{position:absolute;top:27px;left:27px;width:34px;height:34px;border-radius:50%;background:rgba(56,189,248,.9);pointer-events:none}
 #toast{position:fixed;top:52px;left:50%;transform:translateX(-50%);background:rgba(15,23,42,.95);border:1px solid #38bdf8;padding:8px 16px;border-radius:20px;font-size:12px;font-weight:bold;z-index:60;display:none;box-shadow:0 6px 20px rgba(0,0,0,.6);text-align:center}
-
 .modal{position:fixed;inset:0;z-index:80;background:rgba(0,0,0,.65);display:none;justify-content:center;align-items:center;padding:15px}
 .mcard{background:#0f172a;border:1px solid #334155;border-radius:16px;padding:16px;width:100%;max-width:325px;box-shadow:0 20px 50px rgba(0,0,0,.8);text-align:center}
 .mcard h3{font-size:15px;margin-bottom:10px;color:#38bdf8}
@@ -79,8 +79,9 @@ html,body{width:100%;height:100%;overflow:hidden;background:#070b14;color:#fff}
 
     <div id="stepAuth">
       <div class="tabs">
-        <button class="tab active" id="tabLogin" onclick="switchMode('login')">Giriş Yap</button>
-        <button class="tab" id="tabReg" onclick="switchMode('reg')">Kaydol</button>
+        <button class="tab active" id="tabLogin" onclick="switchMode('login')">🔑 Giriş Yap</button>
+        <button class="tab" id="tabReg" onclick="switchMode('reg')">✨ Kaydol</button>
+        <button class="tab tab-guest" id="tabGuest" onclick="switchMode('guest')">🚀 Misafir</button>
       </div>
 
       <div id="loginView">
@@ -99,6 +100,12 @@ html,body{width:100%;height:100%;overflow:hidden;background:#070b14;color:#fff}
         <div class="cols" id="colRow"></div>
         <div class="err" id="rErr"></div>
         <button class="btn" onclick="doRegister()">Hesabı Hazırla ➔</button>
+      </div>
+
+      <div id="guestView" style="display:none">
+        <div style="font-size:12px;color:#cbd5e1;margin-bottom:10px">Şifre oluşturmadan, tek tıkla 3B şehre misafir olarak katıl!</div>
+        <input class="inp" id="gUser" placeholder="Misafir Takma Adın (İsteğe bağlı)" maxlength="14">
+        <button class="btn btn-join" onclick="doGuest()">🚀 Misafir Olarak Şehre Gir</button>
       </div>
     </div>
 
@@ -203,7 +210,7 @@ html,body{width:100%;height:100%;overflow:hidden;background:#070b14;color:#fff}
 
 <script>
 const gun = Gun(['https://gun-manhattan.herokuapp.com/gun']);
-const room = gun.get('gel-konusalim-3b-v6');
+const room = gun.get('gel-konusalim-3b-v7');
 const usersDB = room.get('users');
 const playersDB = room.get('players');
 const chatDB = room.get('chat');
@@ -299,10 +306,22 @@ function renderColors() {
 function switchMode(m) {
   document.getElementById('tabLogin').className = 'tab' + (m === 'login' ? ' active' : '');
   document.getElementById('tabReg').className = 'tab' + (m === 'reg' ? ' active' : '');
+  document.getElementById('tabGuest').className = 'tab tab-guest' + (m === 'guest' ? ' active' : '');
   document.getElementById('loginView').style.display = m === 'login' ? 'block' : 'none';
   document.getElementById('regView').style.display = m === 'reg' ? 'block' : 'none';
+  document.getElementById('guestView').style.display = m === 'guest' ? 'block' : 'none';
   document.getElementById('lErr').textContent = '';
   document.getElementById('rErr').textContent = '';
+}
+
+function getLocalUsers() {
+  try { return JSON.parse(localStorage.getItem('gk3b_users') || '{}'); }
+  catch(e) { return {}; }
+}
+function saveLocalUser(profile) {
+  const all = getLocalUsers();
+  all[profile.name.toLowerCase()] = profile;
+  localStorage.setItem('gk3b_users', JSON.stringify(all));
 }
 
 function doRegister() {
@@ -311,14 +330,17 @@ function doRegister() {
   const err = document.getElementById('rErr');
   if (u.toLowerCase() === 'admin') { err.textContent = 'Bu kullanıcı adı ayrılmıştır!'; return; }
   if (u.length < 2 || p.length < 2) { err.textContent = 'Kullanıcı adı ve şifre en az 2 karakter olmalı.'; return; }
-  usersDB.get(u).once(data => {
-    if (data && data.pass) err.textContent = 'Bu kullanıcı adı zaten alınmış!';
-    else {
-      const profile = { name: u, pass: p, charType: selChar, color: selCol, isAdmin: false };
-      usersDB.get(u).put(profile);
-      openLobby(profile);
-    }
-  });
+
+  const localAll = getLocalUsers();
+  if (localAll[u.toLowerCase()]) {
+    err.textContent = 'Bu kullanıcı adı bu cihazda zaten kayıtlı! Giriş yapabilirsin.';
+    return;
+  }
+
+  const profile = { name: u, pass: p, charType: selChar, color: selCol, isAdmin: false };
+  saveLocalUser(profile);
+  usersDB.get(u.toLowerCase()).put(profile);
+  openLobby(profile);
 }
 
 function doLogin() {
@@ -332,11 +354,54 @@ function doLogin() {
     return;
   }
 
-  usersDB.get(u).once(data => {
-    if (!data || !data.pass) err.textContent = 'Hesap bulunamadı. Kaydol sekmesinden hesap açabilirsin.';
-    else if (data.pass !== p) err.textContent = 'Şifre hatalı!';
-    else openLobby(data);
+  const localAll = getLocalUsers();
+  const localUser = localAll[u.toLowerCase()];
+  if (localUser) {
+    if (localUser.pass === p) {
+      openLobby(localUser);
+      return;
+    } else {
+      err.textContent = 'Şifre hatalı!';
+      return;
+    }
+  }
+
+  err.textContent = 'Kontrol ediliyor...';
+  let answered = false;
+  usersDB.get(u.toLowerCase()).once(data => {
+    if (answered) return;
+    answered = true;
+    if (!data || !data.pass) {
+      err.textContent = 'Hesap bulunamadı! Kaydol veya Misafir sekmesini kullanabilirsin.';
+    } else if (data.pass !== p) {
+      err.textContent = 'Şifre hatalı!';
+    } else {
+      saveLocalUser(data);
+      openLobby(data);
+    }
   });
+
+  setTimeout(() => {
+    if (!answered) {
+      answered = true;
+      err.textContent = 'Bağlantı gecikti. İstersen Misafir sekmesinden hemen girebilirsin!';
+    }
+  }, 2200);
+}
+
+function doGuest() {
+  const custom = document.getElementById('gUser').value.trim();
+  const rnd = Math.floor(100 + Math.random() * 900);
+  const gName = custom.length >= 2 ? custom : ('Misafir_' + rnd);
+  const rndChar = CHARS[Math.floor(Math.random() * CHARS.length)];
+  const profile = {
+    name: gName,
+    charType: rndChar.id,
+    color: rndChar.defCol,
+    isAdmin: false,
+    isGuest: true
+  };
+  openLobby(profile);
 }
 
 function openLobby(profile) {
@@ -345,10 +410,12 @@ function openLobby(profile) {
   document.getElementById('stepLobby').style.display = 'block';
 
   const cObj = CHARS.find(c => c.id === (profile.charType || 'baker')) || CHARS[0];
-  document.getElementById('lobbyIcon').textContent = profile.isAdmin ? '👑' : cObj.icon;
+  document.getElementById('lobbyIcon').textContent = profile.isAdmin ? '👑' : (profile.isGuest ? '🚀' : cObj.icon);
   document.getElementById('lobbyName').textContent = profile.name;
   document.getElementById('lobbyName').style.color = profile.color || '#fff';
-  document.getElementById('lobbyRole').textContent = profile.isAdmin ? 'Kurucu Admin • Özel Yetkili' : cObj.name + ' Sınıfı';
+  document.getElementById('lobbyRole').textContent = profile.isAdmin
+    ? 'Kurucu Admin • Özel Yetkili'
+    : (profile.isGuest ? 'Misafir Gezgin • ' + cObj.name : cObj.name + ' Sınıfı');
 
   const sg = document.getElementById('spawnGrid');
   sg.innerHTML = '';
@@ -386,7 +453,6 @@ dirLight.position.set(40, 65, 30);
 dirLight.castShadow = true;
 scene.add(dirLight);
 
-// Zemin & Yollar
 const ground = new THREE.Mesh(new THREE.PlaneGeometry(140, 140), new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.85 }));
 ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true; scene.add(ground);
 
@@ -396,7 +462,7 @@ roadH.rotation.x = -Math.PI / 2; roadH.position.y = 0.02; scene.add(roadH);
 const roadV = new THREE.Mesh(new THREE.PlaneGeometry(7, 120), roadMat);
 roadV.rotation.x = -Math.PI / 2; roadV.position.y = 0.02; scene.add(roadV);
 
-// 1. ÇEŞME MEYDANI (Merkez)
+// 1. ÇEŞME MEYDANI
 const plazaFloor = new THREE.Mesh(new THREE.CircleGeometry(13, 32), new THREE.MeshStandardMaterial({ color: 0x475569 }));
 plazaFloor.rotation.x = -Math.PI / 2; plazaFloor.position.y = 0.03; scene.add(plazaFloor);
 const fountainBase = new THREE.Mesh(new THREE.CylinderGeometry(3.6, 4, 0.8, 24), new THREE.MeshStandardMaterial({ color: 0x94a3b8 }));
@@ -420,7 +486,6 @@ function addTableWithChairs(tx, tz, topCol) {
   });
 }
 
-// A) TATLI PASTANESİ (-24, -25) -> Ön kapısı açık, içine girilebiliyor
 function buildWalkInBakery() {
   const bx = -24, bz = -25, w = 14, d = 12, h = 4.6;
   const floor = new THREE.Mesh(new THREE.PlaneGeometry(w, d), new THREE.MeshStandardMaterial({ color: 0xfef3c7 }));
@@ -450,7 +515,6 @@ function buildWalkInBakery() {
 }
 buildWalkInBakery();
 
-// B) KAPILI AÇIK EVLER (İçine girilebilen Mavi Ev & Turuncu Ev)
 function buildWalkInHouse(hx, hz, wallCol, roofCol, floorCol) {
   const w = 13, d = 11, h = 4.2;
   const floor = new THREE.Mesh(new THREE.PlaneGeometry(w, d), new THREE.MeshStandardMaterial({ color: floorCol }));
@@ -469,8 +533,8 @@ function buildWalkInHouse(hx, hz, wallCol, roofCol, floorCol) {
 
   addTableWithChairs(hx - 2.2, hz, 0xe2e8f0);
 }
-buildWalkInHouse(-34, 12, 0x3b82f6, 0x1e3a8a, 0xdbeafe);  // Mavi Ev
-buildWalkInHouse(-34, -7, 0xf59e0b, 0x92400e, 0xfef3c7);  // Turuncu Ev
+buildWalkInHouse(-34, 12, 0x3b82f6, 0x1e3a8a, 0xdbeafe);
+buildWalkInHouse(-34, -7, 0xf59e0b, 0x92400e, 0xfef3c7);
 
 // 3. ŞEHİR BANKLARI
 const BENCHES = [
@@ -496,7 +560,7 @@ BENCHES.forEach(b => {
   scene.add(grp);
 });
 
-// 4. HALI SAHA (+32, -24)
+// 4. HALI SAHA
 const pitchX = 32, pitchZ = -24;
 const pitchMesh = new THREE.Mesh(new THREE.PlaneGeometry(26, 16), new THREE.MeshStandardMaterial({ color: 0x15803d }));
 pitchMesh.rotation.x = -Math.PI / 2; pitchMesh.position.set(pitchX, 0.04, pitchZ); scene.add(pitchMesh);
@@ -522,7 +586,7 @@ const ballMesh = new THREE.Mesh(new THREE.SphereGeometry(0.5, 16, 16), new THREE
 ballMesh.position.set(pitchX, 0.5, pitchZ); scene.add(ballMesh);
 let ballVel = { x: 0, z: 0 };
 
-// 5. SAHİL KORDONU & BALIKÇI İSKELESİ
+// 5. SAHİL & İSKELE
 const seaMesh = new THREE.Mesh(new THREE.PlaneGeometry(54, 34), new THREE.MeshStandardMaterial({ color: 0x0284c7, emissive: 0x0369a1, emissiveIntensity: 0.35 }));
 seaMesh.rotation.x = -Math.PI / 2; seaMesh.position.set(-28, 0.04, 42); scene.add(seaMesh);
 const dockMesh = new THREE.Mesh(new THREE.BoxGeometry(5, 0.35, 16), new THREE.MeshStandardMaterial({ color: 0x92400e }));
@@ -534,7 +598,6 @@ lunaBase.rotation.x = -Math.PI / 2; lunaBase.position.set(32, 0.04, 26); scene.a
 const ferrisWheel = new THREE.Mesh(new THREE.TorusGeometry(6.5, 0.35, 10, 28), new THREE.MeshStandardMaterial({ color: 0xf472b6, emissive: 0xdb2777, emissiveIntensity: 0.5 }));
 ferrisWheel.position.set(32, 8.5, 26); scene.add(ferrisWheel);
 
-// İsim Tabelası
 function makeNameSprite(text, isAdmin) {
   const cvs = document.createElement('canvas');
   cvs.width = 256; cvs.height = 64;
