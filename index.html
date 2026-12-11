@@ -45,6 +45,8 @@ html,body{width:100%;height:100%;overflow:hidden;background:#070b14;color:#fff}
 .sbtn{background:#f59e0b;color:#451a03}
 .fbtn{background:linear-gradient(90deg,#0284c7,#38bdf8);color:#fff}
 .kbtn{background:linear-gradient(90deg,#16a34a,#4ade80);color:#052e16}
+.bakbtn{background:linear-gradient(90deg,#ec4899,#f472b6);color:#fff}
+.benchbtn{background:linear-gradient(90deg,#8b5cf6,#a855f7);color:#fff}
 .admbtn{background:linear-gradient(90deg,#f59e0b,#eab308);color:#1e1b4b;border:1px solid #fef08a}
 #chat{position:fixed;bottom:14px;left:14px;z-index:20;width:255px;max-width:60vw;pointer-events:auto}
 #msgs{max-height:118px;overflow-y:auto;background:rgba(15,23,42,.85);border:1px solid rgba(148,163,184,.25);border-radius:10px;padding:7px;font-size:11px;margin-bottom:5px;display:flex;flex-direction:column;gap:4px;backdrop-filter:blur(6px)}
@@ -59,9 +61,9 @@ html,body{width:100%;height:100%;overflow:hidden;background:#070b14;color:#fff}
 #toast{position:fixed;top:52px;left:50%;transform:translateX(-50%);background:rgba(15,23,42,.95);border:1px solid #38bdf8;padding:8px 16px;border-radius:20px;font-size:12px;font-weight:bold;z-index:60;display:none;box-shadow:0 6px 20px rgba(0,0,0,.6);text-align:center}
 
 .modal{position:fixed;inset:0;z-index:80;background:rgba(0,0,0,.65);display:none;justify-content:center;align-items:center;padding:15px}
-.mcard{background:#0f172a;border:1px solid #334155;border-radius:16px;padding:16px;width:100%;max-width:310px;box-shadow:0 20px 50px rgba(0,0,0,.8);text-align:center}
+.mcard{background:#0f172a;border:1px solid #334155;border-radius:16px;padding:16px;width:100%;max-width:325px;box-shadow:0 20px 50px rgba(0,0,0,.8);text-align:center}
 .mcard h3{font-size:15px;margin-bottom:10px;color:#38bdf8}
-.mopt{width:100%;padding:9px;margin-bottom:6px;border-radius:9px;border:1px solid #334155;background:#1e293b;color:#fff;font-weight:bold;font-size:12.5px;cursor:pointer;text-align:left}
+.mopt{width:100%;padding:9px;margin-bottom:6px;border-radius:9px;border:1px solid #334155;background:#1e293b;color:#fff;font-weight:bold;font-size:12px;cursor:pointer;text-align:left}
 .mopt:hover{border-color:#38bdf8;background:#0f172a}
 .xox-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:12px auto;width:210px}
 .xox-cell{height:64px;background:#1e293b;border:2px solid #475569;border-radius:10px;font-size:28px;font-weight:bold;color:#fff;display:flex;align-items:center;justify-content:center;cursor:pointer}
@@ -121,7 +123,8 @@ html,body{width:100%;height:100%;overflow:hidden;background:#070b14;color:#fff}
   <div class="bdg" id="locBdg">⛲ Çeşme Meydanı</div>
   <div class="bdg" id="roleBdg">🏹 Avcı</div>
   <div class="bdg" id="ptsBdg">⭐ 0</div>
-  <div class="bdg" style="cursor:pointer" onclick="openFriendsModal()">👥 Arkadaşlar (<span id="frCnt">0</span>)</div>
+  <div class="bdg" style="cursor:pointer;border-color:#22c55e" onclick="openOnlineModal()">🟢 <span id="onCnt">1</span> • Kim Nerede?</div>
+  <div class="bdg" style="cursor:pointer" onclick="openFriendsModal()">👥 (<span id="frCnt">0</span>)</div>
   <div class="bdg" style="cursor:pointer;background:#0284c7" onclick="toggleCam()">🎥 Açı</div>
 </div>
 
@@ -134,6 +137,8 @@ html,body{width:100%;height:100%;overflow:hidden;background:#070b14;color:#fff}
 <div class="btns" id="actBtns" style="display:none">
   <button class="abtn admbtn" id="admAnnBtn" style="display:none" onclick="adminAnnounce()">📢 Duyuru</button>
   <button class="abtn admbtn" id="admTpBtn" style="display:none" onclick="adminTeleport()">⚡ Meydan</button>
+  <button class="abtn bakbtn" id="bakeBtn" onclick="workBakery()">🧁 Pastanede Çalış</button>
+  <button class="abtn benchbtn" id="benchBtn" onclick="toggleBenchSit()">🪑 Banka Otur</button>
   <button class="abtn kbtn" onclick="kickBall()">⚽ Şut Çek</button>
   <button class="abtn fbtn" onclick="doFish()">🎣 Olta At</button>
   <button class="abtn sbtn" onclick="doTask()">🎁 Görev</button>
@@ -148,6 +153,14 @@ html,body{width:100%;height:100%;overflow:hidden;background:#070b14;color:#fff}
 </div>
 
 <div id="joy" style="display:none"><div id="knob"></div></div>
+
+<div class="modal" id="onlineModal" onclick="if(event.target===this)closeModals()">
+  <div class="mcard">
+    <h3 id="onlineTitle">🟢 Çevrimiçi Oyuncular & Konumlar</h3>
+    <div id="onlineList" style="max-height:220px;overflow-y:auto;margin-bottom:10px;font-size:12px"></div>
+    <button class="mopt" style="text-align:center;color:#94a3b8" onclick="closeModals()">Kapat</button>
+  </div>
+</div>
 
 <div class="modal" id="userMenuModal" onclick="if(event.target===this)closeModals()">
   <div class="mcard">
@@ -198,26 +211,26 @@ const pmDB = room.get('pm');
 const xoxDB = room.get('xox');
 
 const CHARS = [
-  {id:'hunter', name:'Avcı',     icon:'🏹', defCol:'#22c55e'},
+  {id:'baker',  name:'Pastacı',  icon:'🧁', defCol:'#f472b6'},
   {id:'fisher', name:'Balıkçı',  icon:'🎣', defCol:'#0ea5e9'},
+  {id:'hunter', name:'Avcı',     icon:'🏹', defCol:'#22c55e'},
   {id:'mystic', name:'Gizemli',  icon:'🕵️', defCol:'#a855f7'},
   {id:'mage',   name:'Büyülü',   icon:'🔮', defCol:'#38bdf8'},
-  {id:'knight', name:'Şövalye',  icon:'🛡️', defCol:'#f59e0b'},
-  {id:'cyber',  name:'Siber',    icon:'⚡', defCol:'#14b8a6'}
+  {id:'knight', name:'Şövalye',  icon:'🛡️', defCol:'#f59e0b'}
 ];
-const COLORS = ['#22c55e','#0ea5e9','#a855f7','#38bdf8','#f59e0b','#fb7185'];
+const COLORS = ['#f472b6','#0ea5e9','#22c55e','#a855f7','#38bdf8','#f59e0b'];
 
 const SPAWNS = [
   {id:'plaza',   name:'⛲ Çeşme Meydanı',  x:0,   z:0},
-  {id:'hotel',   name:'🏨 Grand Otel',     x:-32, z:12},
-  {id:'cafe',    name:'☕ Köşe Kafe',      x:-28, z:-14},
-  {id:'library', name:'📚 Kütüphane',      x:14,  z:-28},
+  {id:'bakery',  name:'🧁 Tatlı Pastane',  x:-24, z:-20},
+  {id:'house1',  name:'🏠 Mavi Ev',        x:-34, z:12},
   {id:'stadium', name:'⚽ Halı Saha',      x:32,  z:-24},
-  {id:'dock',    name:'🏖️ Sahil & İskele', x:-26, z:32}
+  {id:'dock',    name:'🏖️ Sahil & İskele', x:-26, z:32},
+  {id:'luna',    name:'🎡 Lunapark',       x:32,  z:26}
 ];
 
-let selChar = 'hunter';
-let selCol = '#22c55e';
+let selChar = 'baker';
+let selCol = '#f472b6';
 let selSpawn = SPAWNS[0];
 let pendingProfile = null;
 
@@ -227,6 +240,8 @@ let otherMeshes = {};
 let othersData = {};
 let pts = 0;
 let isFishing = false;
+let isSitting = false;
+let isBakerWorking = false;
 let currentEmote = '';
 let emoteUntil = 0;
 
@@ -237,6 +252,17 @@ let activeXOX = null;
 
 let camYaw = 0;
 let camMode = 0;
+
+function getZoneName(x, z) {
+  if (x > -31 && x < -17 && z > -31 && z < -19) return '🧁 Tatlı Pastane (İçeride)';
+  if (x > -41 && x < -27 && z > 6 && z < 18)   return '🏠 Mavi Ev (İçeride)';
+  if (x > -41 && x < -27 && z > -12 && z < -2) return '🏡 Turuncu Ev (İçeride)';
+  if (x < -12 && z > 24)                       return '🏖️ Sahil & İskele';
+  if (x > 18 && z < -12)                       return '⚽ Halı Saha';
+  if (x > 18 && z > 12)                        return '🎡 Lunapark';
+  if (Math.hypot(x, z) < 15)                   return '⛲ Çeşme Meydanı';
+  return '🏙️ Şehir Caddesi';
+}
 
 function showToast(msg) {
   const t = document.getElementById('toast');
@@ -318,7 +344,7 @@ function openLobby(profile) {
   document.getElementById('stepAuth').style.display = 'none';
   document.getElementById('stepLobby').style.display = 'block';
 
-  const cObj = CHARS.find(c => c.id === (profile.charType || 'hunter')) || CHARS[0];
+  const cObj = CHARS.find(c => c.id === (profile.charType || 'baker')) || CHARS[0];
   document.getElementById('lobbyIcon').textContent = profile.isAdmin ? '👑' : cObj.icon;
   document.getElementById('lobbyName').textContent = profile.name;
   document.getElementById('lobbyName').style.color = profile.color || '#fff';
@@ -345,7 +371,7 @@ const scene = new THREE.Scene();
 scene.background = new THREE.Color(0x0b132b);
 scene.fog = new THREE.FogExp2(0x0b132b, 0.009);
 
-const camera = new THREE.PerspectiveCamera(58, window.innerWidth / window.innerHeight, 0.1, 320);
+const camera = new THREE.PerspectiveCamera(58, window.innerWidth / window.innerHeight, 0.1, 340);
 const renderer = new THREE.WebGLRenderer({ antialias: true });
 renderer.setSize(window.innerWidth, window.innerHeight);
 renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
@@ -380,31 +406,114 @@ fountainWater.position.y = 0.42; scene.add(fountainWater);
 const fountainPillar = new THREE.Mesh(new THREE.CylinderGeometry(0.6, 0.9, 2.6, 16), new THREE.MeshStandardMaterial({ color: 0xe2e8f0 }));
 fountainPillar.position.y = 1.5; scene.add(fountainPillar);
 
-// 2. HALI SAHA (+32, -24)
+// 2. İÇİNE GİRİLEBİLEN KAPILI BİNALAR VE PASTANELER
+function addTableWithChairs(tx, tz, topCol) {
+  const top = new THREE.Mesh(new THREE.CylinderGeometry(0.95, 0.95, 0.14, 16), new THREE.MeshStandardMaterial({ color: topCol }));
+  top.position.set(tx, 0.85, tz);
+  const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.16, 0.85, 8), new THREE.MeshStandardMaterial({ color: 0x334155 }));
+  leg.position.set(tx, 0.42, tz);
+  scene.add(top, leg);
+  [-1.25, 1.25].forEach(dx => {
+    const ch = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.48, 0.55), new THREE.MeshStandardMaterial({ color: 0x92400e }));
+    ch.position.set(tx + dx, 0.24, tz);
+    scene.add(ch);
+  });
+}
+
+// A) TATLI PASTANESİ (-24, -25) -> Ön kapısı açık, içine girilebiliyor
+function buildWalkInBakery() {
+  const bx = -24, bz = -25, w = 14, d = 12, h = 4.6;
+  const floor = new THREE.Mesh(new THREE.PlaneGeometry(w, d), new THREE.MeshStandardMaterial({ color: 0xfef3c7 }));
+  floor.rotation.x = -Math.PI / 2; floor.position.set(bx, 0.05, bz); scene.add(floor);
+
+  const wallMat = new THREE.MeshStandardMaterial({ color: 0xf472b6, roughness: 0.5 });
+  const backW = new THREE.Mesh(new THREE.BoxGeometry(w, h, 0.35), wallMat); backW.position.set(bx, h/2, bz - d/2);
+  const leftW = new THREE.Mesh(new THREE.BoxGeometry(0.35, h, d), wallMat); leftW.position.set(bx - w/2, h/2, bz);
+  const rightW = new THREE.Mesh(new THREE.BoxGeometry(0.35, h, d), wallMat); rightW.position.set(bx + w/2, h/2, bz);
+  const frontL = new THREE.Mesh(new THREE.BoxGeometry(5.2, h, 0.35), wallMat); frontL.position.set(bx - 4.4, h/2, bz + d/2);
+  const frontR = new THREE.Mesh(new THREE.BoxGeometry(5.2, h, 0.35), wallMat); frontR.position.set(bx + 4.4, h/2, bz + d/2);
+  const doorHeader = new THREE.Mesh(new THREE.BoxGeometry(3.6, 1.2, 0.45), new THREE.MeshStandardMaterial({ color: 0xdb2777 }));
+  doorHeader.position.set(bx, h - 0.6, bz + d/2);
+
+  const roof = new THREE.Mesh(new THREE.BoxGeometry(w + 0.8, 0.4, d + 0.8), new THREE.MeshStandardMaterial({ color: 0xbe185d, transparent: true, opacity: 0.72 }));
+  roof.position.set(bx, h + 0.2, bz);
+  scene.add(backW, leftW, rightW, frontL, frontR, doorHeader, roof);
+
+  const counter = new THREE.Mesh(new THREE.BoxGeometry(6.5, 1.05, 1.3), new THREE.MeshStandardMaterial({ color: 0xfff1f2 }));
+  counter.position.set(bx, 0.52, bz - 3.6);
+  const glassCase = new THREE.Mesh(new THREE.BoxGeometry(4.2, 0.65, 1.1), new THREE.MeshStandardMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.45 }));
+  glassCase.position.set(bx, 1.35, bz - 3.6);
+  scene.add(counter, glassCase);
+
+  addTableWithChairs(bx - 4, bz + 1.2, 0xfbcfe8);
+  addTableWithChairs(bx + 4, bz + 1.2, 0xfbcfe8);
+}
+buildWalkInBakery();
+
+// B) KAPILI AÇIK EVLER (İçine girilebilen Mavi Ev & Turuncu Ev)
+function buildWalkInHouse(hx, hz, wallCol, roofCol, floorCol) {
+  const w = 13, d = 11, h = 4.2;
+  const floor = new THREE.Mesh(new THREE.PlaneGeometry(w, d), new THREE.MeshStandardMaterial({ color: floorCol }));
+  floor.rotation.x = -Math.PI / 2; floor.position.set(hx, 0.05, hz); scene.add(floor);
+
+  const wMat = new THREE.MeshStandardMaterial({ color: wallCol, roughness: 0.6 });
+  const backW = new THREE.Mesh(new THREE.BoxGeometry(w, h, 0.35), wMat); backW.position.set(hx, h/2, hz - d/2);
+  const leftW = new THREE.Mesh(new THREE.BoxGeometry(0.35, h, d), wMat); leftW.position.set(hx - w/2, h/2, hz);
+  const rightTop = new THREE.Mesh(new THREE.BoxGeometry(0.35, h, 3.8), wMat); rightTop.position.set(hx + w/2, h/2, hz - 3.6);
+  const rightBot = new THREE.Mesh(new THREE.BoxGeometry(0.35, h, 3.8), wMat); rightBot.position.set(hx + w/2, h/2, hz + 3.6);
+  const frontW = new THREE.Mesh(new THREE.BoxGeometry(w, h, 0.35), wMat); frontW.position.set(hx, h/2, hz + d/2);
+
+  const roof = new THREE.Mesh(new THREE.BoxGeometry(w + 0.8, 0.4, d + 0.8), new THREE.MeshStandardMaterial({ color: roofCol, transparent: true, opacity: 0.72 }));
+  roof.position.set(hx, h + 0.2, hz);
+  scene.add(backW, leftW, rightTop, rightBot, frontW, roof);
+
+  addTableWithChairs(hx - 2.2, hz, 0xe2e8f0);
+}
+buildWalkInHouse(-34, 12, 0x3b82f6, 0x1e3a8a, 0xdbeafe);  // Mavi Ev
+buildWalkInHouse(-34, -7, 0xf59e0b, 0x92400e, 0xfef3c7);  // Turuncu Ev
+
+// 3. ŞEHİR BANKLARI
+const BENCHES = [
+  { x: -9,  z: 9,   rot: Math.PI / 4 },
+  { x: 9,   z: 9,   rot: -Math.PI / 4 },
+  { x: -9,  z: -9,  rot: -Math.PI / 4 },
+  { x: 9,   z: -9,  rot: Math.PI / 4 },
+  { x: -18, z: 24,  rot: 0 },
+  { x: 18,  z: 10,  rot: Math.PI / 2 }
+];
+BENCHES.forEach(b => {
+  const grp = new THREE.Group();
+  const seat = new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.16, 0.75), new THREE.MeshStandardMaterial({ color: 0x92400e }));
+  seat.position.y = 0.55;
+  const back = new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.65, 0.14), new THREE.MeshStandardMaterial({ color: 0x78350f }));
+  back.position.set(0, 0.92, -0.32);
+  const leg1 = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.55, 0.7), new THREE.MeshStandardMaterial({ color: 0x1e293b }));
+  leg1.position.set(-1.05, 0.27, 0);
+  const leg2 = leg1.clone(); leg2.position.x = 1.05;
+  grp.add(seat, back, leg1, leg2);
+  grp.position.set(b.x, 0, b.z);
+  grp.rotation.y = b.rot;
+  scene.add(grp);
+});
+
+// 4. HALI SAHA (+32, -24)
 const pitchX = 32, pitchZ = -24;
 const pitchMesh = new THREE.Mesh(new THREE.PlaneGeometry(26, 16), new THREE.MeshStandardMaterial({ color: 0x15803d }));
 pitchMesh.rotation.x = -Math.PI / 2; pitchMesh.position.set(pitchX, 0.04, pitchZ); scene.add(pitchMesh);
-
 const lineMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
 const midLine = new THREE.Mesh(new THREE.PlaneGeometry(0.25, 16), lineMat);
 midLine.rotation.x = -Math.PI / 2; midLine.position.set(pitchX, 0.05, pitchZ); scene.add(midLine);
 const centerCircle = new THREE.Mesh(new THREE.RingGeometry(2.3, 2.55, 32), lineMat);
 centerCircle.rotation.x = -Math.PI / 2; centerCircle.position.set(pitchX, 0.05, pitchZ); scene.add(centerCircle);
 
-const fenceMat = new THREE.MeshStandardMaterial({ color: 0x0ea5e9, transparent: true, opacity: 0.35 });
-const fNorth = new THREE.Mesh(new THREE.BoxGeometry(26, 2.4, 0.15), fenceMat); fNorth.position.set(pitchX, 1.2, pitchZ - 8); scene.add(fNorth);
-const fSouth = new THREE.Mesh(new THREE.BoxGeometry(26, 2.4, 0.15), fenceMat); fSouth.position.set(pitchX, 1.2, pitchZ + 8); scene.add(fSouth);
-const fWest  = new THREE.Mesh(new THREE.BoxGeometry(0.15, 2.4, 16), fenceMat); fWest.position.set(pitchX - 13, 1.2, pitchZ); scene.add(fWest);
-const fEast  = new THREE.Mesh(new THREE.BoxGeometry(0.15, 2.4, 16), fenceMat); fEast.position.set(pitchX + 13, 1.2, pitchZ); scene.add(fEast);
-
 function buildGoal(gx) {
   const gMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc });
-  const post1 = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.12, 2.2), gMat); post1.position.set(gx, 1.1, pitchZ - 2.4);
-  const post2 = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.12, 2.2), gMat); post2.position.set(gx, 1.1, pitchZ + 2.4);
-  const bar   = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.12, 4.9), gMat); bar.rotation.x = Math.PI/2; bar.position.set(gx, 2.2, pitchZ);
-  const net   = new THREE.Mesh(new THREE.BoxGeometry(1.2, 2.1, 4.7), new THREE.MeshBasicMaterial({ color: 0xffffff, wireframe: true, opacity: 0.4, transparent: true }));
+  const p1 = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.12, 2.2), gMat); p1.position.set(gx, 1.1, pitchZ - 2.4);
+  const p2 = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.12, 2.2), gMat); p2.position.set(gx, 1.1, pitchZ + 2.4);
+  const bar = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.12, 4.9), gMat); bar.rotation.x = Math.PI/2; bar.position.set(gx, 2.2, pitchZ);
+  const net = new THREE.Mesh(new THREE.BoxGeometry(1.2, 2.1, 4.7), new THREE.MeshBasicMaterial({ color: 0xffffff, wireframe: true, opacity: 0.4, transparent: true }));
   net.position.set(gx + (gx > pitchX ? 0.6 : -0.6), 1.05, pitchZ);
-  scene.add(post1, post2, bar, net);
+  scene.add(p1, p2, bar, net);
 }
 buildGoal(pitchX - 12.2);
 buildGoal(pitchX + 12.2);
@@ -413,186 +522,13 @@ const ballMesh = new THREE.Mesh(new THREE.SphereGeometry(0.5, 16, 16), new THREE
 ballMesh.position.set(pitchX, 0.5, pitchZ); scene.add(ballMesh);
 let ballVel = { x: 0, z: 0 };
 
-// ================= İÇİNE GİRİLEBİLEN BİNALAR & KAPI ÜSTÜ CANLI TABELALAR =================
-const BUILDINGS = [];
-
-function createDoorSignSprite(title, occupantsText) {
-  const cvs = document.createElement('canvas');
-  cvs.width = 512; cvs.height = 140;
-  const ctx = cvs.getContext('2d');
-
-  // Arka plan çerçevesi
-  ctx.fillStyle = 'rgba(15, 23, 42, 0.92)';
-  ctx.roundRect(10, 10, 492, 120, 20);
-  ctx.fill();
-  ctx.lineWidth = 5;
-  ctx.strokeStyle = '#38bdf8';
-  ctx.stroke();
-
-  // Mekan Adı
-  ctx.font = 'bold 34px sans-serif';
-  ctx.textAlign = 'center';
-  ctx.fillStyle = '#facc15';
-  ctx.fillText(title, 256, 56);
-
-  // İçeride Kimlerin Olduğu
-  ctx.font = 'bold 24px sans-serif';
-  ctx.fillStyle = '#e0f2fe';
-  ctx.fillText(occupantsText, 256, 104);
-
-  const tex = new THREE.CanvasTexture(cvs);
-  return tex;
-}
-
-function buildWalkInBuilding(cfg) {
-  const { id, name, x, z, w, h, d, wallCol, roofCol, floorCol, furnitureType } = cfg;
-  const wallMat = new THREE.MeshStandardMaterial({ color: wallCol, roughness: 0.6 });
-  const roofMat = new THREE.MeshStandardMaterial({ color: roofCol, transparent: true, opacity: 0.75 });
-
-  // İç Zemin
-  const floor = new THREE.Mesh(new THREE.BoxGeometry(w, 0.16, d), new THREE.MeshStandardMaterial({ color: floorCol }));
-  floor.position.set(x, 0.08, z);
-  scene.add(floor);
-
-  // Arka, Sol ve Sağ Duvarlar
-  const backW = new THREE.Mesh(new THREE.BoxGeometry(w, h, 0.4), wallMat);
-  backW.position.set(x, h/2, z - d/2);
-  const leftW = new THREE.Mesh(new THREE.BoxGeometry(0.4, h, d), wallMat);
-  leftW.position.set(x - w/2, h/2, z);
-  const rightW = new THREE.Mesh(new THREE.BoxGeometry(0.4, h, d), wallMat);
-  rightW.position.set(x + w/2, h/2, z);
-  scene.add(backW, leftW, rightW);
-
-  // Ön Duvar (Ortada 3.6 birim genişliğinde açık KAPI boşluğu bırakılmış!)
-  const doorW = 3.6;
-  const doorH = 3.4;
-  const sideW = (w - doorW) / 2;
-
-  const frontLeft = new THREE.Mesh(new THREE.BoxGeometry(sideW, h, 0.4), wallMat);
-  frontLeft.position.set(x - w/2 + sideW/2, h/2, z + d/2);
-
-  const frontRight = new THREE.Mesh(new THREE.BoxGeometry(sideW, h, 0.4), wallMat);
-  frontRight.position.set(x + w/2 - sideW/2, h/2, z + d/2);
-
-  const frontTop = new THREE.Mesh(new THREE.BoxGeometry(doorW, h - doorH, 0.4), wallMat);
-  frontTop.position.set(x, doorH + (h - doorH)/2, z + d/2);
-
-  // Kapı Çerçevesi (Parlayan Altın/Mavi Söve)
-  const frameMat = new THREE.MeshStandardMaterial({ color: 0xfacc15, emissive: 0xca8a04, emissiveIntensity: 0.4 });
-  const jambL = new THREE.Mesh(new THREE.BoxGeometry(0.22, doorH, 0.55), frameMat);
-  jambL.position.set(x - doorW/2, doorH/2, z + d/2);
-  const jambR = new THREE.Mesh(new THREE.BoxGeometry(0.22, doorH, 0.55), frameMat);
-  jambR.position.set(x + doorW/2, doorH/2, z + d/2);
-  const lintel = new THREE.Mesh(new THREE.BoxGeometry(doorW + 0.4, 0.25, 0.55), frameMat);
-  lintel.position.set(x, doorH, z + d/2);
-
-  scene.add(frontLeft, frontRight, frontTop, jambL, jambR, lintel);
-
-  // Çatı
-  const roof = new THREE.Mesh(new THREE.BoxGeometry(w + 0.8, 0.45, d + 0.8), roofMat);
-  roof.position.set(x, h + 0.2, z);
-  scene.add(roof);
-
-  // İç Mekan Eşyaları (Otel Lobisi, Kafe, Kütüphane, Ev)
-  if (furnitureType === 'hotel') {
-    // Kırmızı Halı
-    const carpet = new THREE.Mesh(new THREE.PlaneGeometry(2.6, d - 1.5), new THREE.MeshStandardMaterial({ color: 0xdc2626 }));
-    carpet.rotation.x = -Math.PI/2; carpet.position.set(x, 0.18, z + 0.3); scene.add(carpet);
-    // Resepsiyon Masası
-    const desk = new THREE.Mesh(new THREE.BoxGeometry(5.5, 1.2, 1.4), new THREE.MeshStandardMaterial({ color: 0x78350f }));
-    desk.position.set(x, 0.65, z - d/2 + 2.4); scene.add(desk);
-    // Avize
-    const chand = new THREE.Mesh(new THREE.SphereGeometry(0.7, 12, 12), new THREE.MeshBasicMaterial({ color: 0xfef08a }));
-    chand.position.set(x, h - 1.1, z); scene.add(chand);
-  } else if (furnitureType === 'cafe') {
-    // Kafe Bar Tezgahı ve Masalar
-    const bar = new THREE.Mesh(new THREE.BoxGeometry(5, 1.15, 1.2), new THREE.MeshStandardMaterial({ color: 0x451a03 }));
-    bar.position.set(x, 0.6, z - d/2 + 2); scene.add(bar);
-    const tbl1 = new THREE.Mesh(new THREE.CylinderGeometry(0.9, 0.9, 0.8, 12), new THREE.MeshStandardMaterial({ color: 0xf59e0b }));
-    tbl1.position.set(x - 3, 0.45, z + 1); scene.add(tbl1);
-    const tbl2 = new THREE.Mesh(new THREE.CylinderGeometry(0.9, 0.9, 0.8, 12), new THREE.MeshStandardMaterial({ color: 0xf59e0b }));
-    tbl2.position.set(x + 3, 0.45, z + 1); scene.add(tbl2);
-  } else if (furnitureType === 'library') {
-    // Kitaplıklar ve Çalışma Masası
-    const shelfMat = new THREE.MeshStandardMaterial({ color: 0x713f12 });
-    const s1 = new THREE.Mesh(new THREE.BoxGeometry(0.8, 3.4, d - 3), shelfMat); s1.position.set(x - w/2 + 1, 1.7, z - 0.5);
-    const s2 = new THREE.Mesh(new THREE.BoxGeometry(0.8, 3.4, d - 3), shelfMat); s2.position.set(x + w/2 - 1, 1.7, z - 0.5);
-    const studyTbl = new THREE.Mesh(new THREE.BoxGeometry(4, 0.85, 2), new THREE.MeshStandardMaterial({ color: 0x0f766e }));
-    studyTbl.position.set(x, 0.45, z);
-    scene.add(s1, s2, studyTbl);
-  } else {
-    // Oyuncu Evi Koltuk & Masa
-    const sofa = new THREE.Mesh(new THREE.BoxGeometry(4, 0.9, 1.4), new THREE.MeshStandardMaterial({ color: 0x6d28d9 }));
-    sofa.position.set(x, 0.5, z - d/2 + 2); scene.add(sofa);
-  }
-
-  // Kapı Üstü Canlı Tabela (Neresi Olduğu + İçeride Kimlerin Olduğu)
-  const signTex = createDoorSignSprite(name, 'İçeride: Kimse yok');
-  const signMesh = new THREE.Mesh(
-    new THREE.PlaneGeometry(5.6, 1.55),
-    new THREE.MeshBasicMaterial({ map: signTex, transparent: true, side: THREE.DoubleSide })
-  );
-  signMesh.position.set(x, doorH + 1.2, z + d/2 + 0.35);
-  scene.add(signMesh);
-
-  BUILDINGS.push({
-    id, name, x, z, w, d,
-    signMesh,
-    lastOccupantsStr: 'İçeride: Kimse yok'
-  });
-}
-
-// 4 Adet Kapısından Girilebilen Bina Oluştur
-buildWalkInBuilding({
-  id: 'hotel', name: '🏨 GRAND OTEL', x: -32, z: 4, w: 14, h: 6.2, d: 12,
-  wallCol: 0x2563eb, roofCol: 0x1e3a8a, floorCol: 0xfef3c7, furnitureType: 'hotel'
-});
-buildWalkInBuilding({
-  id: 'cafe', name: '☕ KÖŞE KAFE', x: -28, z: -22, w: 12, h: 5.5, d: 10,
-  wallCol: 0xd97706, roofCol: 0x78350f, floorCol: 0x78350f, furnitureType: 'cafe'
-});
-buildWalkInBuilding({
-  id: 'library', name: '📚 KÜTÜPHANE', x: 14, z: -36, w: 12, h: 5.8, d: 10,
-  wallCol: 0x0d9488, roofCol: 0x115e59, floorCol: 0x334155, furnitureType: 'library'
-});
-buildWalkInBuilding({
-  id: 'house', name: '🏠 VİLLA EVİM', x: -12, z: -36, w: 10, h: 5.2, d: 9,
-  wallCol: 0x7c3aed, roofCol: 0x4c1d95, floorCol: 0x475569, furnitureType: 'house'
-});
-
-function updateBuildingSigns() {
-  BUILDINGS.forEach(b => {
-    const insideNames = [];
-    // Kendimiz içeride miyiz?
-    if (me && Math.abs(me.x - b.x) < b.w/2 - 0.3 && Math.abs(me.z - b.z) < b.d/2 - 0.3) {
-      insideNames.push(me.name);
-    }
-    // Diğer oyuncular içeride mi?
-    Object.values(othersData).forEach(o => {
-      if (o && o.name && (Date.now() - (o.ts || 0) < 30000)) {
-        if (Math.abs(o.x - b.x) < b.w/2 - 0.3 && Math.abs(o.z - b.z) < b.d/2 - 0.3) {
-          if (!insideNames.includes(o.name)) insideNames.push(o.name);
-        }
-      }
-    });
-
-    const newStr = insideNames.length > 0 ? 'İçeride: ' + insideNames.join(', ') : 'İçeride: Kimse yok';
-    if (newStr !== b.lastOccupantsStr) {
-      b.lastOccupantsStr = newStr;
-      b.signMesh.material.map.dispose();
-      b.signMesh.material.map = createDoorSignSprite(b.name, newStr);
-      b.signMesh.material.needsUpdate = true;
-    }
-  });
-}
-
-// SAHİL KORDONU & BALIKÇI İSKELESİ (-26, +32)
+// 5. SAHİL KORDONU & BALIKÇI İSKELESİ
 const seaMesh = new THREE.Mesh(new THREE.PlaneGeometry(54, 34), new THREE.MeshStandardMaterial({ color: 0x0284c7, emissive: 0x0369a1, emissiveIntensity: 0.35 }));
 seaMesh.rotation.x = -Math.PI / 2; seaMesh.position.set(-28, 0.04, 42); scene.add(seaMesh);
 const dockMesh = new THREE.Mesh(new THREE.BoxGeometry(5, 0.35, 16), new THREE.MeshStandardMaterial({ color: 0x92400e }));
 dockMesh.position.set(-26, 0.25, 34); scene.add(dockMesh);
 
-// LUNAPARK (+32, +26)
+// 6. LUNAPARK
 const lunaBase = new THREE.Mesh(new THREE.CircleGeometry(12, 24), new THREE.MeshStandardMaterial({ color: 0x312e81 }));
 lunaBase.rotation.x = -Math.PI / 2; lunaBase.position.set(32, 0.04, 26); scene.add(lunaBase);
 const ferrisWheel = new THREE.Mesh(new THREE.TorusGeometry(6.5, 0.35, 10, 28), new THREE.MeshStandardMaterial({ color: 0xf472b6, emissive: 0xdb2777, emissiveIntensity: 0.5 }));
@@ -617,13 +553,12 @@ function makeNameSprite(text, isAdmin) {
   return spr;
 }
 
-// Detaylı 3B Karakter Modeli
 function create3DCharacter(profile) {
   const grp = new THREE.Group();
   const rig = new THREE.Group();
   grp.add(rig);
 
-  const col = new THREE.Color(profile.color || '#22c55e');
+  const col = new THREE.Color(profile.color || '#f472b6');
 
   const baseRing = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.48, 0.25, 16), new THREE.MeshStandardMaterial({ color: 0x0f172a }));
   baseRing.position.y = 0.12; rig.add(baseRing);
@@ -645,32 +580,24 @@ function create3DCharacter(profile) {
   const eyeR = new THREE.Mesh(new THREE.SphereGeometry(0.055, 8, 8), eyeMat); eyeR.position.set(0.14, 1.95, 0.39);
   rig.add(eyeL, eyeR);
 
-  if (profile.charType === 'hunter') {
+  if (profile.charType === 'baker') {
+    const chefHat = new THREE.Mesh(new THREE.CylinderGeometry(0.46, 0.38, 0.55, 14), new THREE.MeshStandardMaterial({ color: 0xffffff }));
+    chefHat.position.y = 2.48; rig.add(chefHat);
+  } else if (profile.charType === 'hunter') {
     const hood = new THREE.Mesh(new THREE.ConeGeometry(0.5, 0.55, 12), new THREE.MeshStandardMaterial({ color: 0x166534 }));
     hood.position.y = 2.38; rig.add(hood);
-    const quiver = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.1, 0.9, 8), new THREE.MeshStandardMaterial({ color: 0x78350f }));
-    quiver.position.set(0, 1.05, -0.45); quiver.rotation.z = 0.35; rig.add(quiver);
   } else if (profile.charType === 'mage') {
     const hat = new THREE.Mesh(new THREE.ConeGeometry(0.56, 0.95, 14), new THREE.MeshStandardMaterial({ color: 0x1d4ed8 }));
     hat.position.y = 2.62; rig.add(hat);
-    const orb = new THREE.Mesh(new THREE.OctahedronGeometry(0.18), new THREE.MeshStandardMaterial({ color: 0x38bdf8, emissive: 0x0284c7 }));
-    orb.position.set(-0.75, 1.75, 0.2); rig.add(orb);
   } else if (profile.charType === 'fisher') {
     const hat = new THREE.Mesh(new THREE.CylinderGeometry(0.62, 0.62, 0.12, 16), new THREE.MeshStandardMaterial({ color: 0xeab308 }));
     hat.position.y = 2.28; rig.add(hat);
-    const rod = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.04, 2.2, 6), new THREE.MeshStandardMaterial({ color: 0xe2e8f0 }));
-    rod.position.set(0.55, 1.5, -0.35); rod.rotation.x = -0.35; rig.add(rod);
   } else if (profile.charType === 'knight') {
     const crest = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.35, 0.55), new THREE.MeshStandardMaterial({ color: 0xef4444 }));
     crest.position.y = 2.38; rig.add(crest);
-    const shield = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.42, 0.12, 12), new THREE.MeshStandardMaterial({ color: 0x94a3b8, metalness: 0.6 }));
-    shield.rotation.x = Math.PI/2; shield.position.set(0, 1.0, -0.52); rig.add(shield);
-  } else if (profile.charType === 'mystic') {
+  } else {
     const cape = new THREE.Mesh(new THREE.ConeGeometry(0.68, 1.55, 12), new THREE.MeshStandardMaterial({ color: 0x312e81 }));
     cape.position.set(0, 0.9, -0.2); rig.add(cape);
-  } else {
-    const visor = new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.16, 0.25), new THREE.MeshStandardMaterial({ color: 0x14b8a6, emissive: 0x0d9488 }));
-    visor.position.set(0, 1.95, 0.34); rig.add(visor);
   }
 
   if (profile.isAdmin) {
@@ -687,8 +614,8 @@ function joinWorld() {
   if (!pendingProfile) return;
   me = {
     name: pendingProfile.name,
-    charType: pendingProfile.charType || 'hunter',
-    color: pendingProfile.color || '#22c55e',
+    charType: pendingProfile.charType || 'baker',
+    color: pendingProfile.color || '#f472b6',
     isAdmin: !!pendingProfile.isAdmin,
     x: selSpawn.x,
     z: selSpawn.z
@@ -702,4 +629,487 @@ function joinWorld() {
   document.getElementById('hud').style.display = 'flex';
   document.getElementById('emoteBar').style.display = 'flex';
   document.getElementById('actBtns').style.display = 'flex';
-  document.getElementById('chat').style.
+  document.getElementById('chat').style.display = 'block';
+  document.getElementById('joy').style.display = 'block';
+  document.getElementById('frCnt').textContent = friends.length;
+
+  const cObj = CHARS.find(c => c.id === me.charType) || CHARS[0];
+  if (me.isAdmin) {
+    document.getElementById('roleBdg').textContent = '👑 Kurucu Admin';
+    document.getElementById('roleBdg').style.color = '#facc15';
+    document.getElementById('admAnnBtn').style.display = 'block';
+    document.getElementById('admTpBtn').style.display = 'block';
+  } else {
+    document.getElementById('roleBdg').textContent = cObj.icon + ' ' + cObj.name;
+  }
+
+  addChat('Sistem', me.name + ' (' + selSpawn.name + ') 3B şehre katıldı!', true);
+  syncPos();
+
+  playersDB.map().on((val, id) => {
+    if (!val || id === me.name || !val.name) return;
+    othersData[id] = val;
+    if (!otherMeshes[id]) {
+      otherMeshes[id] = create3DCharacter(val);
+      scene.add(otherMeshes[id]);
+    }
+  });
+
+  chatDB.map().once(val => {
+    if (val && val.u && val.t && (Date.now() - (val.ts || 0) < 60000)) {
+      addChat(val.u, val.t, val.adm);
+    }
+  });
+
+  xoxDB.map().on((val, id) => {
+    if (!val || !val.p2 || !val.p1) return;
+    if ((val.p2 === me.name || val.p1 === me.name) && val.status === 'active') {
+      if (!activeXOX || activeXOX.id !== id) {
+        activeXOX = { id, p1: val.p1, p2: val.p2, mySymbol: val.p1 === me.name ? 'X' : 'O' };
+        document.getElementById('xoxModal').style.display = 'flex';
+      }
+      renderXOXBoard(val);
+    }
+  });
+}
+
+function syncPos() {
+  if (!me) return;
+  playersDB.get(me.name).put({
+    name: me.name, charType: me.charType, color: me.color, isAdmin: me.isAdmin,
+    x: Number(me.x.toFixed(2)), z: Number(me.z.toFixed(2)),
+    emote: (Date.now() < emoteUntil) ? currentEmote : '',
+    sitting: isSitting,
+    bakerWorking: isBakerWorking,
+    ts: Date.now()
+  });
+}
+
+function getOnlinePlayers() {
+  const list = [];
+  if (me) list.push({ name: me.name, x: me.x, z: me.z, isAdmin: me.isAdmin, bakerWorking: isBakerWorking, isMe: true });
+  Object.values(othersData).forEach(o => {
+    if (o && o.name && (Date.now() - (o.ts || 0) < 30000)) {
+      list.push(o);
+    }
+  });
+  return list;
+}
+
+function openOnlineModal() {
+  const list = getOnlinePlayers();
+  document.getElementById('onlineTitle').textContent = `🟢 Çevrimiçi: ${list.length} Kişi • Kim Nerede?`;
+  const box = document.getElementById('onlineList');
+  box.innerHTML = '';
+  list.forEach(p => {
+    const zone = getZoneName(p.x, p.z);
+    const roleTag = p.bakerWorking ? ' • 🧑‍🍳 Pastane İşçisi' : '';
+    const row = document.createElement('div');
+    row.className = 'mopt';
+    row.innerHTML = `<div style="display:flex;justify-content:space-between">
+      <span style="color:${p.isAdmin ? '#facc15' : '#fff'}">${p.isAdmin ? '👑 ' : '👤 '}${p.name}${p.isMe ? ' (Sen)' : ''}</span>
+      <span style="color:#38bdf8;font-size:11px">${zone}${roleTag}</span>
+    </div>`;
+    if (!p.isMe) {
+      row.onclick = () => { closeModals(); openUserMenu(p.name); };
+    }
+    box.appendChild(row);
+  });
+  document.getElementById('onlineModal').style.display = 'flex';
+}
+
+function workBakery() {
+  if (!me) return;
+  const inBakery = (me.x > -31 && me.x < -17 && me.z > -31 && me.z < -19);
+  if (!inBakery) {
+    showToast('🧁 İşçi olarak çalışmak için önce Tatlı Pastane binasının içine gir!');
+    return;
+  }
+  isBakerWorking = true;
+  document.getElementById('roleBdg').textContent = '🧑‍🍳 Pastane İşçisi';
+  syncPos();
+  const treats = ['🍰 Çilekli Pasta', '🥐 Sıcak Kruvasan', '🍩 Çikolatalı Donut', '🧁 Vanilyalı Cupcake'];
+  const item = treats[Math.floor(Math.random() * treats.length)];
+  pts += 35;
+  document.getElementById('ptsBdg').textContent = '⭐ ' + pts;
+  showToast(`🧁 Pastanede ${item} hazırladın! (+35 Puan)`);
+  chatDB.set({ u: me.name, t: `🧑‍🍳 Pastane tezgahında taze ${item} hazırladı!`, adm: me.isAdmin, ts: Date.now() });
+}
+
+function toggleBenchSit() {
+  if (!me) return;
+  if (isSitting) {
+    isSitting = false;
+    document.getElementById('benchBtn').textContent = '🪑 Banka Otur';
+    syncPos();
+    showToast('🚶 Banktan kalktın.');
+    return;
+  }
+  const near = BENCHES.find(b => Math.hypot(b.x - me.x, b.z - me.z) < 2.8);
+  if (!near) {
+    showToast('🪑 Oturmak için yakındaki bir ahşap bankın yanına git!');
+    return;
+  }
+  me.x = near.x;
+  me.z = near.z;
+  myMesh.rotation.y = near.rot;
+  isSitting = true;
+  document.getElementById('benchBtn').textContent = '🚶 Banktan Kalk';
+  syncPos();
+  showToast('🪑 Banka oturdun.');
+}
+
+function triggerEmote(type) {
+  isSitting = false;
+  document.getElementById('benchBtn').textContent = '🪑 Banka Otur';
+  currentEmote = type;
+  emoteUntil = Date.now() + 2600;
+  syncPos();
+}
+
+function addChat(u, t, isAdm=false) {
+  const m = document.getElementById('msgs');
+  const d = document.createElement('div');
+  d.className = 'msg-item';
+
+  const txtSpan = document.createElement('span');
+  txtSpan.innerHTML = isAdm
+    ? `<b style="color:#facc15">👑 [${u}]:</b> <span style="color:#fef08a">${t}</span>`
+    : `<b style="color:#38bdf8">${u}:</b> ${t}`;
+  d.appendChild(txtSpan);
+
+  if (me && u !== me.name && u !== 'Sistem' && u !== 'ADMIN DUYURU') {
+    const dots = document.createElement('button');
+    dots.className = 'dots-btn';
+    dots.textContent = '⋮';
+    dots.onclick = () => openUserMenu(u);
+    d.appendChild(dots);
+  }
+
+  m.appendChild(d);
+  m.scrollTop = m.scrollHeight;
+}
+
+function openUserMenu(u) {
+  targetUser = u;
+  document.getElementById('umTitle').textContent = '👤 ' + u;
+  const isFr = friends.includes(u);
+  document.getElementById('umFriendBtn').textContent = isFr ? '❌ Arkadaşlıktan Çıkar' : '🤝 Arkadaş Ekle';
+  document.getElementById('userMenuModal').style.display = 'flex';
+}
+
+function closeModals() {
+  document.getElementById('onlineModal').style.display = 'none';
+  document.getElementById('userMenuModal').style.display = 'none';
+  document.getElementById('friendsModal').style.display = 'none';
+  document.getElementById('pmModal').style.display = 'none';
+}
+
+function toggleFriend() {
+  if (!targetUser) return;
+  const idx = friends.indexOf(targetUser);
+  if (idx === -1) {
+    friends.push(targetUser);
+    showToast('🤝 ' + targetUser + ' arkadaş listene eklendi!');
+  } else {
+    friends.splice(idx, 1);
+    showToast('❌ ' + targetUser + ' arkadaşlıktan çıkarıldı.');
+  }
+  localStorage.setItem('gk3b_friends', JSON.stringify(friends));
+  document.getElementById('frCnt').textContent = friends.length;
+  closeModals();
+}
+
+function openFriendsModal() {
+  const list = document.getElementById('friendsList');
+  list.innerHTML = friends.length === 0 ? '<div style="color:#94a3b8">Henüz arkadaş eklemedin. Sohbetteki ⋮ işaretinden ekleyebilirsin.</div>' : '';
+  friends.forEach(f => {
+    const row = document.createElement('div');
+    row.className = 'mopt';
+    row.style.display = 'flex'; row.style.justifyContent = 'space-between';
+    row.innerHTML = `<span>👤 ${f}</span><span style="color:#38bdf8">Konuş / XOX ➔</span>`;
+    row.onclick = () => { closeModals(); openUserMenu(f); };
+    list.appendChild(row);
+  });
+  document.getElementById('friendsModal').style.display = 'flex';
+}
+
+function openPM() {
+  if (!targetUser || !me) return;
+  closeModals();
+  const pair = [me.name, targetUser].sort().join('_');
+  activePMRoom = pair;
+  document.getElementById('pmTitle').textContent = '💬 ' + targetUser + ' ile Özel Sohbet';
+  const box = document.getElementById('pmMsgs');
+  box.innerHTML = '<div style="color:#64748b;font-size:10.5px">Sadece ikiniz görebilirsiniz...</div>';
+  document.getElementById('pmModal').style.display = 'flex';
+
+  pmDB.get(pair).map().once(val => {
+    if (val && val.u && val.t && activePMRoom === pair) {
+      const line = document.createElement('div');
+      line.innerHTML = `<b style="color:${val.u===me.name?'#22c55e':'#38bdf8'}">${val.u}:</b> ${val.t}`;
+      box.appendChild(line);
+      box.scrollTop = box.scrollHeight;
+    }
+  });
+}
+
+function sendPM() {
+  const inp = document.getElementById('pmInp');
+  const txt = inp.value.trim();
+  if (!txt || !activePMRoom || !me) return;
+  pmDB.get(activePMRoom).set({ u: me.name, t: txt, ts: Date.now() });
+  inp.value = '';
+}
+
+function inviteXOX() {
+  if (!targetUser || !me) return;
+  closeModals();
+  const gameId = [me.name, targetUser].sort().join('_xox_');
+  xoxDB.get(gameId).put({
+    p1: me.name, p2: targetUser, turn: me.name, board: '.........', status: 'active', winner: ''
+  });
+  showToast('⭕❌ ' + targetUser + ' ile XOX oyunu başlatıldı!');
+}
+
+function renderXOXBoard(data) {
+  const opp = data.p1 === me.name ? data.p2 : data.p1;
+  document.getElementById('xoxTitle').textContent = `⭕❌ ${me.name} (${activeXOX.mySymbol}) vs ${opp}`;
+  const st = document.getElementById('xoxStatus');
+
+  if (data.winner) st.textContent = data.winner === 'draw' ? '🤝 Berabere Bitti!' : `🏆 Kazanan: ${data.winner}!`;
+  else st.textContent = data.turn === me.name ? '🟢 Sıra SENDE!' : `⏳ ${opp} hamlesini yapıyor...`;
+
+  const grid = document.getElementById('xoxGrid');
+  grid.innerHTML = '';
+  const cells = (data.board || '.........').split('');
+  cells.forEach((ch, idx) => {
+    const c = document.createElement('div');
+    c.className = 'xox-cell';
+    c.textContent = ch === '.' ? '' : ch;
+    c.style.color = ch === 'X' ? '#38bdf8' : '#f472b6';
+    c.onclick = () => {
+      if (data.winner || data.turn !== me.name || ch !== '.') return;
+      cells[idx] = activeXOX.mySymbol;
+      const win = checkXOXWin(cells);
+      xoxDB.get(activeXOX.id).put({
+        p1: data.p1, p2: data.p2, turn: opp, board: cells.join(''), status: 'active',
+        winner: win ? (win === 'draw' ? 'draw' : me.name) : ''
+      });
+    };
+    grid.appendChild(c);
+  });
+}
+
+function checkXOXWin(b) {
+  const lines = [[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
+  for (let [a,c,d] of lines) if (b[a] !== '.' && b[a] === b[c] && b[a] === b[d]) return b[a];
+  return b.includes('.') ? '' : 'draw';
+}
+
+function closeXOX() {
+  if (activeXOX) { xoxDB.get(activeXOX.id).put({ status: 'closed' }); activeXOX = null; }
+  document.getElementById('xoxModal').style.display = 'none';
+}
+
+function kickBall() {
+  if (!me) return;
+  const dx = ballMesh.position.x - me.x;
+  const dz = ballMesh.position.z - me.z;
+  const dist = Math.hypot(dx, dz);
+  if (dist > 3.2) { showToast('⚽ Topa vurmak için Halı Sahadaki topun yanına yaklaş!'); return; }
+  ballVel.x = (dx / (dist || 1)) * 0.55;
+  ballVel.z = (dz / (dist || 1)) * 0.55;
+  triggerEmote('jump');
+}
+
+function sendMsg() {
+  const inp = document.getElementById('cInp');
+  const txt = inp.value.trim();
+  if (!txt || !me) return;
+  chatDB.set({ u: me.name, t: txt, adm: me.isAdmin, ts: Date.now() });
+  inp.value = '';
+}
+
+function adminAnnounce() {
+  if (!me || !me.isAdmin) return;
+  const msg = prompt('Tüm 3B şehre gönderilecek duyuru:');
+  if (msg && msg.trim()) chatDB.set({ u: 'ADMIN DUYURU', t: '📢 ' + msg.trim(), adm: true, ts: Date.now() });
+}
+
+function adminTeleport() {
+  if (!me || !me.isAdmin) return;
+  isSitting = false;
+  me.x = 0; me.z = 0;
+  syncPos();
+  showToast('⚡ Çeşme Meydanına ışınlandın!');
+}
+
+function toggleCam() {
+  camMode = (camMode + 1) % 2;
+  showToast(camMode === 0 ? '🎥 Yakın 3B Takip Açısı' : '🎥 Geniş Şehir Açısı');
+}
+
+function doFish() {
+  if (!me || isFishing) return;
+  if (!(me.x < -12 && me.z > 24)) { showToast('🎣 Balık tutmak için Sahil & İskele bölgesine git!'); return; }
+  isFishing = true;
+  showToast('🎣 Olta 3B denize atıldı...');
+  setTimeout(() => {
+    isFishing = false;
+    const catches = [{ name: '🐟 Gümüş Levrek', p: 30 }, { name: '🐠 Altın Mercan', p: 50 }, { name: '🦈 Dev Kılıçbalığı', p: 90 }];
+    const bonus = me.charType === 'fisher' ? 20 : 0;
+    const item = catches[Math.floor(Math.random() * catches.length)];
+    const total = item.p + bonus;
+    pts += total;
+    document.getElementById('ptsBdg').textContent = '⭐ ' + pts;
+    showToast(`🎉 ${item.name} yakaladın! (+${total})`);
+    chatDB.set({ u: me.name, t: `🎣 ${item.name} yakaladı! (+${total} Puan)`, adm: me.isAdmin, ts: Date.now() });
+  }, 2200);
+}
+
+function doTask() {
+  pts += 25;
+  document.getElementById('ptsBdg').textContent = '⭐ ' + pts;
+  showToast('🎁 Görev tamamlandı (+25 Puan)');
+}
+
+let rotDragging = false, lastRotX = 0;
+const wrap = document.getElementById('sceneWrap');
+wrap.addEventListener('pointerdown', e => { rotDragging = true; lastRotX = e.clientX; });
+window.addEventListener('pointermove', e => { if (rotDragging) { camYaw -= (e.clientX - lastRotX) * 0.008; lastRotX = e.clientX; } });
+window.addEventListener('pointerup', () => rotDragging = false);
+
+let keys = {}, joyVec = {x:0, y:0};
+window.onkeydown = e => keys[e.key.toLowerCase()] = true;
+window.onkeyup = e => keys[e.key.toLowerCase()] = false;
+
+const joy = document.getElementById('joy'), knob = document.getElementById('knob');
+let dragging = false;
+joy.addEventListener('pointerdown', e => { e.stopPropagation(); dragging = true; moveJoy(e); });
+window.addEventListener('pointermove', e => { if (dragging) moveJoy(e); });
+window.addEventListener('pointerup', () => { dragging = false; joyVec = {x:0, y:0}; knob.style.transform = 'translate(0,0)'; });
+function moveJoy(e) {
+  const r = joy.getBoundingClientRect();
+  let dx = e.clientX - (r.left + r.width/2);
+  let dy = e.clientY - (r.top + r.height/2);
+  const dist = Math.hypot(dx, dy);
+  if (dist > 28) { dx = dx/dist*28; dy = dy/dist*28; }
+  knob.style.transform = `translate(${dx}px,${dy}px)`;
+  joyVec = { x: dx/28, y: dy/28 };
+}
+
+window.onresize = () => {
+  camera.aspect = window.innerWidth / window.innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(window.innerWidth, window.innerHeight);
+};
+
+function applyRigAnim(rig, emote, isMoving, sitting, t) {
+  if (!rig) return;
+  rig.rotation.set(0, 0, 0);
+  rig.position.y = sitting ? -0.35 : 0;
+  if (sitting) return;
+
+  if (emote === 'dance') {
+    rig.rotation.z = Math.sin(t * 10) * 0.25;
+    rig.rotation.y = t * 6;
+    rig.position.y = Math.abs(Math.sin(t * 10)) * 0.35;
+  } else if (emote === 'wave') {
+    rig.rotation.z = Math.sin(t * 12) * 0.22;
+  } else if (emote === 'jump') {
+    rig.position.y = Math.abs(Math.sin(t * 9)) * 0.65;
+  } else if (isMoving) {
+    rig.position.y = Math.abs(Math.sin(t * 11)) * 0.14;
+    rig.rotation.z = Math.sin(t * 11) * 0.06;
+  }
+}
+
+let lastSync = 0, lastUiTick = 0;
+function animate(now) {
+  requestAnimationFrame(animate);
+  const t = now / 1000;
+
+  ferrisWheel.rotation.z = t * 0.35;
+
+  if (Math.abs(ballVel.x) > 0.002 || Math.abs(ballVel.z) > 0.002) {
+    ballMesh.position.x += ballVel.x;
+    ballMesh.position.z += ballVel.z;
+    ballVel.x *= 0.95; ballVel.z *= 0.95;
+
+    if (ballMesh.position.x < pitchX - 12.5 || ballMesh.position.x > pitchX + 12.5) {
+      if (Math.abs(ballMesh.position.z - pitchZ) < 2.4 && me) {
+        pts += 50;
+        document.getElementById('ptsBdg').textContent = '⭐ ' + pts;
+        showToast('⚽ GOOOOOL! (+50 Puan)');
+        chatDB.set({ u: me.name, t: '⚽ Halı Sahada muhteşem bir GOL attı!', adm: me.isAdmin, ts: Date.now() });
+        ballMesh.position.set(pitchX, 0.5, pitchZ);
+        ballVel = { x: 0, z: 0 };
+      } else ballVel.x *= -0.8;
+    }
+    if (ballMesh.position.z < pitchZ - 7.5 || ballMesh.position.z > pitchZ + 7.5) ballVel.z *= -0.8;
+  }
+
+  if (me && myMesh) {
+    let ix = joyVec.x, iz = joyVec.y;
+    if (keys['w'] || keys['arrowup']) iz = -1;
+    if (keys['s'] || keys['arrowdown']) iz = 1;
+    if (keys['a'] || keys['arrowleft']) ix = -1;
+    if (keys['d'] || keys['arrowright']) ix = 1;
+
+    const moving = Boolean((ix || iz) && !isFishing);
+    if (moving) {
+      if (isSitting) {
+        isSitting = false;
+        document.getElementById('benchBtn').textContent = '🪑 Banka Otur';
+      }
+      const spd = me.isAdmin ? 0.24 : 0.16;
+      const sin = Math.sin(camYaw), cos = Math.cos(camYaw);
+      const vx = ix * cos + iz * sin;
+      const vz = iz * cos - ix * sin;
+
+      me.x = Math.max(-55, Math.min(55, me.x + vx * spd));
+      me.z = Math.max(-55, Math.min(55, me.z + vz * spd));
+      myMesh.rotation.y = Math.atan2(vx, vz);
+
+      if (now - lastSync > 120) { syncPos(); lastSync = now; }
+    }
+
+    myMesh.position.x = me.x;
+    myMesh.position.z = me.z;
+    const activeEm = (Date.now() < emoteUntil) ? currentEmote : '';
+    applyRigAnim(myMesh.userData.rig, activeEm, moving, isSitting, t);
+
+    const dist = camMode === 0 ? 11.5 : 22;
+    const height = camMode === 0 ? 6.8 : 15;
+    camera.position.lerp(new THREE.Vector3(me.x + Math.sin(camYaw)*dist, height, me.z + Math.cos(camYaw)*dist), 0.14);
+    camera.lookAt(me.x, 1.4, me.z);
+
+    document.getElementById('locBdg').textContent = getZoneName(me.x, me.z);
+    if (now - lastUiTick > 1000) {
+      document.getElementById('onCnt').textContent = getOnlinePlayers().length;
+      lastUiTick = now;
+    }
+
+    Object.keys(otherMeshes).forEach(id => {
+      const d = othersData[id];
+      const m = otherMeshes[id];
+      if (!d || Date.now() - (d.ts || 0) > 30000) {
+        scene.remove(m);
+        delete otherMeshes[id];
+      } else {
+        m.position.lerp(new THREE.Vector3(d.x, 0, d.z), 0.18);
+        applyRigAnim(m.userData.rig, d.emote || '', false, !!d.sitting, t);
+      }
+    });
+  }
+
+  renderer.render(scene, camera);
+}
+
+renderAuthChars();
+renderColors();
+requestAnimationFrame(animate);
+</script>
+</body>
+</html>
