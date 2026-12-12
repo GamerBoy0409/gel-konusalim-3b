@@ -43,6 +43,8 @@ html,body{width:100%;height:100%;overflow:hidden;background:#070b14;color:#fff}
 .ebtn:active{background:#0284c7}
 .btns{position:fixed;bottom:118px;right:14px;z-index:20;display:flex;flex-direction:column;gap:6px;align-items:flex-end}
 .abtn{background:#22c55e;color:#052e16;border:none;padding:8px 12px;border-radius:10px;font-weight:bold;font-size:11px;cursor:pointer;box-shadow:0 4px 12px rgba(0,0,0,.4)}
+.runbtn{background:linear-gradient(90deg,#0ea5e9,#38bdf8);color:#fff;border:1px solid #bae6fd}
+.runbtn.active{background:linear-gradient(90deg,#ef4444,#f97316);color:#fff;border-color:#fed7aa;box-shadow:0 0 14px rgba(249,115,22,.7)}
 .sbtn{background:#f59e0b;color:#451a03}
 .fbtn{background:linear-gradient(90deg,#0284c7,#38bdf8);color:#fff}
 .kbtn{background:linear-gradient(90deg,#16a34a,#4ade80);color:#052e16}
@@ -144,6 +146,7 @@ html,body{width:100%;height:100%;overflow:hidden;background:#070b14;color:#fff}
 <div class="btns" id="actBtns" style="display:none">
   <button class="abtn admbtn" id="admAnnBtn" style="display:none" onclick="adminAnnounce()">📢 Duyuru</button>
   <button class="abtn admbtn" id="admTpBtn" style="display:none" onclick="adminTeleport()">⚡ Meydan</button>
+  <button class="abtn runbtn" id="runBtn" onclick="toggleRun()">🏃 Koş: Kapalı</button>
   <button class="abtn bakbtn" id="bakeBtn" onclick="workBakery()">🧁 Pastanede Çalış</button>
   <button class="abtn benchbtn" id="benchBtn" onclick="toggleBenchSit()">🪑 Banka Otur</button>
   <button class="abtn kbtn" onclick="kickBall()">⚽ Şut Çek</button>
@@ -210,7 +213,7 @@ html,body{width:100%;height:100%;overflow:hidden;background:#070b14;color:#fff}
 
 <script>
 const gun = Gun(['https://gun-manhattan.herokuapp.com/gun']);
-const room = gun.get('gel-konusalim-3b-v7');
+const room = gun.get('gel-konusalim-3b-v9');
 const usersDB = room.get('users');
 const playersDB = room.get('players');
 const chatDB = room.get('chat');
@@ -228,12 +231,12 @@ const CHARS = [
 const COLORS = ['#f472b6','#0ea5e9','#22c55e','#a855f7','#38bdf8','#f59e0b'];
 
 const SPAWNS = [
-  {id:'plaza',   name:'⛲ Çeşme Meydanı',  x:0,   z:0},
-  {id:'bakery',  name:'🧁 Tatlı Pastane',  x:-24, z:-20},
-  {id:'house1',  name:'🏠 Mavi Ev',        x:-34, z:12},
-  {id:'stadium', name:'⚽ Halı Saha',      x:32,  z:-24},
-  {id:'dock',    name:'🏖️ Sahil & İskele', x:-26, z:32},
-  {id:'luna',    name:'🎡 Lunapark',       x:32,  z:26}
+  {id:'plaza',   name:'⛲ Çeşme Meydanı',     x:0,   z:0},
+  {id:'bakery',  name:'🧁 Tatlı Pastane (3K)', x:-24, z:-20},
+  {id:'house1',  name:'🏠 Mavi Apt (3K)',      x:-34, z:12},
+  {id:'house2',  name:'🏢 Turuncu Apt (4K)',   x:-34, z:-7},
+  {id:'stadium', name:'⚽ Halı Saha',         x:32,  z:-24},
+  {id:'luna',    name:'🎡 Lunapark',          x:24,  z:24}
 ];
 
 let selChar = 'baker';
@@ -249,6 +252,7 @@ let pts = 0;
 let isFishing = false;
 let isSitting = false;
 let isBakerWorking = false;
+let isRunToggled = false;
 let currentEmote = '';
 let emoteUntil = 0;
 
@@ -261,12 +265,12 @@ let camYaw = 0;
 let camMode = 0;
 
 function getZoneName(x, z) {
-  if (x > -31 && x < -17 && z > -31 && z < -19) return '🧁 Tatlı Pastane (İçeride)';
-  if (x > -41 && x < -27 && z > 6 && z < 18)   return '🏠 Mavi Ev (İçeride)';
-  if (x > -41 && x < -27 && z > -12 && z < -2) return '🏡 Turuncu Ev (İçeride)';
+  if (x > -31 && x < -17 && z > -31 && z < -19) return '🧁 Tatlı Pastane (Zemin Kat)';
+  if (x > -41 && x < -27 && z > 6 && z < 18)   return '🏠 Mavi Apartman (İçeride)';
+  if (x > -41 && x < -27 && z > -12 && z < -2) return '🏢 Turuncu Apartman (İçeride)';
   if (x < -12 && z > 24)                       return '🏖️ Sahil & İskele';
   if (x > 18 && z < -12)                       return '⚽ Halı Saha';
-  if (x > 18 && z > 12)                        return '🎡 Lunapark';
+  if (x > 16 && z > 14)                        return '🎡 Lunapark';
   if (Math.hypot(x, z) < 15)                   return '⛲ Çeşme Meydanı';
   return '🏙️ Şehir Caddesi';
 }
@@ -277,6 +281,14 @@ function showToast(msg) {
   t.style.display = 'block';
   clearTimeout(t._tm);
   t._tm = setTimeout(() => t.style.display = 'none', 2800);
+}
+
+function toggleRun() {
+  isRunToggled = !isRunToggled;
+  const b = document.getElementById('runBtn');
+  b.textContent = isRunToggled ? '🏃 Koş: Açık' : '🏃 Koş: Kapalı';
+  b.className = 'abtn runbtn' + (isRunToggled ? ' active' : '');
+  showToast(isRunToggled ? '🏃 Koşma modu açıldı! (Shift tuşuyla da koşabilirsin)' : '🚶 Yürüme moduna geçildi.');
 }
 
 function renderAuthChars() {
@@ -436,9 +448,9 @@ function backToAuth() {
 // ================= THREE.JS 3B DÜNYA KURULUMU =================
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0x0b132b);
-scene.fog = new THREE.FogExp2(0x0b132b, 0.009);
+scene.fog = new THREE.FogExp2(0x0b132b, 0.0085);
 
-const camera = new THREE.PerspectiveCamera(58, window.innerWidth / window.innerHeight, 0.1, 340);
+const camera = new THREE.PerspectiveCamera(58, window.innerWidth / window.innerHeight, 0.1, 350);
 const renderer = new THREE.WebGLRenderer({ antialias: true });
 renderer.setSize(window.innerWidth, window.innerHeight);
 renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
@@ -449,7 +461,7 @@ const hemiLight = new THREE.HemisphereLight(0x93c5fd, 0x1e293b, 1.05);
 scene.add(hemiLight);
 
 const dirLight = new THREE.DirectionalLight(0xffffff, 0.9);
-dirLight.position.set(40, 65, 30);
+dirLight.position.set(45, 75, 35);
 dirLight.castShadow = true;
 scene.add(dirLight);
 
@@ -472,7 +484,7 @@ fountainWater.position.y = 0.42; scene.add(fountainWater);
 const fountainPillar = new THREE.Mesh(new THREE.CylinderGeometry(0.6, 0.9, 2.6, 16), new THREE.MeshStandardMaterial({ color: 0xe2e8f0 }));
 fountainPillar.position.y = 1.5; scene.add(fountainPillar);
 
-// 2. İÇİNE GİRİLEBİLEN KAPILI BİNALAR VE PASTANELER
+// 2. 3 VE 4 KATLI BİNALAR & İÇİNE GİRİLEBİLEN YAPILAR
 function addTableWithChairs(tx, tz, topCol) {
   const top = new THREE.Mesh(new THREE.CylinderGeometry(0.95, 0.95, 0.14, 16), new THREE.MeshStandardMaterial({ color: topCol }));
   top.position.set(tx, 0.85, tz);
@@ -486,23 +498,64 @@ function addTableWithChairs(tx, tz, topCol) {
   });
 }
 
-function buildWalkInBakery() {
-  const bx = -24, bz = -25, w = 14, d = 12, h = 4.6;
+function addUpperFloorsAndWindows(bx, bz, w, d, floors, wallCol, roofCol, winCol) {
+  const floorH = 3.4;
+  const totalH = floors * floorH;
+  const wMat = new THREE.MeshStandardMaterial({ color: wallCol, roughness: 0.55 });
+  const trimMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.4 });
+  const winMat = new THREE.MeshBasicMaterial({ color: winCol });
+
+  if (floors > 1) {
+    const upperH = (floors - 1) * floorH;
+    const upperBody = new THREE.Mesh(new THREE.BoxGeometry(w, upperH, d), wMat);
+    upperBody.position.set(bx, floorH + upperH / 2, bz);
+    upperBody.castShadow = true;
+    scene.add(upperBody);
+
+    for (let f = 1; f < floors; f++) {
+      const fy = f * floorH;
+      const trim = new THREE.Mesh(new THREE.BoxGeometry(w + 0.45, 0.24, d + 0.45), trimMat);
+      trim.position.set(bx, fy, bz);
+      scene.add(trim);
+
+      const winFront = new THREE.Mesh(new THREE.PlaneGeometry(w * 0.76, 1.15), winMat);
+      winFront.position.set(bx, fy + 1.7, bz + d/2 + 0.03);
+      const winBack = new THREE.Mesh(new THREE.PlaneGeometry(w * 0.76, 1.15), winMat);
+      winBack.rotation.y = Math.PI;
+      winBack.position.set(bx, fy + 1.7, bz - d/2 - 0.03);
+
+      const winRight = new THREE.Mesh(new THREE.PlaneGeometry(d * 0.72, 1.15), winMat);
+      winRight.rotation.y = Math.PI / 2;
+      winRight.position.set(bx + w/2 + 0.03, fy + 1.7, bz);
+      const winLeft = new THREE.Mesh(new THREE.PlaneGeometry(d * 0.72, 1.15), winMat);
+      winLeft.rotation.y = -Math.PI / 2;
+      winLeft.position.set(bx - w/2 - 0.03, fy + 1.7, bz);
+
+      scene.add(winFront, winBack, winRight, winLeft);
+    }
+  }
+
+  const roof = new THREE.Mesh(new THREE.BoxGeometry(w + 0.8, 0.45, d + 0.8), new THREE.MeshStandardMaterial({ color: roofCol }));
+  roof.position.set(bx, totalH + 0.22, bz);
+  scene.add(roof);
+}
+
+function buildWalkInBakery3Floors() {
+  const bx = -24, bz = -25, w = 14, d = 12, floorH = 3.4;
   const floor = new THREE.Mesh(new THREE.PlaneGeometry(w, d), new THREE.MeshStandardMaterial({ color: 0xfef3c7 }));
   floor.rotation.x = -Math.PI / 2; floor.position.set(bx, 0.05, bz); scene.add(floor);
 
   const wallMat = new THREE.MeshStandardMaterial({ color: 0xf472b6, roughness: 0.5 });
-  const backW = new THREE.Mesh(new THREE.BoxGeometry(w, h, 0.35), wallMat); backW.position.set(bx, h/2, bz - d/2);
-  const leftW = new THREE.Mesh(new THREE.BoxGeometry(0.35, h, d), wallMat); leftW.position.set(bx - w/2, h/2, bz);
-  const rightW = new THREE.Mesh(new THREE.BoxGeometry(0.35, h, d), wallMat); rightW.position.set(bx + w/2, h/2, bz);
-  const frontL = new THREE.Mesh(new THREE.BoxGeometry(5.2, h, 0.35), wallMat); frontL.position.set(bx - 4.4, h/2, bz + d/2);
-  const frontR = new THREE.Mesh(new THREE.BoxGeometry(5.2, h, 0.35), wallMat); frontR.position.set(bx + 4.4, h/2, bz + d/2);
-  const doorHeader = new THREE.Mesh(new THREE.BoxGeometry(3.6, 1.2, 0.45), new THREE.MeshStandardMaterial({ color: 0xdb2777 }));
-  doorHeader.position.set(bx, h - 0.6, bz + d/2);
+  const backW = new THREE.Mesh(new THREE.BoxGeometry(w, floorH, 0.35), wallMat); backW.position.set(bx, floorH/2, bz - d/2);
+  const leftW = new THREE.Mesh(new THREE.BoxGeometry(0.35, floorH, d), wallMat); leftW.position.set(bx - w/2, floorH/2, bz);
+  const rightW = new THREE.Mesh(new THREE.BoxGeometry(0.35, floorH, d), wallMat); rightW.position.set(bx + w/2, floorH/2, bz);
+  const frontL = new THREE.Mesh(new THREE.BoxGeometry(5.2, floorH, 0.35), wallMat); frontL.position.set(bx - 4.4, floorH/2, bz + d/2);
+  const frontR = new THREE.Mesh(new THREE.BoxGeometry(5.2, floorH, 0.35), wallMat); frontR.position.set(bx + 4.4, floorH/2, bz + d/2);
+  const doorHeader = new THREE.Mesh(new THREE.BoxGeometry(3.6, 0.8, 0.45), new THREE.MeshStandardMaterial({ color: 0xdb2777 }));
+  doorHeader.position.set(bx, floorH - 0.4, bz + d/2);
+  scene.add(backW, leftW, rightW, frontL, frontR, doorHeader);
 
-  const roof = new THREE.Mesh(new THREE.BoxGeometry(w + 0.8, 0.4, d + 0.8), new THREE.MeshStandardMaterial({ color: 0xbe185d, transparent: true, opacity: 0.72 }));
-  roof.position.set(bx, h + 0.2, bz);
-  scene.add(backW, leftW, rightW, frontL, frontR, doorHeader, roof);
+  addUpperFloorsAndWindows(bx, bz, w, d, 3, 0xf472b6, 0xbe185d, 0xfef08a);
 
   const counter = new THREE.Mesh(new THREE.BoxGeometry(6.5, 1.05, 1.3), new THREE.MeshStandardMaterial({ color: 0xfff1f2 }));
   counter.position.set(bx, 0.52, bz - 3.6);
@@ -513,28 +566,36 @@ function buildWalkInBakery() {
   addTableWithChairs(bx - 4, bz + 1.2, 0xfbcfe8);
   addTableWithChairs(bx + 4, bz + 1.2, 0xfbcfe8);
 }
-buildWalkInBakery();
+buildWalkInBakery3Floors();
 
-function buildWalkInHouse(hx, hz, wallCol, roofCol, floorCol) {
-  const w = 13, d = 11, h = 4.2;
+function buildMultiStoryWalkInHouse(hx, hz, floors, wallCol, roofCol, floorCol, winCol) {
+  const w = 13, d = 11, floorH = 3.4;
   const floor = new THREE.Mesh(new THREE.PlaneGeometry(w, d), new THREE.MeshStandardMaterial({ color: floorCol }));
   floor.rotation.x = -Math.PI / 2; floor.position.set(hx, 0.05, hz); scene.add(floor);
 
   const wMat = new THREE.MeshStandardMaterial({ color: wallCol, roughness: 0.6 });
-  const backW = new THREE.Mesh(new THREE.BoxGeometry(w, h, 0.35), wMat); backW.position.set(hx, h/2, hz - d/2);
-  const leftW = new THREE.Mesh(new THREE.BoxGeometry(0.35, h, d), wMat); leftW.position.set(hx - w/2, h/2, hz);
-  const rightTop = new THREE.Mesh(new THREE.BoxGeometry(0.35, h, 3.8), wMat); rightTop.position.set(hx + w/2, h/2, hz - 3.6);
-  const rightBot = new THREE.Mesh(new THREE.BoxGeometry(0.35, h, 3.8), wMat); rightBot.position.set(hx + w/2, h/2, hz + 3.6);
-  const frontW = new THREE.Mesh(new THREE.BoxGeometry(w, h, 0.35), wMat); frontW.position.set(hx, h/2, hz + d/2);
+  const backW = new THREE.Mesh(new THREE.BoxGeometry(w, floorH, 0.35), wMat); backW.position.set(hx, floorH/2, hz - d/2);
+  const leftW = new THREE.Mesh(new THREE.BoxGeometry(0.35, floorH, d), wMat); leftW.position.set(hx - w/2, floorH/2, hz);
+  const rightTop = new THREE.Mesh(new THREE.BoxGeometry(0.35, floorH, 3.8), wMat); rightTop.position.set(hx + w/2, floorH/2, hz - 3.6);
+  const rightBot = new THREE.Mesh(new THREE.BoxGeometry(0.35, floorH, 3.8), wMat); rightBot.position.set(hx + w/2, floorH/2, hz + 3.6);
+  const frontW = new THREE.Mesh(new THREE.BoxGeometry(w, floorH, 0.35), wMat); frontW.position.set(hx, floorH/2, hz + d/2);
+  scene.add(backW, leftW, rightTop, rightBot, frontW);
 
-  const roof = new THREE.Mesh(new THREE.BoxGeometry(w + 0.8, 0.4, d + 0.8), new THREE.MeshStandardMaterial({ color: roofCol, transparent: true, opacity: 0.72 }));
-  roof.position.set(hx, h + 0.2, hz);
-  scene.add(backW, leftW, rightTop, rightBot, frontW, roof);
-
+  addUpperFloorsAndWindows(hx, hz, w, d, floors, wallCol, roofCol, winCol);
   addTableWithChairs(hx - 2.2, hz, 0xe2e8f0);
 }
-buildWalkInHouse(-34, 12, 0x3b82f6, 0x1e3a8a, 0xdbeafe);
-buildWalkInHouse(-34, -7, 0xf59e0b, 0x92400e, 0xfef3c7);
+buildMultiStoryWalkInHouse(-34, 12, 3, 0x3b82f6, 0x1e3a8a, 0xdbeafe, 0xbae6fd);
+buildMultiStoryWalkInHouse(-34, -7, 4, 0xf59e0b, 0x92400e, 0xfef3c7, 0xfef08a);
+
+function buildCityTower(bx, bz, w, d, floors, wallCol, roofCol, winCol) {
+  const floorH = 3.4;
+  const baseBody = new THREE.Mesh(new THREE.BoxGeometry(w, floorH, d), new THREE.MeshStandardMaterial({ color: wallCol }));
+  baseBody.position.set(bx, floorH/2, bz);
+  scene.add(baseBody);
+  addUpperFloorsAndWindows(bx, bz, w, d, floors, wallCol, roofCol, winCol);
+}
+buildCityTower(-8, -42, 13, 10, 4, 0x8b5cf6, 0x4c1d95, 0xf5d0fe);
+buildCityTower(12, -42, 12, 10, 3, 0x0d9488, 0x115e59, 0x99f6e4);
 
 // 3. ŞEHİR BANKLARI
 const BENCHES = [
@@ -592,11 +653,83 @@ seaMesh.rotation.x = -Math.PI / 2; seaMesh.position.set(-28, 0.04, 42); scene.ad
 const dockMesh = new THREE.Mesh(new THREE.BoxGeometry(5, 0.35, 16), new THREE.MeshStandardMaterial({ color: 0x92400e }));
 dockMesh.position.set(-26, 0.25, 34); scene.add(dockMesh);
 
-// 6. LUNAPARK
-const lunaBase = new THREE.Mesh(new THREE.CircleGeometry(12, 24), new THREE.MeshStandardMaterial({ color: 0x312e81 }));
-lunaBase.rotation.x = -Math.PI / 2; lunaBase.position.set(32, 0.04, 26); scene.add(lunaBase);
-const ferrisWheel = new THREE.Mesh(new THREE.TorusGeometry(6.5, 0.35, 10, 28), new THREE.MeshStandardMaterial({ color: 0xf472b6, emissive: 0xdb2777, emissiveIntensity: 0.5 }));
-ferrisWheel.position.set(32, 8.5, 26); scene.add(ferrisWheel);
+// 6. DÜZELTİLMİŞ VE ZENGİNLEŞTİRİLMİŞ LUNAPARK
+const lunaGroup = new THREE.Group();
+const lx = 32, lz = 28;
+const lunaFloor = new THREE.Mesh(new THREE.CircleGeometry(15, 32), new THREE.MeshStandardMaterial({ color: 0x1e1b4b, roughness: 0.6 }));
+lunaFloor.rotation.x = -Math.PI / 2; lunaFloor.position.set(lx, 0.04, lz);
+const lunaBorder = new THREE.Mesh(new THREE.RingGeometry(14.5, 15.2, 32), new THREE.MeshBasicMaterial({ color: 0xf472b6 }));
+lunaBorder.rotation.x = -Math.PI / 2; lunaBorder.position.set(lx, 0.05, lz);
+scene.add(lunaFloor, lunaBorder);
+
+// Lunapark Giriş Takı (Kemer)
+const archMat = new THREE.MeshStandardMaterial({ color: 0xfacc15, emissive: 0xca8a04, emissiveIntensity: 0.3 });
+const archL = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.35, 4.5, 12), archMat); archL.position.set(lx - 11, 2.25, lz - 9);
+const archR = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.35, 4.5, 12), archMat); archR.position.set(lx - 7, 2.25, lz - 12);
+const archTop = new THREE.Mesh(new THREE.BoxGeometry(5.6, 0.7, 0.6), new THREE.MeshStandardMaterial({ color: 0xec4899, emissive: 0xdb2777, emissiveIntensity: 0.5 }));
+archTop.position.set(lx - 9, 4.6, lz - 10.5);
+archTop.rotation.y = Math.PI / 4;
+scene.add(archL, archR, archTop);
+
+// Destek Ayaklı ve Kabinli Dönme Dolap
+const wx = lx + 4, wz = lz + 3, wy = 9.5, wRad = 6.8;
+const legMat = new THREE.MeshStandardMaterial({ color: 0x94a3b8, metalness: 0.6, roughness: 0.3 });
+[[-1.6, 0.22], [1.6, -0.22]].forEach(([zOff, tilt]) => {
+  const legF = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.32, 10.6, 10), legMat);
+  legF.position.set(wx - 2.1, 5.1, wz + zOff); legF.rotation.z = -0.22;
+  const legB = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.32, 10.6, 10), legMat);
+  legB.position.set(wx + 2.1, 5.1, wz + zOff); legB.rotation.z = 0.22;
+  scene.add(legF, legB);
+});
+const axle = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.45, 4.2, 16), new THREE.MeshStandardMaterial({ color: 0xfacc15 }));
+axle.rotation.x = Math.PI / 2; axle.position.set(wx, wy, wz); scene.add(axle);
+
+const wheelRotor = new THREE.Group();
+wheelRotor.position.set(wx, wy, wz);
+const rimFront = new THREE.Mesh(new THREE.TorusGeometry(wRad, 0.22, 10, 32), new THREE.MeshStandardMaterial({ color: 0xf472b6, emissive: 0xdb2777, emissiveIntensity: 0.45 }));
+rimFront.position.z = 1.1;
+const rimBack = rimFront.clone(); rimBack.position.z = -1.1;
+wheelRotor.add(rimFront, rimBack);
+
+const wheelCabins = [];
+const cabinCols = [0x38bdf8, 0xfacc15, 0x22c55e, 0xa855f7, 0xf97316, 0xec4899, 0x06b6d4, 0x84cc16];
+for (let i = 0; i < 8; i++) {
+  const ang = (i / 8) * Math.PI * 2;
+  const spokeF = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, wRad * 2, 6), legMat);
+  spokeF.rotation.z = ang; spokeF.position.z = 1.1;
+  const spokeB = spokeF.clone(); spokeB.position.z = -1.1;
+  wheelRotor.add(spokeF, spokeB);
+
+  const cabin = new THREE.Mesh(new THREE.BoxGeometry(1.35, 1.35, 1.6), new THREE.MeshStandardMaterial({ color: cabinCols[i], roughness: 0.3 }));
+  cabin.position.set(Math.cos(ang) * wRad, Math.sin(ang) * wRad, 0);
+  wheelRotor.add(cabin);
+  wheelCabins.push(cabin);
+}
+scene.add(wheelRotor);
+
+// Dönen Işıklı Atlıkarınca
+const cx = lx - 5.5, cz = lz + 4;
+const carouselBase = new THREE.Mesh(new THREE.CylinderGeometry(4.2, 4.5, 0.45, 24), new THREE.MeshStandardMaterial({ color: 0xfbbf24 }));
+carouselBase.position.set(cx, 0.22, cz);
+const carouselPole = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.45, 4.6, 16), new THREE.MeshStandardMaterial({ color: 0xf8fafc }));
+carouselPole.position.set(cx, 2.3, cz);
+const carouselTop = new THREE.Mesh(new THREE.ConeGeometry(4.6, 2.1, 24), new THREE.MeshStandardMaterial({ color: 0xec4899, emissive: 0xbe185d, emissiveIntensity: 0.35 }));
+carouselTop.position.set(cx, 5.4, cz);
+scene.add(carouselBase, carouselPole, carouselTop);
+
+const carouselRotor = new THREE.Group();
+carouselRotor.position.set(cx, 0, cz);
+for (let i = 0; i < 6; i++) {
+  const a = (i / 6) * Math.PI * 2;
+  const px = Math.cos(a) * 2.9, pz = Math.sin(a) * 2.9;
+  const rod = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 4.2, 8), new THREE.MeshStandardMaterial({ color: 0xfef08a }));
+  rod.position.set(px, 2.3, pz);
+  const horse = new THREE.Mesh(new THREE.BoxGeometry(0.65, 0.75, 1.25), new THREE.MeshStandardMaterial({ color: cabinCols[i] }));
+  horse.position.set(px, 1.45 + (i % 2) * 0.45, pz);
+  horse.rotation.y = -a;
+  carouselRotor.add(rod, horse);
+}
+scene.add(carouselRotor);
 
 function makeNameSprite(text, isAdmin) {
   const cvs = document.createElement('canvas');
@@ -1068,7 +1201,7 @@ window.onresize = () => {
   renderer.setSize(window.innerWidth, window.innerHeight);
 };
 
-function applyRigAnim(rig, emote, isMoving, sitting, t) {
+function applyRigAnim(rig, emote, isMoving, isRunning, sitting, t) {
   if (!rig) return;
   rig.rotation.set(0, 0, 0);
   rig.position.y = sitting ? -0.35 : 0;
@@ -1083,8 +1216,11 @@ function applyRigAnim(rig, emote, isMoving, sitting, t) {
   } else if (emote === 'jump') {
     rig.position.y = Math.abs(Math.sin(t * 9)) * 0.65;
   } else if (isMoving) {
-    rig.position.y = Math.abs(Math.sin(t * 11)) * 0.14;
-    rig.rotation.z = Math.sin(t * 11) * 0.06;
+    const freq = isRunning ? 18 : 11;
+    const amp = isRunning ? 0.24 : 0.14;
+    rig.position.y = Math.abs(Math.sin(t * freq)) * amp;
+    rig.rotation.z = Math.sin(t * freq) * (isRunning ? 0.1 : 0.06);
+    rig.rotation.x = isRunning ? 0.14 : 0.04;
   }
 }
 
@@ -1093,7 +1229,10 @@ function animate(now) {
   requestAnimationFrame(animate);
   const t = now / 1000;
 
-  ferrisWheel.rotation.z = t * 0.35;
+  // Lunapark Animasyonları (Dönme dolap + kabinlerin dik kalması + atlıkarınca)
+  wheelRotor.rotation.z = t * 0.32;
+  wheelCabins.forEach(c => { c.rotation.z = -wheelRotor.rotation.z; });
+  carouselRotor.rotation.y = t * 0.85;
 
   if (Math.abs(ballVel.x) > 0.002 || Math.abs(ballVel.z) > 0.002) {
     ballMesh.position.x += ballVel.x;
@@ -1120,13 +1259,15 @@ function animate(now) {
     if (keys['a'] || keys['arrowleft']) ix = -1;
     if (keys['d'] || keys['arrowright']) ix = 1;
 
+    const runningNow = Boolean(isRunToggled || keys['shift']);
     const moving = Boolean((ix || iz) && !isFishing);
     if (moving) {
       if (isSitting) {
         isSitting = false;
         document.getElementById('benchBtn').textContent = '🪑 Banka Otur';
       }
-      const spd = me.isAdmin ? 0.24 : 0.16;
+      const baseSpd = me.isAdmin ? 0.24 : 0.16;
+      const spd = runningNow ? baseSpd * 1.85 : baseSpd;
       const sin = Math.sin(camYaw), cos = Math.cos(camYaw);
       const vx = ix * cos + iz * sin;
       const vz = iz * cos - ix * sin;
@@ -1141,7 +1282,7 @@ function animate(now) {
     myMesh.position.x = me.x;
     myMesh.position.z = me.z;
     const activeEm = (Date.now() < emoteUntil) ? currentEmote : '';
-    applyRigAnim(myMesh.userData.rig, activeEm, moving, isSitting, t);
+    applyRigAnim(myMesh.userData.rig, activeEm, moving, runningNow, isSitting, t);
 
     const dist = camMode === 0 ? 11.5 : 22;
     const height = camMode === 0 ? 6.8 : 15;
@@ -1162,7 +1303,7 @@ function animate(now) {
         delete otherMeshes[id];
       } else {
         m.position.lerp(new THREE.Vector3(d.x, 0, d.z), 0.18);
-        applyRigAnim(m.userData.rig, d.emote || '', false, !!d.sitting, t);
+        applyRigAnim(m.userData.rig, d.emote || '', false, false, !!d.sitting, t);
       }
     });
   }
