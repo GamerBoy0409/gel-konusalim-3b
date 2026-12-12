@@ -39,6 +39,11 @@ html,body{width:100%;height:100%;overflow:hidden;background:#38bdf8;color:#fff}
 .top{position:fixed;top:10px;left:10px;right:10px;z-index:10;display:flex;justify-content:space-between;gap:5px;pointer-events:none;flex-wrap:wrap}
 .bdg{background:rgba(15,23,42,.85);border:1px solid rgba(148,163,184,.28);padding:6px 10px;border-radius:12px;font-size:11px;font-weight:bold;backdrop-filter:blur(8px);pointer-events:auto}
 #scoreBoard{position:fixed;top:48px;left:50%;transform:translateX(-50%);z-index:22;background:rgba(15,23,42,.92);border:2px solid #22c55e;padding:6px 16px;border-radius:16px;font-size:13px;font-weight:bold;display:none;gap:12px;align-items:center;box-shadow:0 6px 20px rgba(0,0,0,.6);backdrop-filter:blur(8px)}
+#fishMiniGame{position:fixed;top:52%;left:50%;transform:translate(-50%,-50%);z-index:45;background:rgba(15,23,42,.94);border:2px solid #38bdf8;border-radius:18px;padding:14px 18px;width:270px;text-align:center;display:none;box-shadow:0 15px 40px rgba(0,0,0,.85);backdrop-filter:blur(8px)}
+.fg-bar{position:relative;width:100%;height:22px;background:#1e293b;border-radius:11px;overflow:hidden;margin:10px 0;border:1px solid #475569}
+.fg-good{position:absolute;top:0;bottom:0;left:32%;width:36%;background:rgba(34,197,94,.45)}
+.fg-gold{position:absolute;top:0;bottom:0;left:45%;width:10%;background:#facc15}
+.fg-pin{position:absolute;top:0;bottom:0;width:6px;background:#ffffff;box-shadow:0 0 8px #fff;left:0%}
 .emotes{position:fixed;top:52px;right:12px;z-index:20;display:flex;flex-direction:column;gap:5px}
 .ebtn{background:rgba(15,23,42,.85);color:#fff;border:1px solid #475569;padding:6px 10px;border-radius:10px;font-size:11px;font-weight:bold;cursor:pointer;backdrop-filter:blur(6px)}
 .ebtn:active{background:#0284c7}
@@ -148,6 +153,17 @@ html,body{width:100%;height:100%;overflow:hidden;background:#38bdf8;color:#fff}
   <span id="myTeamTag" style="font-size:11px;color:#facc15;margin-left:4px">(Takımsız)</span>
 </div>
 
+<div id="fishMiniGame">
+  <div style="font-size:13px;font-weight:bold;color:#38bdf8">🎣 Balık Oltaya Takıldı!</div>
+  <div style="font-size:11px;color:#cbd5e1;margin-top:2px">Yeşil veya Altın çizgideyken çek!</div>
+  <div class="fg-bar">
+    <div class="fg-good"></div>
+    <div class="fg-gold"></div>
+    <div class="fg-pin" id="fgPin"></div>
+  </div>
+  <button class="btn btn-join" style="padding:8px;font-size:13px" onclick="reelFish()">🎯 OLTAYI ÇEK!</button>
+</div>
+
 <div class="emotes" id="emoteBar" style="display:none">
   <button class="ebtn" onclick="triggerEmote('dance')">💃 Dans</button>
   <button class="ebtn" onclick="triggerEmote('wave')">👋 Selam</button>
@@ -238,7 +254,7 @@ html,body{width:100%;height:100%;overflow:hidden;background:#38bdf8;color:#fff}
 
 <script>
 const gun = Gun(['https://gun-manhattan.herokuapp.com/gun']);
-const room = gun.get('gel-konusalim-3b-v15');
+const room = gun.get('gel-konusalim-3b-v17');
 const usersDB = room.get('users');
 const playersDB = room.get('players');
 const chatDB = room.get('chat');
@@ -259,8 +275,8 @@ const COLORS = ['#f472b6','#0ea5e9','#22c55e','#a855f7','#38bdf8','#f59e0b'];
 const SPAWNS = [
   {id:'plaza',     name:'⛲ Çeşme Meydanı',   x:0,   z:0},
   {id:'anitkabir', name:'🏛️ Anıtkabir',       x:0,   z:-60},
+  {id:'bakery',    name:'🧁 Tatlı Pastane',   x:-22, z:-5.5},
   {id:'cinema',    name:'🎬 Sinema Salonu',   x:-20, z:32},
-  {id:'bakery',    name:'🧁 Tatlı Pastane',   x:-24, z:-20},
   {id:'stadium',   name:'⚽ Halı Saha',       x:36,  z:-26},
   {id:'beach',     name:'🏖️ Kumsal & İskele', x:0,   z:64}
 ];
@@ -277,14 +293,18 @@ let othersData = {};
 let pts = 50;
 let myRod = 'wood';
 let fishBag = [];
+let totalFishCaught = 0;
+let fishQuestTarget = 2;
 let isFishing = false;
+let fishPinPos = 0;
+let fishPinDir = 1;
 let isSitting = false;
 let isBakerWorking = false;
 let isRunToggled = false;
 let currentEmote = '';
 let emoteUntil = 0;
 
-let myTeam = ''; // 'red' veya 'blue'
+let myTeam = '';
 let matchScore = { red: 0, blue: 0 };
 let wasInFishShop = false;
 
@@ -297,9 +317,9 @@ let camYaw = 0;
 let camMode = 0;
 
 function isInsideBuilding(x, z) {
-  const inBakery = (x > -31.5 && x < -16.5 && z > -31.5 && z < -18.5);
+  const inBakery = (x > -29.5 && x < -14.5 && z > -18.8 && z < -6.6);
   const inBlueApt = (x > -41 && x < -27 && z > 8 && z < 20);
-  const inOrangeApt = (x > -41 && x < -27 && z > -18.5 && z < -6.5);
+  const inOrangeApt = (x > -45 && x < -31 && z > -18.5 && z < -6.6);
   const inCinema = (x > -33 && x < -15 && z > 24 && z < 40);
   const inFishShop = (x > 6.5 && x < 15.5 && z > 67.5 && z < 75.5);
   return inBakery || inBlueApt || inOrangeApt || inCinema || inFishShop;
@@ -315,9 +335,9 @@ function isInsideFishShop(x, z) {
 
 function getZoneName(x, z) {
   if (z < -56 && Math.abs(x) < 24)             return '🏛️ Anıtkabir';
-  if (x > -31 && x < -17 && z > -31 && z < -19) return '🧁 Tatlı Pastane (İçeride)';
+  if (x > -29 && x < -15 && z > -18.5 && z < -6.6) return '🧁 Tatlı Pastane (İçeride)';
   if (x > -41 && x < -27 && z > 8 && z < 20)   return '🏠 Mavi Apartman (İçeride)';
-  if (x > -41 && x < -27 && z > -18.5 && z < -6.5) return '🏢 Turuncu Apartman (İçeride)';
+  if (x > -45 && x < -31 && z > -18.5 && z < -6.6) return '🏢 Turuncu Apartman (İçeride)';
   if (x > -33 && x < -15 && z > 24 && z < 40)  return '🎬 Sinema Salonu (İçeride)';
   if (isInsideFishShop(x, z))                  return '🎣 Balıkçı Dükkanı (İçeride)';
   if (z >= 76)                                 return '🌊 Sahil İskelesi & Deniz';
@@ -509,6 +529,7 @@ function logoutWorld() {
   isSitting = false;
   isBakerWorking = false;
   isFishing = false;
+  document.getElementById('fishMiniGame').style.display = 'none';
 
   document.getElementById('hud').style.display = 'none';
   document.getElementById('scoreBoard').style.display = 'none';
@@ -525,42 +546,54 @@ function logoutWorld() {
   showToast('🚪 Oturum kapatıldı. Hesap değiştirebilirsin.');
 }
 
-// ================= DENGELİ GÜNDÜZ & DOĞAL IŞIKLI 3B DÜNYA =================
+// ================= GELİŞMİŞ GRAFİKLİ 3B DÜNYA =================
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0x60a5fa);
-scene.fog = new THREE.FogExp2(0x93c5fd, 0.0028);
+scene.fog = new THREE.FogExp2(0x93c5fd, 0.0022);
 
 const camera = new THREE.PerspectiveCamera(58, window.innerWidth / window.innerHeight, 0.1, 500);
-const renderer = new THREE.WebGLRenderer({ antialias: true });
+const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
 renderer.setSize(window.innerWidth, window.innerHeight);
 renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
 renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.05;
 document.getElementById('sceneWrap').appendChild(renderer.domElement);
 
-const hemiLight = new THREE.HemisphereLight(0xe0f2fe, 0x3f6212, 0.85);
+const hemiLight = new THREE.HemisphereLight(0xe0f2fe, 0x3f6212, 0.88);
 scene.add(hemiLight);
 
-const dirLight = new THREE.DirectionalLight(0xfef3c7, 0.78);
+const dirLight = new THREE.DirectionalLight(0xfef3c7, 0.88);
 dirLight.position.set(60, 95, 45);
 dirLight.castShadow = true;
+dirLight.shadow.mapSize.width = 2048;
+dirLight.shadow.mapSize.height = 2048;
+dirLight.shadow.camera.near = 10;
+dirLight.shadow.camera.far = 250;
+dirLight.shadow.camera.left = -100;
+dirLight.shadow.camera.right = 100;
+dirLight.shadow.camera.top = 100;
+dirLight.shadow.camera.bottom = -100;
 scene.add(dirLight);
 
-// Gökyüzünde Güneş ve Bulutlar
+// Gökyüzünde Güneş, Bulutlar ve Kuş Sürüsü
 const sunMesh = new THREE.Mesh(
   new THREE.SphereGeometry(8.5, 24, 24),
   new THREE.MeshBasicMaterial({ color: 0xfde047 })
 );
 sunMesh.position.set(75, 110, -85);
 const sunGlow = new THREE.Mesh(
-  new THREE.SphereGeometry(11.5, 24, 24),
-  new THREE.MeshBasicMaterial({ color: 0xfef08a, transparent: true, opacity: 0.25 })
+  new THREE.SphereGeometry(12.5, 24, 24),
+  new THREE.MeshBasicMaterial({ color: 0xfef08a, transparent: true, opacity: 0.24 })
 );
 sunGlow.position.copy(sunMesh.position);
 scene.add(sunMesh, sunGlow);
 
+const clouds = [];
 function addCloud(cx, cy, cz) {
   const grp = new THREE.Group();
-  const cMat = new THREE.MeshBasicMaterial({ color: 0xf8fafc, transparent: true, opacity: 0.85 });
+  const cMat = new THREE.MeshBasicMaterial({ color: 0xf8fafc, transparent: true, opacity: 0.86 });
   [[-2.2,0,0,2.2],[0,0.6,0,2.8],[2.4,0,0,2.1]].forEach(([dx,dy,dz,r]) => {
     const puff = new THREE.Mesh(new THREE.SphereGeometry(r, 12, 12), cMat);
     puff.position.set(dx, dy, dz);
@@ -568,25 +601,40 @@ function addCloud(cx, cy, cz) {
   });
   grp.position.set(cx, cy, cz);
   scene.add(grp);
+  clouds.push(grp);
 }
 addCloud(-45, 58, -50);
 addCloud(25, 64, -65);
 addCloud(-15, 55, 25);
 addCloud(55, 60, 30);
 
+const birds = [];
+const birdMat = new THREE.MeshBasicMaterial({ color: 0x1e293b, side: THREE.DoubleSide });
+for (let i = 0; i < 6; i++) {
+  const bGrp = new THREE.Group();
+  const wingL = new THREE.Mesh(new THREE.PlaneGeometry(0.7, 0.22), birdMat);
+  wingL.position.x = -0.35;
+  const wingR = new THREE.Mesh(new THREE.PlaneGeometry(0.7, 0.22), birdMat);
+  wingR.position.x = 0.35;
+  bGrp.add(wingL, wingR);
+  bGrp.position.set(-20 + i * 8, 28 + (i % 3) * 3, 20 + i * 6);
+  scene.add(bGrp);
+  birds.push({ grp: bGrp, wingL, wingR, speed: 0.06 + (i % 3) * 0.015, phase: i * 1.1 });
+}
+
 // Doğal Çimen Zemini (220x220)
 const ground = new THREE.Mesh(new THREE.PlaneGeometry(220, 220), new THREE.MeshStandardMaterial({ color: 0x22c55e, roughness: 0.9 }));
 ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true; scene.add(ground);
 
 // Asfalt Yollar + Beyaz Yol Şeritleri + Yoldan Yüksek 3B Kaldırımlar
-const roadMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.88 });
+const roadMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.85 });
 const roadH = new THREE.Mesh(new THREE.PlaneGeometry(195, 8.5), roadMat);
-roadH.rotation.x = -Math.PI / 2; roadH.position.y = 0.02; scene.add(roadH);
+roadH.rotation.x = -Math.PI / 2; roadH.position.y = 0.02; roadH.receiveShadow = true; scene.add(roadH);
 
 const roadV = new THREE.Mesh(new THREE.PlaneGeometry(8.5, 150), roadMat);
-roadV.rotation.x = -Math.PI / 2; roadV.position.set(0, 0.02, -22); scene.add(roadV);
+roadV.rotation.x = -Math.PI / 2; roadV.position.set(0, 0.02, -22); roadV.receiveShadow = true; scene.add(roadV);
 
-const sidewalkMat = new THREE.MeshStandardMaterial({ color: 0x94a3b8, roughness: 0.8 });
+const sidewalkMat = new THREE.MeshStandardMaterial({ color: 0x94a3b8, roughness: 0.78 });
 function addSidewalkSegment(x, z, w, d) {
   const sw = new THREE.Mesh(new THREE.BoxGeometry(w, 0.24, d), sidewalkMat);
   sw.position.set(x, 0.12, z);
@@ -618,6 +666,50 @@ for (let sz = -62; sz <= 52; sz += 5.5) {
   dashV.position.set(0, 0.035, sz);
   scene.add(dashV);
 }
+
+// 🌳 KÜÇÜK ŞEHİR AYRINTILARI: AĞAÇLAR, ÇİÇEKLER, YANGIN MUSLUKLARI & ÇÖP KUTULARI
+function addTree(tx, tz, scale=1) {
+  const grp = new THREE.Group();
+  const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.22 * scale, 0.32 * scale, 1.9 * scale, 8), new THREE.MeshStandardMaterial({ color: 0x78350f, roughness: 0.9 }));
+  trunk.position.y = 0.95 * scale; trunk.castShadow = true;
+  const leaves1 = new THREE.Mesh(new THREE.DodecahedronGeometry(1.35 * scale, 1), new THREE.MeshStandardMaterial({ color: 0x15803d, roughness: 0.8 }));
+  leaves1.position.y = 2.4 * scale; leaves1.castShadow = true;
+  const leaves2 = new THREE.Mesh(new THREE.DodecahedronGeometry(0.95 * scale, 1), new THREE.MeshStandardMaterial({ color: 0x16a34a, roughness: 0.8 }));
+  leaves2.position.set(0.4 * scale, 3.1 * scale, 0.2 * scale);
+  grp.add(trunk, leaves1, leaves2);
+  grp.position.set(tx, 0, tz);
+  scene.add(grp);
+}
+[[-12,13,1.1],[12,-13,1.0],[16,12,1.15],[-48,14,1.2],[-52,-12,1.1],[52,-12,1.15],[52,14,1.0],[-12,42,1.1],[12,42,1.1]].forEach(([x,z,s]) => addTree(x,z,s));
+
+function addFlowerBed(fx, fz) {
+  const bed = new THREE.Mesh(new THREE.BoxGeometry(2.4, 0.22, 1.1), new THREE.MeshStandardMaterial({ color: 0x78350f }));
+  bed.position.set(fx, 0.11, fz);
+  scene.add(bed);
+  const fCols = [0xef4444, 0xfacc15, 0xec4899, 0xa855f7];
+  for (let i = -0.8; i <= 0.8; i += 0.4) {
+    const fl = new THREE.Mesh(new THREE.SphereGeometry(0.16, 8, 8), new THREE.MeshStandardMaterial({ color: fCols[Math.abs(Math.round(i*10)) % fCols.length] }));
+    fl.position.set(fx + i, 0.28, fz);
+    scene.add(fl);
+  }
+}
+addFlowerBed(-13, 7.6);
+addFlowerBed(13, 7.6);
+addFlowerBed(-13, -7.6);
+addFlowerBed(13, -7.6);
+
+function addStreetProps(px, pz) {
+  const hydrant = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.2, 0.65, 10), new THREE.MeshStandardMaterial({ color: 0xdc2626, metalness: 0.3 }));
+  hydrant.position.set(px, 0.56, pz);
+  const cap = new THREE.Mesh(new THREE.SphereGeometry(0.17, 10, 10), new THREE.MeshStandardMaterial({ color: 0xdc2626 }));
+  cap.position.set(px, 0.88, pz);
+  const bin = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.21, 0.78, 12), new THREE.MeshStandardMaterial({ color: 0x0284c7, metalness: 0.4 }));
+  bin.position.set(px + 1.2, 0.63, pz);
+  scene.add(hydrant, cap, bin);
+}
+addStreetProps(-15.5, -6.1);
+addStreetProps(18, 6.1);
+addStreetProps(-6.1, 20);
 
 // 3B Tabela Oluşturucu
 function makeSignBoard(text, bgCol, textCol, w=5.6, h=1.35) {
@@ -691,7 +783,50 @@ function addStreetLamp(lx, lz) {
 }
 [[-22,-5.5],[22,-5.5],[-45,-5.5],[45,-5.5],[-22,5.5],[22,5.5],[-5.5,-24],[5.5,-24],[-5.5,24],[5.5,24],[-15,48],[15,48]].forEach(([x,z]) => addStreetLamp(x,z));
 
-// 🏛️ ANITKABİR
+// 🇹🇷 ANITKABİR & ÇİFT TARAFLI DALGALANAN TÜRK BAYRAĞI
+let flagGeometry = null;
+let flagBaseX = [];
+function makeTurkishFlagTexture() {
+  const cvs = document.createElement('canvas');
+  cvs.width = 900; cvs.height = 600;
+  const ctx = cvs.getContext('2d');
+
+  // Resmi Türk Bayrağı Kırmızısı (#E30A17)
+  ctx.fillStyle = '#E30A17';
+  ctx.fillRect(0, 0, 900, 600);
+
+  // Dış Beyaz Daire (Hilal)
+  ctx.fillStyle = '#FFFFFF';
+  ctx.beginPath();
+  ctx.arc(300, 300, 150, 0, Math.PI * 2);
+  ctx.fill();
+
+  // İç Kırmızı Daire
+  ctx.fillStyle = '#E30A17';
+  ctx.beginPath();
+  ctx.arc(337.5, 300, 120, 0, Math.PI * 2);
+  ctx.fill();
+
+  // 5 Köşeli Yıldız (Tam oranlı ve ucu hilale dönük)
+  ctx.fillStyle = '#FFFFFF';
+  ctx.save();
+  ctx.translate(495, 300);
+  ctx.rotate(Math.PI);
+  ctx.beginPath();
+  const outerR = 75, innerR = 28.6;
+  for (let i = 0; i < 10; i++) {
+    const r = i % 2 === 0 ? outerR : innerR;
+    const ang = (i * Math.PI) / 5;
+    if (i === 0) ctx.moveTo(Math.cos(ang) * r, Math.sin(ang) * r);
+    else ctx.lineTo(Math.cos(ang) * r, Math.sin(ang) * r);
+  }
+  ctx.closePath();
+  ctx.fill();
+  ctx.restore();
+
+  return new THREE.CanvasTexture(cvs);
+}
+
 function buildAnitkabir() {
   const ax = 0, az = -74;
   const marble = new THREE.MeshStandardMaterial({ color: 0xf1f5f9, roughness: 0.45 });
@@ -699,6 +834,7 @@ function buildAnitkabir() {
 
   const ceremonyPlaza = new THREE.Mesh(new THREE.BoxGeometry(44, 0.3, 28), travertine);
   ceremonyPlaza.position.set(ax, 0.15, az + 8);
+  ceremonyPlaza.receiveShadow = true;
   scene.add(ceremonyPlaza);
 
   for (let lz = az + 18; lz >= az + 4; lz -= 4.5) {
@@ -719,6 +855,7 @@ function buildAnitkabir() {
 
   const hall = new THREE.Mesh(new THREE.BoxGeometry(20, 6.2, 11), travertine);
   hall.position.set(ax, 4.6, az - 9);
+  hall.castShadow = true;
   const roof = new THREE.Mesh(new THREE.BoxGeometry(21.5, 1.1, 12.2), marble);
   roof.position.set(ax, 8.2, az - 9);
   scene.add(hall, roof);
@@ -729,13 +866,25 @@ function buildAnitkabir() {
     scene.add(colF);
   }
 
-  const flagPole = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.16, 13, 12), marble);
-  flagPole.position.set(ax + 15, 6.5, az + 12);
-  const flagCloth = new THREE.Mesh(new THREE.BoxGeometry(4.2, 2.6, 0.08), new THREE.MeshBasicMaterial({ color: 0xdc2626 }));
-  flagCloth.position.set(ax + 17.1, 11.4, az + 12);
-  const crescent = new THREE.Mesh(new THREE.RingGeometry(0.42, 0.62, 20), new THREE.MeshBasicMaterial({ color: 0xffffff, side: THREE.DoubleSide }));
-  crescent.position.set(ax + 16.6, 11.4, az + 12.06);
-  scene.add(flagPole, flagCloth, crescent);
+  // Gönder ve Çift Yüzlü Dalgalanan Türk Bayrağı
+  const poleX = ax + 15, poleZ = az + 12;
+  const flagPole = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.17, 13.5, 16), marble);
+  flagPole.position.set(poleX, 6.75, poleZ);
+  const finial = new THREE.Mesh(new THREE.SphereGeometry(0.24, 12, 12), new THREE.MeshStandardMaterial({ color: 0xfacc15, metalness: 0.7 }));
+  finial.position.set(poleX, 13.6, poleZ);
+
+  const flagTex = makeTurkishFlagTexture();
+  flagGeometry = new THREE.PlaneGeometry(4.8, 3.2, 24, 12);
+  flagGeometry.translate(2.4, 0, 0);
+  const posAttr = flagGeometry.attributes.position;
+  for (let i = 0; i < posAttr.count; i++) flagBaseX.push(posAttr.getX(i));
+
+  const flagCloth = new THREE.Mesh(
+    flagGeometry,
+    new THREE.MeshBasicMaterial({ map: flagTex, side: THREE.DoubleSide })
+  );
+  flagCloth.position.set(poleX, 11.7, poleZ);
+  scene.add(flagPole, finial, flagCloth);
 
   const sign = makeSignBoard('🏛️ ANITKABİR', '#991b1b', '#fef08a', 6.8, 1.5);
   sign.position.set(ax, 9.6, az - 3.2);
@@ -743,17 +892,25 @@ function buildAnitkabir() {
 }
 buildAnitkabir();
 
-// 1. ÇEŞME MEYDANI
+// 1. ÇEŞME MEYDANI & FISKİYE SU DAMLALARI
 const plazaFloor = new THREE.Mesh(new THREE.CircleGeometry(14, 32), new THREE.MeshStandardMaterial({ color: 0x64748b }));
-plazaFloor.rotation.x = -Math.PI / 2; plazaFloor.position.y = 0.03; scene.add(plazaFloor);
+plazaFloor.rotation.x = -Math.PI / 2; plazaFloor.position.y = 0.03; plazaFloor.receiveShadow = true; scene.add(plazaFloor);
 const fountainBase = new THREE.Mesh(new THREE.CylinderGeometry(3.6, 4, 0.8, 24), new THREE.MeshStandardMaterial({ color: 0xcbd5e1 }));
 fountainBase.position.y = 0.4; scene.add(fountainBase);
-const fountainWater = new THREE.Mesh(new THREE.CylinderGeometry(3.2, 3.2, 0.85, 24), new THREE.MeshStandardMaterial({ color: 0x0ea5e9, emissive: 0x0284c7, emissiveIntensity: 0.25 }));
+const fountainWater = new THREE.Mesh(new THREE.CylinderGeometry(3.2, 3.2, 0.85, 24), new THREE.MeshStandardMaterial({ color: 0x0ea5e9, emissive: 0x0284c7, emissiveIntensity: 0.3 }));
 fountainWater.position.y = 0.42; scene.add(fountainWater);
 const fountainPillar = new THREE.Mesh(new THREE.CylinderGeometry(0.6, 0.9, 2.6, 16), new THREE.MeshStandardMaterial({ color: 0xe2e8f0 }));
 fountainPillar.position.y = 1.5; scene.add(fountainPillar);
 
-// 2. 3 VE 4 KATLI BİNALAR & TABELALI PASTANE (TÜM KAPILAR YOLA DOĞRU)
+const waterDrops = [];
+const dropMat = new THREE.MeshBasicMaterial({ color: 0xbae6fd });
+for (let i = 0; i < 12; i++) {
+  const drop = new THREE.Mesh(new THREE.SphereGeometry(0.11, 8, 8), dropMat);
+  scene.add(drop);
+  waterDrops.push({ mesh: drop, angle: (i / 12) * Math.PI * 2, offset: i * 0.25 });
+}
+
+// 2. 3 VE 4 KATLI BİNALAR & DİREKT YOLUN/KALDIRIMIN HEMEN YANINDAKİ PASTANE
 function addTableWithChairs(tx, tz, topCol) {
   const top = new THREE.Mesh(new THREE.CylinderGeometry(0.95, 0.95, 0.14, 16), new THREE.MeshStandardMaterial({ color: topCol }));
   top.position.set(tx, 0.85, tz);
@@ -809,9 +966,9 @@ function addUpperFloorsAndWindows(bx, bz, w, d, floors, wallCol, roofCol, winCol
   scene.add(roof);
 }
 
-// Tatlı Pastanesi: Kapısı güneye (yatay yola) bakar
+// 🧁 TATLI PASTANESİ: Direkt kaldırım taşının (z = -6.65) sıfır bitişiğinde!
 function buildWalkInBakery3Floors() {
-  const bx = -24, bz = -25, w = 14, d = 12, floorH = 3.5;
+  const bx = -22, bz = -12.65, w = 14, d = 12, floorH = 3.5;
   const floor = new THREE.Mesh(new THREE.PlaneGeometry(w, d), new THREE.MeshStandardMaterial({ color: 0xfde68a }));
   floor.rotation.x = -Math.PI / 2; floor.position.set(bx, 0.05, bz); scene.add(floor);
 
@@ -823,7 +980,12 @@ function buildWalkInBakery3Floors() {
   const frontR = new THREE.Mesh(new THREE.BoxGeometry(5.2, floorH, 0.35), wallMat); frontR.position.set(bx + 4.4, floorH/2, bz + d/2);
   const doorHeader = new THREE.Mesh(new THREE.BoxGeometry(3.6, 0.7, 0.45), new THREE.MeshStandardMaterial({ color: 0xbe185d }));
   doorHeader.position.set(bx, floorH - 0.35, bz + d/2);
-  scene.add(backW, leftW, rightW, frontL, frontR, doorHeader);
+
+  // Kaldırıma uzanan pastane giriş tentesi
+  const awning = new THREE.Mesh(new THREE.BoxGeometry(4.2, 0.16, 1.3), new THREE.MeshStandardMaterial({ color: 0xf43f5e }));
+  awning.position.set(bx, 2.75, bz + d/2 + 0.6);
+  awning.rotation.x = 0.25;
+  scene.add(backW, leftW, rightW, frontL, frontR, doorHeader, awning);
 
   const bakerySign = makeSignBoard('🧁 TATLI PASTANESİ', '#db2777', '#ffffff', 6.4, 1.45);
   bakerySign.position.set(bx, floorH + 0.65, bz + d/2 + 0.35);
@@ -842,7 +1004,6 @@ function buildWalkInBakery3Floors() {
 }
 buildWalkInBakery3Floors();
 
-// Apartmanlar: doorSide = 'south' (yatay yola güneye bakar) veya 'north' (yatay yola kuzeye bakar)
 function buildMultiStoryWalkInHouse(hx, hz, floors, wallCol, roofCol, floorCol, winCol, labelTxt, doorSide) {
   const w = 13, d = 11, floorH = 3.5;
   const floor = new THREE.Mesh(new THREE.PlaneGeometry(w, d), new THREE.MeshStandardMaterial({ color: floorCol }));
@@ -879,12 +1040,10 @@ function buildMultiStoryWalkInHouse(hx, hz, floors, wallCol, roofCol, floorCol, 
   addUpperFloorsAndWindows(hx, hz, w, d, floors, wallCol, roofCol, winCol);
   addTableWithChairs(hx - 2.2, hz, 0xcbd5e1);
 }
-// Mavi Apartman: Yatay yolun güneyinde -> Kapısı kuzeye (yola) bakar
 buildMultiStoryWalkInHouse(-34, 14, 3, 0x2563eb, 0x1e3a8a, 0xbfdbfe, 0x93c5fd, '🏠 MAVİ APARTMAN', 'north');
-// Turuncu Apartman: Yatay yolun kuzeyinde -> Kapısı güneye (yola) bakar
-buildMultiStoryWalkInHouse(-34, -12.5, 4, 0xd97706, 0x78350f, 0xfde68a, 0xfef08a, '🏢 TURUNCU APARTMAN', 'south');
+buildMultiStoryWalkInHouse(-38, -12.15, 4, 0xd97706, 0x78350f, 0xfde68a, 0xfef08a, '🏢 TURUNCU APARTMAN', 'south');
 
-// 🎬 SİNEMA SALONU (Kapısı doğudaki yola bakar, perdesi batı duvarında)
+// 🎬 SİNEMA SALONU
 let cinemaScreenMat = null;
 function buildCinemaHall() {
   const cx = -24, cz = 32, w = 18, d = 16, h = 6.5;
@@ -896,7 +1055,6 @@ function buildCinemaHall() {
   const leftW = new THREE.Mesh(new THREE.BoxGeometry(0.4, h, d), wallMat); leftW.position.set(cx - w/2, h/2, cz);
   const frontW = new THREE.Mesh(new THREE.BoxGeometry(w, h, 0.4), wallMat); frontW.position.set(cx, h/2, cz - d/2);
 
-  // Doğu cephesi yola bakan geniş giriş kapısı
   const rightTop = new THREE.Mesh(new THREE.BoxGeometry(0.4, h, 5.5), wallMat); rightTop.position.set(cx + w/2, h/2, cz - 5.25);
   const rightBot = new THREE.Mesh(new THREE.BoxGeometry(0.4, h, 5.5), wallMat); rightBot.position.set(cx + w/2, h/2, cz + 5.25);
   const doorHeader = new THREE.Mesh(new THREE.BoxGeometry(0.5, 2.2, 5.0), new THREE.MeshStandardMaterial({ color: 0xbe123c }));
@@ -928,7 +1086,7 @@ function buildCinemaHall() {
 }
 buildCinemaHall();
 
-// 🎣 İSKELE YANINDA MİNİK TEK KATLI BALIKÇI & OLTA DÜKKANI (Kapısı batıdaki iskele yoluna bakar)
+// 🎣 İSKELE YANINDA MİNİK TEK KATLI BALIKÇI & OLTA DÜKKANI
 function buildFishermanShop() {
   const fx = 11, fz = 71.5, w = 8.5, d = 7.5, h = 3.2;
   const floor = new THREE.Mesh(new THREE.PlaneGeometry(w, d), new THREE.MeshStandardMaterial({ color: 0xfef3c7 }));
@@ -939,7 +1097,6 @@ function buildFishermanShop() {
   const rightW = new THREE.Mesh(new THREE.BoxGeometry(0.3, h, d), wallMat); rightW.position.set(fx + w/2, h/2, fz);
   const frontW = new THREE.Mesh(new THREE.BoxGeometry(w, h, 0.3), wallMat); frontW.position.set(fx, h/2, fz - d/2);
 
-  // Batı cephesi (İskele yoluna bakan giriş kapısı)
   const leftTop = new THREE.Mesh(new THREE.BoxGeometry(0.3, h, 2.1), wallMat); leftTop.position.set(fx - w/2, h/2, fz - 2.7);
   const leftBot = new THREE.Mesh(new THREE.BoxGeometry(0.3, h, 2.1), wallMat); leftBot.position.set(fx - w/2, h/2, fz + 2.7);
 
@@ -963,6 +1120,7 @@ function buildCityTower(bx, bz, w, d, floors, wallCol, roofCol, winCol) {
   const floorH = 3.5;
   const baseBody = new THREE.Mesh(new THREE.BoxGeometry(w, floorH, d), new THREE.MeshStandardMaterial({ color: wallCol }));
   baseBody.position.set(bx, floorH/2, bz);
+  baseBody.castShadow = true;
   scene.add(baseBody);
   addUpperFloorsAndWindows(bx, bz, w, d, floors, wallCol, roofCol, winCol);
 }
@@ -1001,7 +1159,7 @@ BENCHES.forEach(b => {
 // 4. HALI SAHA (Kırmızı Kale Batıda, Mavi Kale Doğuda)
 const pitchX = 36, pitchZ = -26;
 const pitchMesh = new THREE.Mesh(new THREE.PlaneGeometry(26, 16), new THREE.MeshStandardMaterial({ color: 0x15803d }));
-pitchMesh.rotation.x = -Math.PI / 2; pitchMesh.position.set(pitchX, 0.04, pitchZ); scene.add(pitchMesh);
+pitchMesh.rotation.x = -Math.PI / 2; pitchMesh.position.set(pitchX, 0.04, pitchZ); pitchMesh.receiveShadow = true; scene.add(pitchMesh);
 const lineMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
 const midLine = new THREE.Mesh(new THREE.PlaneGeometry(0.25, 16), lineMat);
 midLine.rotation.x = -Math.PI / 2; midLine.position.set(pitchX, 0.05, pitchZ); scene.add(midLine);
@@ -1017,33 +1175,48 @@ function buildGoal(gx, teamCol) {
   net.position.set(gx + (gx > pitchX ? 0.6 : -0.6), 1.05, pitchZ);
   scene.add(p1, p2, bar, net);
 }
-buildGoal(pitchX - 12.2, 0xef4444); // Kırmızı Takım Kalesi
-buildGoal(pitchX + 12.2, 0x3b82f6); // Mavi Takım Kalesi
+buildGoal(pitchX - 12.2, 0xef4444);
+buildGoal(pitchX + 12.2, 0x3b82f6);
 
 const ballMesh = new THREE.Mesh(new THREE.SphereGeometry(0.5, 16, 16), new THREE.MeshStandardMaterial({ color: 0xffffff }));
-ballMesh.position.set(pitchX, 0.5, pitchZ); scene.add(ballMesh);
+ballMesh.position.set(pitchX, 0.5, pitchZ); ballMesh.castShadow = true; scene.add(ballMesh);
 let ballVel = { x: 0, z: 0 };
 
-// 5. EN UÇ KENARI BOYDAN BOYA KAPLAYAN KUMSAL (SAHİL) VE DENİZ
+// 5. KUMSAL (SAHİL), DENİZ VE DALGA KÖPÜKLERİ
 const beachSand = new THREE.Mesh(
   new THREE.PlaneGeometry(220, 24),
   new THREE.MeshStandardMaterial({ color: 0xfbbf24, roughness: 0.9 })
 );
 beachSand.rotation.x = -Math.PI / 2;
 beachSand.position.set(0, 0.04, 66);
+beachSand.receiveShadow = true;
 scene.add(beachSand);
 
-const seaMesh = new THREE.Mesh(
-  new THREE.PlaneGeometry(220, 32),
-  new THREE.MeshStandardMaterial({ color: 0x0284c7, emissive: 0x0369a1, emissiveIntensity: 0.2, roughness: 0.25 })
-);
+const seaMat = new THREE.MeshStandardMaterial({ color: 0x0284c7, emissive: 0x0369a1, emissiveIntensity: 0.25, roughness: 0.2 });
+const seaMesh = new THREE.Mesh(new THREE.PlaneGeometry(220, 32), seaMat);
 seaMesh.rotation.x = -Math.PI / 2;
 seaMesh.position.set(0, 0.05, 94);
 scene.add(seaMesh);
 
+const waveFoam = new THREE.Mesh(
+  new THREE.PlaneGeometry(220, 1.4),
+  new THREE.MeshBasicMaterial({ color: 0xe0f2fe, transparent: true, opacity: 0.55 })
+);
+waveFoam.rotation.x = -Math.PI / 2;
+waveFoam.position.set(0, 0.065, 78.5);
+scene.add(waveFoam);
+
 const dockMesh = new THREE.Mesh(new THREE.BoxGeometry(6, 0.35, 22), new THREE.MeshStandardMaterial({ color: 0x92400e }));
 dockMesh.position.set(0, 0.25, 84);
 scene.add(dockMesh);
+
+for (let dz = 76; dz <= 94; dz += 4.5) {
+  [-2.7, 2.7].forEach(dx => {
+    const bollard = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.2, 0.7, 10), new THREE.MeshStandardMaterial({ color: 0x451a03 }));
+    bollard.position.set(dx, 0.65, dz);
+    scene.add(bollard);
+  });
+}
 
 [-35, -15, 25, 45].forEach((ux, idx) => {
   const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 3.2, 8), new THREE.MeshStandardMaterial({ color: 0xe2e8f0 }));
@@ -1173,6 +1346,19 @@ function create3DCharacter(profile) {
   const eyeR = new THREE.Mesh(new THREE.SphereGeometry(0.055, 8, 8), eyeMat); eyeR.position.set(0.14, 1.95, 0.39);
   rig.add(eyeL, eyeR);
 
+  // 3B Olta & Misina (Balık tutarken görünür)
+  const rodGroup = new THREE.Group();
+  const rodPole = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.05, 2.6, 8), new THREE.MeshStandardMaterial({ color: 0x92400e }));
+  rodPole.position.set(0.48, 1.65, 0.9);
+  rodPole.rotation.x = Math.PI / 3;
+  const line = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, 2.2, 4), new THREE.MeshBasicMaterial({ color: 0xf8fafc }));
+  line.position.set(0.48, 1.15, 2.0);
+  const bobber = new THREE.Mesh(new THREE.SphereGeometry(0.09, 8, 8), new THREE.MeshBasicMaterial({ color: 0xef4444 }));
+  bobber.position.set(0.48, 0.08, 2.0);
+  rodGroup.add(rodPole, line, bobber);
+  rodGroup.visible = false;
+  rig.add(rodGroup);
+
   if (profile.charType === 'baker') {
     const chefHat = new THREE.Mesh(new THREE.CylinderGeometry(0.46, 0.38, 0.55, 14), new THREE.MeshStandardMaterial({ color: 0xffffff }));
     chefHat.position.y = 2.48; rig.add(chefHat);
@@ -1201,6 +1387,7 @@ function create3DCharacter(profile) {
   grp.add(makeNameSprite(profile.name, !!profile.isAdmin));
   grp.userData.rig = rig;
   grp.userData.torsoMat = torsoMat;
+  grp.userData.rodGroup = rodGroup;
   return grp;
 }
 
@@ -1285,6 +1472,7 @@ function syncPos() {
     emote: (Date.now() < emoteUntil) ? currentEmote : '',
     sitting: isSitting,
     bakerWorking: isBakerWorking,
+    fishing: isFishing,
     team: myTeam,
     ts: Date.now()
   });
@@ -1345,7 +1533,7 @@ function kickBall() {
   triggerEmote('jump');
 }
 
-// 🎣 İSKELE BALIKÇI DÜKKANI (İçine girince otomatik açılır)
+// 🎣 İSKELE BALIKÇI DÜKKANI
 function openFishShop() {
   if (!me) return;
   const rodNames = { none: 'Yok', wood: '🪵 Ahşap Olta (1x)', carbon: '⚡ Karbon Olta (2x)', gold: '👑 Altın Olta (3x)' };
@@ -1378,9 +1566,56 @@ function sellFishBag() {
   openFishShop();
 }
 
+// 🎣 ZAMANLAMALI BALIK TUTMA SİSTEMİ & 3B OLTA
+function doFish() {
+  if (!me || isFishing) return;
+  if (me.z < 74) { showToast('🎣 Balık tutmak için Kumsalı geçip Sahil İskelesi / Deniz kenarına git!'); return; }
+  isFishing = true;
+  if (myMesh) myMesh.userData.rodGroup.visible = true;
+  fishPinPos = 0;
+  fishPinDir = 1;
+  syncPos();
+  document.getElementById('fishMiniGame').style.display = 'block';
+}
+
+function reelFish() {
+  if (!isFishing) return;
+  isFishing = false;
+  if (myMesh) myMesh.userData.rodGroup.visible = false;
+  syncPos();
+  document.getElementById('fishMiniGame').style.display = 'none';
+
+  if (fishPinPos < 32 || fishPinPos > 68) {
+    showToast('💦 Erken veya geç çektin, balık oltadan kaçtı!');
+    return;
+  }
+
+  const isGoldHit = (fishPinPos >= 45 && fishPinPos <= 55);
+  const normalCatches = [
+    { name: '🐟 Gümüş Levrek', p: 30 },
+    { name: '🐠 Altın Mercan', p: 50 },
+    { name: '🐡 Kirpi Balığı', p: 40 }
+  ];
+  const rareCatches = [
+    { name: '🦈 Dev Kılıçbalığı', p: 110 },
+    { name: '👑 Altın Orkinos', p: 140 }
+  ];
+
+  const pool = isGoldHit ? rareCatches : normalCatches;
+  const item = pool[Math.floor(Math.random() * pool.length)];
+  const mult = myRod === 'gold' ? 3 : (myRod === 'carbon' ? 2 : 1);
+  const bonus = me.charType === 'fisher' ? 20 : 0;
+  const val = item.p * mult + bonus;
+
+  fishBag.push({ name: item.name, val });
+  totalFishCaught++;
+  showToast(`${isGoldHit ? '🌟 MÜKEMMEL ATIŞ! ' : '🎉 '}${item.name} tutuldu! (${val} ⭐ değerinde)`);
+  chatDB.set({ u: me.name, t: `🎣 ${item.name} yakaladı! (${fishBag.length} balık çantada)`, adm: me.isAdmin, ts: Date.now() });
+}
+
 function workBakery() {
   if (!me) return;
-  const inBakery = (me.x > -31 && me.x < -17 && me.z > -31 && me.z < -19);
+  const inBakery = (me.x > -29.5 && me.x < -14.5 && me.z > -18.8 && me.z < -6.6);
   if (!inBakery) {
     showToast('🧁 İşçi olarak çalışmak için önce Tatlı Pastane binasının içine gir!');
     return;
@@ -1600,28 +1835,15 @@ function toggleCam() {
   showToast(camMode === 0 ? '🎥 Yakın 3B Takip Açısı' : '🎥 Geniş Şehir Açısı');
 }
 
-function doFish() {
-  if (!me || isFishing) return;
-  if (me.z < 74) { showToast('🎣 Balık tutmak için Kumsalı geçip Sahil İskelesi / Deniz kenarına git!'); return; }
-  isFishing = true;
-  showToast('🎣 Olta 3B denize atıldı...');
-  setTimeout(() => {
-    isFishing = false;
-    const catches = [{ name: '🐟 Gümüş Levrek', p: 30 }, { name: '🐠 Altın Mercan', p: 50 }, { name: '🦈 Dev Kılıçbalığı', p: 90 }];
-    const mult = myRod === 'gold' ? 3 : (myRod === 'carbon' ? 2 : 1);
-    const bonus = me.charType === 'fisher' ? 20 : 0;
-    const item = catches[Math.floor(Math.random() * catches.length)];
-    const val = item.p * mult + bonus;
-    fishBag.push({ name: item.name, val });
-    showToast(`🎉 ${item.name} tutuldu! İskele yanındaki dükkana girip satabilirsin (${val} ⭐)`);
-    chatDB.set({ u: me.name, t: `🎣 ${item.name} yakaladı! (${fishBag.length} balık çantada)`, adm: me.isAdmin, ts: Date.now() });
-  }, 2000);
-}
-
 function doTask() {
-  pts += 25;
-  document.getElementById('ptsBdg').textContent = '⭐ ' + pts;
-  showToast('🎁 Görev tamamlandı (+25 Puan)');
+  if (totalFishCaught >= fishQuestTarget) {
+    pts += 45;
+    fishQuestTarget += 2;
+    document.getElementById('ptsBdg').textContent = '⭐ ' + pts;
+    showToast(`🎣 Balıkçılık Görevi Tamamlandı! (+45 ⭐) Yeni Hedef: ${fishQuestTarget} balık`);
+  } else {
+    showToast(`🎁 Görev: Sahil iskelesinden toplam ${fishQuestTarget} balık tut! (Şu an: ${totalFishCaught}/${fishQuestTarget})`);
+  }
 }
 
 let rotDragging = false, lastRotX = 0;
@@ -1688,6 +1910,49 @@ let lastSync = 0, lastUiTick = 0;
 function animate(now) {
   requestAnimationFrame(animate);
   const t = now / 1000;
+
+  // Türk Bayrağı Kumaş Dalgalanması
+  if (flagGeometry) {
+    const pos = flagGeometry.attributes.position;
+    for (let i = 0; i < pos.count; i++) {
+      const bx = flagBaseX[i];
+      const wave = Math.sin(bx * 1.4 - t * 4.5) * (bx * 0.065);
+      pos.setZ(i, wave);
+    }
+    pos.needsUpdate = true;
+  }
+
+  // Bulutlar ve Gökyüzündeki Kuş Sürüsü
+  clouds.forEach((c, idx) => {
+    c.position.x += 0.015 * (idx % 2 === 0 ? 1 : -1);
+    if (c.position.x > 100) c.position.x = -100;
+    if (c.position.x < -100) c.position.x = 100;
+  });
+
+  birds.forEach(b => {
+    b.grp.position.x += b.speed;
+    if (b.grp.position.x > 95) b.grp.position.x = -95;
+    const flap = Math.sin(t * 10 + b.phase) * 0.45;
+    b.wingL.rotation.z = flap;
+    b.wingR.rotation.z = -flap;
+  });
+
+  // Çeşme Su Damlaları & Deniz Dalga Parıltısı / Köpüğü
+  waterDrops.forEach(d => {
+    const cycle = (t * 1.4 + d.offset) % 1;
+    const r = 0.6 + cycle * 2.1;
+    d.mesh.position.set(Math.cos(d.angle) * r, 2.6 + Math.sin(cycle * Math.PI) * 1.1 - cycle * 1.8, Math.sin(d.angle) * r);
+  });
+  seaMat.emissiveIntensity = 0.22 + Math.sin(t * 2.5) * 0.08;
+  waveFoam.position.z = 78.3 + Math.sin(t * 2.2) * 0.55;
+
+  // Balık Tutma Mini Oyun İbresi
+  if (isFishing) {
+    fishPinPos += fishPinDir * 1.75;
+    if (fishPinPos >= 98) { fishPinPos = 98; fishPinDir = -1; }
+    if (fishPinPos <= 0) { fishPinPos = 0; fishPinDir = 1; }
+    document.getElementById('fgPin').style.left = fishPinPos + '%';
+  }
 
   if (cinemaScreenMat) {
     const cPhase = Math.floor(t * 0.8) % 3;
@@ -1762,14 +2027,12 @@ function animate(now) {
       if (now - lastSync > 120) { syncPos(); lastSync = now; }
     }
 
-    // Balıkçı Dükkanına Girince Otomatik Menü Aç
     const nowInFishShop = isInsideFishShop(me.x, me.z);
     if (nowInFishShop && !wasInFishShop) {
       openFishShop();
     }
     wasInFishShop = nowInFishShop;
 
-    // Halı Sahaya Girince Takım Seçme, Skor ve Şut Butonlarını Göster
     const onPitch = isOnFootballPitch(me.x, me.z);
     document.getElementById('scoreBoard').style.display = onPitch ? 'flex' : 'none';
     document.getElementById('joinRedBtn').style.display = onPitch ? 'block' : 'none';
@@ -1805,6 +2068,8 @@ function animate(now) {
         if (d.team === 'red') m.userData.torsoMat.color.set('#ef4444');
         else if (d.team === 'blue') m.userData.torsoMat.color.set('#3b82f6');
         else if (d.color) m.userData.torsoMat.color.set(d.color);
+
+        if (m.userData.rodGroup) m.userData.rodGroup.visible = !!d.fishing;
 
         const ogY = getGroundHeight(d.x, d.z);
         m.position.lerp(new THREE.Vector3(d.x, ogY, d.z), 0.18);
