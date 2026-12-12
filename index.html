@@ -58,7 +58,7 @@ html,body{width:100%;height:100%;overflow:hidden;background:#38bdf8;color:#fff}
 .bluebtn{background:linear-gradient(90deg,#1d4ed8,#3b82f6);color:#fff;border:1px solid #bfdbfe}
 .bakbtn{background:linear-gradient(90deg,#ec4899,#f472b6);color:#fff}
 .benchbtn{background:linear-gradient(90deg,#8b5cf6,#a855f7);color:#fff}
-.admbtn{background:linear-gradient(90deg,#f59e0b,#eab308);color:#1e1b4b;border:1px solid #fef08a}
+.admbtn{background:linear-gradient(90deg,#dc2626,#ef4444);color:#fff;border:1px solid #fecaca;box-shadow:0 0 14px rgba(239,68,68,.55)}
 #chat{position:fixed;bottom:14px;left:14px;z-index:20;width:255px;max-width:60vw;pointer-events:auto}
 #msgs{max-height:118px;overflow-y:auto;background:rgba(15,23,42,.85);border:1px solid rgba(148,163,184,.25);border-radius:10px;padding:7px;font-size:11px;margin-bottom:5px;display:flex;flex-direction:column;gap:4px;backdrop-filter:blur(6px)}
 .msg-item{display:flex;justify-content:space-between;align-items:center;gap:4px;word-break:break-word}
@@ -70,11 +70,17 @@ html,body{width:100%;height:100%;overflow:hidden;background:#38bdf8;color:#fff}
 #joy{position:fixed;bottom:18px;right:18px;width:92px;height:92px;border-radius:50%;background:rgba(15,23,42,.35);border:2px solid rgba(255,255,255,.5);z-index:20;touch-action:none;backdrop-filter:blur(4px)}
 #knob{position:absolute;top:27px;left:27px;width:34px;height:34px;border-radius:50%;background:rgba(56,189,248,.95);pointer-events:none}
 #toast{position:fixed;top:52px;left:50%;transform:translateX(-50%);background:rgba(15,23,42,.95);border:1px solid #38bdf8;padding:8px 16px;border-radius:20px;font-size:12px;font-weight:bold;z-index:60;display:none;box-shadow:0 6px 20px rgba(0,0,0,.6);text-align:center}
-.modal{position:fixed;inset:0;z-index:80;background:rgba(0,0,0,.65);display:none;justify-content:center;align-items:center;padding:15px}
-.mcard{background:#0f172a;border:1px solid #334155;border-radius:16px;padding:16px;width:100%;max-width:335px;box-shadow:0 20px 50px rgba(0,0,0,.8);text-align:center}
+.modal{position:fixed;inset:0;z-index:80;background:rgba(0,0,0,.68);display:none;justify-content:center;align-items:center;padding:15px}
+.mcard{background:#0f172a;border:1px solid #334155;border-radius:16px;padding:16px;width:100%;max-width:345px;max-height:90vh;overflow-y:auto;box-shadow:0 20px 50px rgba(0,0,0,.85);text-align:center}
 .mcard h3{font-size:15px;margin-bottom:10px;color:#38bdf8}
 .mopt{width:100%;padding:9px;margin-bottom:6px;border-radius:9px;border:1px solid #334155;background:#1e293b;color:#fff;font-weight:bold;font-size:12px;cursor:pointer;text-align:left}
 .mopt:hover{border-color:#38bdf8;background:#0f172a}
+.adm-sec{background:#1e293b;border:1px solid #334155;border-radius:11px;padding:10px;margin-bottom:9px;text-align:left}
+.adm-sec-title{font-size:11px;font-weight:bold;color:#fca5a5;margin-bottom:6px}
+.adm-row{display:flex;gap:5px}
+.adm-row input{flex:1;padding:8px 10px;border-radius:8px;border:1px solid #475569;background:#0f172a;color:#fff;font-size:12px;outline:none}
+.adm-row button{padding:8px 11px;border-radius:8px;border:none;background:#dc2626;color:#fff;font-weight:bold;font-size:11.5px;cursor:pointer;white-space:nowrap}
+.adm-chip{display:inline-flex;align-items:center;gap:6px;background:#0f172a;border:1px solid #ef4444;color:#ef4444;padding:3px 8px;border-radius:8px;font-size:11px;font-weight:bold;margin:3px 3px 0 0}
 .xox-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:12px auto;width:210px}
 .xox-cell{height:64px;background:#1e293b;border:2px solid #475569;border-radius:10px;font-size:28px;font-weight:bold;color:#fff;display:flex;align-items:center;justify-content:center;cursor:pointer}
 .pm-box{height:150px;overflow-y:auto;background:#070b14;border:1px solid #334155;border-radius:10px;padding:8px;text-align:left;font-size:11.5px;margin-bottom:8px;display:flex;flex-direction:column;gap:4px}
@@ -171,8 +177,7 @@ html,body{width:100%;height:100%;overflow:hidden;background:#38bdf8;color:#fff}
 </div>
 
 <div class="btns" id="actBtns" style="display:none">
-  <button class="abtn admbtn" id="admAnnBtn" style="display:none" onclick="adminAnnounce()">📢 Duyuru</button>
-  <button class="abtn admbtn" id="admTpBtn" style="display:none" onclick="adminTeleport()">⚡ Meydan</button>
+  <button class="abtn admbtn" id="admPanelBtn" style="display:none" onclick="openAdminPanel()">👑 Admin Paneli</button>
   <button class="abtn runbtn" id="runBtn" onclick="toggleRun()">🏃 Koş: Kapalı</button>
   <button class="abtn redbtn" id="joinRedBtn" style="display:none" onclick="joinFootballTeam('red')">🔴 Kırmızı Takım Ol</button>
   <button class="abtn bluebtn" id="joinBlueBtn" style="display:none" onclick="joinFootballTeam('blue')">🔵 Mavi Takım Ol</button>
@@ -192,6 +197,37 @@ html,body{width:100%;height:100%;overflow:hidden;background:#38bdf8;color:#fff}
 </div>
 
 <div id="joy" style="display:none"><div id="knob"></div></div>
+
+<div class="modal" id="adminModal" onclick="if(event.target===this)closeModals()">
+  <div class="mcard" style="border-color:#ef4444">
+    <h3 id="admPanelTitle" style="color:#ef4444">👑 Kurucu Admin Paneli</h3>
+    <div id="admPtsTxt" style="font-size:12px;color:#cbd5e1;margin-bottom:10px">Mevcut Puanın: ⭐ 50</div>
+
+    <button class="mopt" style="background:linear-gradient(90deg,#15803d,#16a34a);border-color:#4ade80;text-align:center" onclick="adminAddPoints(1000)">⭐ +1000 Puan Ekle</button>
+
+    <div class="adm-sec">
+      <div class="adm-sec-title">📢 Tüm Şehre Duyuru Gönder</div>
+      <div class="adm-row">
+        <input id="admAnnInp" placeholder="Duyuru mesajı yaz..." maxlength="80" onkeydown="if(event.key==='Enter')adminSendAnnouncement()">
+        <button onclick="adminSendAnnouncement()">Duyur</button>
+      </div>
+    </div>
+
+    <div class="adm-sec">
+      <div class="adm-sec-title">🛡️ Yeni Admin Ekle (İsim Yaz)</div>
+      <div class="adm-row">
+        <input id="newAdminInp" placeholder="Admin yapılacak isim..." maxlength="16" onkeydown="if(event.key==='Enter')promoteAdmin()">
+        <button onclick="promoteAdmin()">Admin Yap</button>
+      </div>
+      <div id="adminListBox" style="margin-top:6px"></div>
+    </div>
+
+    <button class="mopt" onclick="adminTeleport();closeModals()">⚡ Çeşme Meydanına Işınlan</button>
+    <button class="mopt" onclick="adminTeleportTo(0,-60,'🏛️ Anıtkabir');closeModals()">🏛️ Anıtkabir'e Işınlan</button>
+    <button class="mopt" onclick="adminTeleportTo(0,76,'🌊 Sahil İskelesi');closeModals()">🌊 Sahil İskelesine Işınlan</button>
+    <button class="mopt" style="text-align:center;color:#94a3b8;margin-top:4px" onclick="closeModals()">Kapat</button>
+  </div>
+</div>
 
 <div class="modal" id="fishShopModal" onclick="if(event.target===this)closeModals()">
   <div class="mcard">
@@ -254,13 +290,14 @@ html,body{width:100%;height:100%;overflow:hidden;background:#38bdf8;color:#fff}
 
 <script>
 const gun = Gun(['https://gun-manhattan.herokuapp.com/gun']);
-const room = gun.get('gel-konusalim-3b-v17');
+const room = gun.get('gel-konusalim-3b-v18');
 const usersDB = room.get('users');
 const playersDB = room.get('players');
 const chatDB = room.get('chat');
 const pmDB = room.get('pm');
 const xoxDB = room.get('xox');
 const footballDB = room.get('football');
+const adminsDB = room.get('admins');
 
 const CHARS = [
   {id:'baker',  name:'Pastacı',  icon:'🧁', defCol:'#f472b6'},
@@ -309,12 +346,69 @@ let matchScore = { red: 0, blue: 0 };
 let wasInFishShop = false;
 
 let friends = JSON.parse(localStorage.getItem('gk3b_friends') || '[]');
+let savedAdmins = JSON.parse(localStorage.getItem('gk3b_admins') || '[]');
 let targetUser = null;
 let activePMRoom = null;
 let activeXOX = null;
 
 let camYaw = 0;
 let camMode = 0;
+
+function isAdminUser(name) {
+  if (!name) return false;
+  const low = name.trim().toLowerCase();
+  return low === 'admin' || savedAdmins.includes(low);
+}
+
+function isFounderUser(name) {
+  return !!name && name.trim().toLowerCase() === 'admin';
+}
+
+adminsDB.map().on((val, key) => {
+  if (!key) return;
+  const low = key.trim().toLowerCase();
+  if (val === true) {
+    if (!savedAdmins.includes(low)) {
+      savedAdmins.push(low);
+      localStorage.setItem('gk3b_admins', JSON.stringify(savedAdmins));
+    }
+  } else if (val === false) {
+    savedAdmins = savedAdmins.filter(x => x !== low);
+    localStorage.setItem('gk3b_admins', JSON.stringify(savedAdmins));
+  }
+  if (me && me.name.toLowerCase() === low) {
+    const newAdm = isAdminUser(me.name);
+    if (me.isAdmin !== newAdm) {
+      me.isAdmin = newAdm;
+      refreshMyAdminUI();
+    }
+  }
+  renderAdminList();
+});
+
+function refreshMyAdminUI() {
+  if (!me) return;
+  const cObj = CHARS.find(c => c.id === me.charType) || CHARS[0];
+  const roleEl = document.getElementById('roleBdg');
+  if (me.isAdmin) {
+    roleEl.textContent = me.isFounder ? '👑 Kurucu Admin' : '👑 Admin';
+    roleEl.style.color = '#ef4444';
+    roleEl.style.borderColor = '#ef4444';
+    document.getElementById('admPanelBtn').style.display = 'block';
+  } else {
+    roleEl.textContent = cObj.icon + ' ' + cObj.name;
+    roleEl.style.color = '#fff';
+    roleEl.style.borderColor = 'rgba(148,163,184,.28)';
+    document.getElementById('admPanelBtn').style.display = 'none';
+  }
+  if (myMesh) {
+    scene.remove(myMesh);
+    myMesh = create3DCharacter(me);
+    myMesh.position.set(me.x, getGroundHeight(me.x, me.z), me.z);
+    scene.add(myMesh);
+  }
+  syncPos();
+}
 
 function isInsideBuilding(x, z) {
   const inBakery = (x > -29.5 && x < -14.5 && z > -18.8 && z < -6.6);
@@ -422,7 +516,8 @@ function doRegister() {
     return;
   }
 
-  const profile = { name: u, pass: p, charType: selChar, color: selCol, isAdmin: false };
+  const admStatus = isAdminUser(u);
+  const profile = { name: u, pass: p, charType: selChar, color: selCol, isAdmin: admStatus, isFounder: false };
   saveLocalUser(profile);
   usersDB.get(u.toLowerCase()).put(profile);
   openLobby(profile);
@@ -435,7 +530,7 @@ function doLogin() {
   if (!u || !p) { err.textContent = 'Lütfen kullanıcı adı ve şifre gir.'; return; }
 
   if (u.toLowerCase() === 'admin' && p === 'Memo2016') {
-    openLobby({ name: 'Admin', charType: 'mystic', color: '#facc15', isAdmin: true });
+    openLobby({ name: 'Admin', charType: 'mystic', color: '#ef4444', isAdmin: true, isFounder: true });
     return;
   }
 
@@ -443,6 +538,8 @@ function doLogin() {
   const localUser = localAll[u.toLowerCase()];
   if (localUser) {
     if (localUser.pass === p) {
+      localUser.isAdmin = isAdminUser(localUser.name);
+      localUser.isFounder = isFounderUser(localUser.name);
       openLobby(localUser);
       return;
     } else {
@@ -461,6 +558,8 @@ function doLogin() {
     } else if (data.pass !== p) {
       err.textContent = 'Şifre hatalı!';
     } else {
+      data.isAdmin = isAdminUser(data.name) || !!data.isAdmin;
+      data.isFounder = isFounderUser(data.name);
       saveLocalUser(data);
       openLobby(data);
     }
@@ -478,18 +577,26 @@ function doGuest() {
   const custom = document.getElementById('gUser').value.trim();
   const rnd = Math.floor(100 + Math.random() * 900);
   const gName = custom.length >= 2 ? custom : ('Misafir_' + rnd);
+  if (gName.toLowerCase() === 'admin') {
+    showToast('Bu isim Kurucu Admin için ayrılmıştır!');
+    return;
+  }
   const rndChar = CHARS[Math.floor(Math.random() * CHARS.length)];
+  const admStatus = isAdminUser(gName);
   const profile = {
     name: gName,
     charType: rndChar.id,
     color: rndChar.defCol,
-    isAdmin: false,
+    isAdmin: admStatus,
+    isFounder: false,
     isGuest: true
   };
   openLobby(profile);
 }
 
 function openLobby(profile) {
+  profile.isAdmin = isAdminUser(profile.name) || !!profile.isAdmin;
+  profile.isFounder = isFounderUser(profile.name) || !!profile.isFounder;
   pendingProfile = profile;
   document.getElementById('stepAuth').style.display = 'none';
   document.getElementById('stepLobby').style.display = 'block';
@@ -497,10 +604,11 @@ function openLobby(profile) {
   const cObj = CHARS.find(c => c.id === (profile.charType || 'baker')) || CHARS[0];
   document.getElementById('lobbyIcon').textContent = profile.isAdmin ? '👑' : (profile.isGuest ? '🚀' : cObj.icon);
   document.getElementById('lobbyName').textContent = profile.name;
-  document.getElementById('lobbyName').style.color = profile.color || '#fff';
-  document.getElementById('lobbyRole').textContent = profile.isAdmin
-    ? 'Kurucu Admin • Özel Yetkili'
-    : (profile.isGuest ? 'Misafir Gezgin • ' + cObj.name : cObj.name + ' Sınıfı');
+  document.getElementById('lobbyName').style.color = profile.isAdmin ? '#ef4444' : (profile.color || '#fff');
+  document.getElementById('lobbyRole').style.color = profile.isAdmin ? '#ef4444' : '#38bdf8';
+  document.getElementById('lobbyRole').textContent = profile.isFounder
+    ? 'Kurucu Admin • Tam Yetkili'
+    : (profile.isAdmin ? 'Admin • Özel Yetkili' : (profile.isGuest ? 'Misafir Gezgin • ' + cObj.name : cObj.name + ' Sınıfı'));
 
   const sg = document.getElementById('spawnGrid');
   sg.innerHTML = '';
@@ -521,7 +629,7 @@ function backToAuth() {
 function logoutWorld() {
   if (me) {
     playersDB.get(me.name).put({ name: me.name, ts: 0 });
-    addChat('Sistem', me.name + ' oturumu kapattı.', true);
+    addChat('Sistem', me.name + ' oturumu kapattı.', false);
   }
   if (myMesh) { scene.remove(myMesh); myMesh = null; }
   me = null;
@@ -537,8 +645,7 @@ function logoutWorld() {
   document.getElementById('actBtns').style.display = 'none';
   document.getElementById('chat').style.display = 'none';
   document.getElementById('joy').style.display = 'none';
-  document.getElementById('admAnnBtn').style.display = 'none';
-  document.getElementById('admTpBtn').style.display = 'none';
+  document.getElementById('admPanelBtn').style.display = 'none';
 
   document.getElementById('stepLobby').style.display = 'none';
   document.getElementById('stepAuth').style.display = 'block';
@@ -577,7 +684,6 @@ dirLight.shadow.camera.top = 100;
 dirLight.shadow.camera.bottom = -100;
 scene.add(dirLight);
 
-// Gökyüzünde Güneş, Bulutlar ve Kuş Sürüsü
 const sunMesh = new THREE.Mesh(
   new THREE.SphereGeometry(8.5, 24, 24),
   new THREE.MeshBasicMaterial({ color: 0xfde047 })
@@ -622,11 +728,9 @@ for (let i = 0; i < 6; i++) {
   birds.push({ grp: bGrp, wingL, wingR, speed: 0.06 + (i % 3) * 0.015, phase: i * 1.1 });
 }
 
-// Doğal Çimen Zemini (220x220)
 const ground = new THREE.Mesh(new THREE.PlaneGeometry(220, 220), new THREE.MeshStandardMaterial({ color: 0x22c55e, roughness: 0.9 }));
 ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true; scene.add(ground);
 
-// Asfalt Yollar + Beyaz Yol Şeritleri + Yoldan Yüksek 3B Kaldırımlar
 const roadMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.85 });
 const roadH = new THREE.Mesh(new THREE.PlaneGeometry(195, 8.5), roadMat);
 roadH.rotation.x = -Math.PI / 2; roadH.position.y = 0.02; roadH.receiveShadow = true; scene.add(roadH);
@@ -667,7 +771,6 @@ for (let sz = -62; sz <= 52; sz += 5.5) {
   scene.add(dashV);
 }
 
-// 🌳 KÜÇÜK ŞEHİR AYRINTILARI: AĞAÇLAR, ÇİÇEKLER, YANGIN MUSLUKLARI & ÇÖP KUTULARI
 function addTree(tx, tz, scale=1) {
   const grp = new THREE.Group();
   const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.22 * scale, 0.32 * scale, 1.9 * scale, 8), new THREE.MeshStandardMaterial({ color: 0x78350f, roughness: 0.9 }));
@@ -711,7 +814,6 @@ addStreetProps(-15.5, -6.1);
 addStreetProps(18, 6.1);
 addStreetProps(-6.1, 20);
 
-// 3B Tabela Oluşturucu
 function makeSignBoard(text, bgCol, textCol, w=5.6, h=1.35) {
   const cvs = document.createElement('canvas');
   cvs.width = 512; cvs.height = 128;
@@ -734,7 +836,6 @@ function makeSignBoard(text, bgCol, textCol, w=5.6, h=1.35) {
   );
 }
 
-// 🚦 TRAFİK IŞIKLARI
 const trafficLights = [];
 function addTrafficLight(tx, tz, rotY) {
   const grp = new THREE.Group();
@@ -762,7 +863,6 @@ addTrafficLight(13.8, 5.5, Math.PI);
 addTrafficLight(5.5, -14.2, -Math.PI / 2);
 addTrafficLight(-5.5, 14.2, Math.PI / 2);
 
-// 💡 IŞIK YAYAN MAHALLE / SOKAK LAMBALARI
 function addStreetLamp(lx, lz) {
   const grp = new THREE.Group();
   const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.13, 4.8, 10), new THREE.MeshStandardMaterial({ color: 0x1e293b }));
@@ -783,7 +883,6 @@ function addStreetLamp(lx, lz) {
 }
 [[-22,-5.5],[22,-5.5],[-45,-5.5],[45,-5.5],[-22,5.5],[22,5.5],[-5.5,-24],[5.5,-24],[-5.5,24],[5.5,24],[-15,48],[15,48]].forEach(([x,z]) => addStreetLamp(x,z));
 
-// 🇹🇷 ANITKABİR & ÇİFT TARAFLI DALGALANAN TÜRK BAYRAĞI
 let flagGeometry = null;
 let flagBaseX = [];
 function makeTurkishFlagTexture() {
@@ -791,23 +890,19 @@ function makeTurkishFlagTexture() {
   cvs.width = 900; cvs.height = 600;
   const ctx = cvs.getContext('2d');
 
-  // Resmi Türk Bayrağı Kırmızısı (#E30A17)
   ctx.fillStyle = '#E30A17';
   ctx.fillRect(0, 0, 900, 600);
 
-  // Dış Beyaz Daire (Hilal)
   ctx.fillStyle = '#FFFFFF';
   ctx.beginPath();
   ctx.arc(300, 300, 150, 0, Math.PI * 2);
   ctx.fill();
 
-  // İç Kırmızı Daire
   ctx.fillStyle = '#E30A17';
   ctx.beginPath();
   ctx.arc(337.5, 300, 120, 0, Math.PI * 2);
   ctx.fill();
 
-  // 5 Köşeli Yıldız (Tam oranlı ve ucu hilale dönük)
   ctx.fillStyle = '#FFFFFF';
   ctx.save();
   ctx.translate(495, 300);
@@ -866,7 +961,6 @@ function buildAnitkabir() {
     scene.add(colF);
   }
 
-  // Gönder ve Çift Yüzlü Dalgalanan Türk Bayrağı
   const poleX = ax + 15, poleZ = az + 12;
   const flagPole = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.17, 13.5, 16), marble);
   flagPole.position.set(poleX, 6.75, poleZ);
@@ -892,7 +986,6 @@ function buildAnitkabir() {
 }
 buildAnitkabir();
 
-// 1. ÇEŞME MEYDANI & FISKİYE SU DAMLALARI
 const plazaFloor = new THREE.Mesh(new THREE.CircleGeometry(14, 32), new THREE.MeshStandardMaterial({ color: 0x64748b }));
 plazaFloor.rotation.x = -Math.PI / 2; plazaFloor.position.y = 0.03; plazaFloor.receiveShadow = true; scene.add(plazaFloor);
 const fountainBase = new THREE.Mesh(new THREE.CylinderGeometry(3.6, 4, 0.8, 24), new THREE.MeshStandardMaterial({ color: 0xcbd5e1 }));
@@ -910,7 +1003,6 @@ for (let i = 0; i < 12; i++) {
   waterDrops.push({ mesh: drop, angle: (i / 12) * Math.PI * 2, offset: i * 0.25 });
 }
 
-// 2. 3 VE 4 KATLI BİNALAR & DİREKT YOLUN/KALDIRIMIN HEMEN YANINDAKİ PASTANE
 function addTableWithChairs(tx, tz, topCol) {
   const top = new THREE.Mesh(new THREE.CylinderGeometry(0.95, 0.95, 0.14, 16), new THREE.MeshStandardMaterial({ color: topCol }));
   top.position.set(tx, 0.85, tz);
@@ -966,7 +1058,6 @@ function addUpperFloorsAndWindows(bx, bz, w, d, floors, wallCol, roofCol, winCol
   scene.add(roof);
 }
 
-// 🧁 TATLI PASTANESİ: Direkt kaldırım taşının (z = -6.65) sıfır bitişiğinde!
 function buildWalkInBakery3Floors() {
   const bx = -22, bz = -12.65, w = 14, d = 12, floorH = 3.5;
   const floor = new THREE.Mesh(new THREE.PlaneGeometry(w, d), new THREE.MeshStandardMaterial({ color: 0xfde68a }));
@@ -981,7 +1072,6 @@ function buildWalkInBakery3Floors() {
   const doorHeader = new THREE.Mesh(new THREE.BoxGeometry(3.6, 0.7, 0.45), new THREE.MeshStandardMaterial({ color: 0xbe185d }));
   doorHeader.position.set(bx, floorH - 0.35, bz + d/2);
 
-  // Kaldırıma uzanan pastane giriş tentesi
   const awning = new THREE.Mesh(new THREE.BoxGeometry(4.2, 0.16, 1.3), new THREE.MeshStandardMaterial({ color: 0xf43f5e }));
   awning.position.set(bx, 2.75, bz + d/2 + 0.6);
   awning.rotation.x = 0.25;
@@ -1043,7 +1133,6 @@ function buildMultiStoryWalkInHouse(hx, hz, floors, wallCol, roofCol, floorCol, 
 buildMultiStoryWalkInHouse(-34, 14, 3, 0x2563eb, 0x1e3a8a, 0xbfdbfe, 0x93c5fd, '🏠 MAVİ APARTMAN', 'north');
 buildMultiStoryWalkInHouse(-38, -12.15, 4, 0xd97706, 0x78350f, 0xfde68a, 0xfef08a, '🏢 TURUNCU APARTMAN', 'south');
 
-// 🎬 SİNEMA SALONU
 let cinemaScreenMat = null;
 function buildCinemaHall() {
   const cx = -24, cz = 32, w = 18, d = 16, h = 6.5;
@@ -1086,7 +1175,6 @@ function buildCinemaHall() {
 }
 buildCinemaHall();
 
-// 🎣 İSKELE YANINDA MİNİK TEK KATLI BALIKÇI & OLTA DÜKKANI
 function buildFishermanShop() {
   const fx = 11, fz = 71.5, w = 8.5, d = 7.5, h = 3.2;
   const floor = new THREE.Mesh(new THREE.PlaneGeometry(w, d), new THREE.MeshStandardMaterial({ color: 0xfef3c7 }));
@@ -1115,7 +1203,6 @@ function buildFishermanShop() {
 }
 buildFishermanShop();
 
-// 🏙️ EK ŞEHİR BİNALARI
 function buildCityTower(bx, bz, w, d, floors, wallCol, roofCol, winCol) {
   const floorH = 3.5;
   const baseBody = new THREE.Mesh(new THREE.BoxGeometry(w, floorH, d), new THREE.MeshStandardMaterial({ color: wallCol }));
@@ -1131,7 +1218,6 @@ buildCityTower(68, 14, 14, 12, 3, 0xbe123c, 0x881337, 0xfecdd3);
 buildCityTower(68, -22, 13, 11, 4, 0x0891b2, 0x164e63, 0xa5f3fc);
 buildCityTower(65, 36, 14, 12, 3, 0x4f46e5, 0x312e81, 0xc7d2fe);
 
-// 3. ŞEHİR BANKLARI
 const BENCHES = [
   { x: -9,  z: 9,   rot: Math.PI / 4 },
   { x: 9,   z: 9,   rot: -Math.PI / 4 },
@@ -1156,7 +1242,6 @@ BENCHES.forEach(b => {
   scene.add(grp);
 });
 
-// 4. HALI SAHA (Kırmızı Kale Batıda, Mavi Kale Doğuda)
 const pitchX = 36, pitchZ = -26;
 const pitchMesh = new THREE.Mesh(new THREE.PlaneGeometry(26, 16), new THREE.MeshStandardMaterial({ color: 0x15803d }));
 pitchMesh.rotation.x = -Math.PI / 2; pitchMesh.position.set(pitchX, 0.04, pitchZ); pitchMesh.receiveShadow = true; scene.add(pitchMesh);
@@ -1182,7 +1267,6 @@ const ballMesh = new THREE.Mesh(new THREE.SphereGeometry(0.5, 16, 16), new THREE
 ballMesh.position.set(pitchX, 0.5, pitchZ); ballMesh.castShadow = true; scene.add(ballMesh);
 let ballVel = { x: 0, z: 0 };
 
-// 5. KUMSAL (SAHİL), DENİZ VE DALGA KÖPÜKLERİ
 const beachSand = new THREE.Mesh(
   new THREE.PlaneGeometry(220, 24),
   new THREE.MeshStandardMaterial({ color: 0xfbbf24, roughness: 0.9 })
@@ -1226,7 +1310,6 @@ for (let dz = 76; dz <= 94; dz += 4.5) {
   scene.add(pole, top);
 });
 
-// 6. TABELALI LUNAPARK
 const lx = 34, lz = 26;
 const lunaFloor = new THREE.Mesh(new THREE.CircleGeometry(15, 32), new THREE.MeshStandardMaterial({ color: 0x312e81, roughness: 0.6 }));
 lunaFloor.rotation.x = -Math.PI / 2; lunaFloor.position.set(lx, 0.04, lz);
@@ -1302,18 +1385,23 @@ scene.add(carouselRotor);
 
 function makeNameSprite(text, isAdmin) {
   const cvs = document.createElement('canvas');
-  cvs.width = 256; cvs.height = 64;
+  cvs.width = 280; cvs.height = 68;
   const ctx = cvs.getContext('2d');
-  ctx.fillStyle = 'rgba(15,23,42,0.82)';
-  ctx.roundRect(24, 12, 208, 40, 14);
+  ctx.fillStyle = isAdmin ? 'rgba(69,10,10,0.9)' : 'rgba(15,23,42,0.82)';
+  ctx.roundRect(16, 12, 248, 44, 14);
   ctx.fill();
-  ctx.font = 'bold 22px sans-serif';
+  if (isAdmin) {
+    ctx.lineWidth = 3;
+    ctx.strokeStyle = '#ef4444';
+    ctx.stroke();
+  }
+  ctx.font = 'bold 23px sans-serif';
   ctx.textAlign = 'center';
-  ctx.fillStyle = isAdmin ? '#facc15' : '#ffffff';
-  ctx.fillText(isAdmin ? '👑 ' + text : text, 128, 39);
+  ctx.fillStyle = isAdmin ? '#ef4444' : '#ffffff';
+  ctx.fillText(isAdmin ? '👑 ' + text : text, 140, 41);
   const tex = new THREE.CanvasTexture(cvs);
   const spr = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true }));
-  spr.scale.set(3.4, 0.85, 1);
+  spr.scale.set(3.6, 0.9, 1);
   spr.position.y = 3.25;
   return spr;
 }
@@ -1346,7 +1434,6 @@ function create3DCharacter(profile) {
   const eyeR = new THREE.Mesh(new THREE.SphereGeometry(0.055, 8, 8), eyeMat); eyeR.position.set(0.14, 1.95, 0.39);
   rig.add(eyeL, eyeR);
 
-  // 3B Olta & Misina (Balık tutarken görünür)
   const rodGroup = new THREE.Group();
   const rodPole = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.05, 2.6, 8), new THREE.MeshStandardMaterial({ color: 0x92400e }));
   rodPole.position.set(0.48, 1.65, 0.9);
@@ -1380,7 +1467,7 @@ function create3DCharacter(profile) {
   }
 
   if (profile.isAdmin) {
-    const crown = new THREE.Mesh(new THREE.CylinderGeometry(0.36, 0.28, 0.28, 8), new THREE.MeshStandardMaterial({ color: 0xfacc15, emissive: 0xca8a04 }));
+    const crown = new THREE.Mesh(new THREE.CylinderGeometry(0.36, 0.28, 0.28, 8), new THREE.MeshStandardMaterial({ color: 0xef4444, emissive: 0x991b1b }));
     crown.position.y = 2.52; rig.add(crown);
   }
 
@@ -1388,16 +1475,20 @@ function create3DCharacter(profile) {
   grp.userData.rig = rig;
   grp.userData.torsoMat = torsoMat;
   grp.userData.rodGroup = rodGroup;
+  grp.userData.isAdmin = !!profile.isAdmin;
   return grp;
 }
 
 function joinWorld() {
   if (!pendingProfile) return;
+  const admNow = isAdminUser(pendingProfile.name) || !!pendingProfile.isAdmin;
+  const fndNow = isFounderUser(pendingProfile.name) || !!pendingProfile.isFounder;
   me = {
     name: pendingProfile.name,
     charType: pendingProfile.charType || 'baker',
     color: pendingProfile.color || '#f472b6',
-    isAdmin: !!pendingProfile.isAdmin,
+    isAdmin: admNow,
+    isFounder: fndNow,
     x: selSpawn.x,
     z: selSpawn.z
   };
@@ -1416,20 +1507,23 @@ function joinWorld() {
   document.getElementById('ptsBdg').textContent = '⭐ ' + pts;
 
   const cObj = CHARS.find(c => c.id === me.charType) || CHARS[0];
+  const roleEl = document.getElementById('roleBdg');
   if (me.isAdmin) {
-    document.getElementById('roleBdg').textContent = '👑 Kurucu Admin';
-    document.getElementById('roleBdg').style.color = '#facc15';
-    document.getElementById('admAnnBtn').style.display = 'block';
-    document.getElementById('admTpBtn').style.display = 'block';
+    roleEl.textContent = me.isFounder ? '👑 Kurucu Admin' : '👑 Admin';
+    roleEl.style.color = '#ef4444';
+    roleEl.style.borderColor = '#ef4444';
+    document.getElementById('admPanelBtn').style.display = 'block';
   } else {
-    document.getElementById('roleBdg').textContent = cObj.icon + ' ' + cObj.name;
+    roleEl.textContent = cObj.icon + ' ' + cObj.name;
+    roleEl.style.color = '#fff';
   }
 
-  addChat('Sistem', me.name + ' (' + selSpawn.name + ') 3B şehre katıldı!', true);
+  addChat('Sistem', me.name + ' (' + selSpawn.name + ') 3B şehre katıldı!', me.isAdmin);
   syncPos();
 
   playersDB.map().on((val, id) => {
     if (!val || !me || id === me.name || !val.name) return;
+    val.isAdmin = isAdminUser(val.name) || !!val.isAdmin;
     othersData[id] = val;
     if (!otherMeshes[id]) {
       otherMeshes[id] = create3DCharacter(val);
@@ -1448,7 +1542,7 @@ function joinWorld() {
 
   chatDB.map().once(val => {
     if (val && val.u && val.t && (Date.now() - (val.ts || 0) < 60000)) {
-      addChat(val.u, val.t, val.adm);
+      addChat(val.u, val.t, val.adm || isAdminUser(val.u));
     }
   });
 
@@ -1495,12 +1589,13 @@ function openOnlineModal() {
   const box = document.getElementById('onlineList');
   box.innerHTML = '';
   list.forEach(p => {
+    const adm = isAdminUser(p.name) || !!p.isAdmin;
     const zone = getZoneName(p.x, p.z);
     const roleTag = p.bakerWorking ? ' • 🧑‍🍳 Pastane İşçisi' : '';
     const row = document.createElement('div');
     row.className = 'mopt';
     row.innerHTML = `<div style="display:flex;justify-content:space-between">
-      <span style="color:${p.isAdmin ? '#facc15' : '#fff'}">${p.isAdmin ? '👑 ' : '👤 '}${p.name}${p.isMe ? ' (Sen)' : ''}</span>
+      <span style="color:${adm ? '#ef4444' : '#fff'}">${adm ? '👑 ' : '👤 '}${p.name}${p.isMe ? ' (Sen)' : ''}</span>
       <span style="color:#38bdf8;font-size:11px">${zone}${roleTag}</span>
     </div>`;
     if (!p.isMe) {
@@ -1511,7 +1606,92 @@ function openOnlineModal() {
   document.getElementById('onlineModal').style.display = 'flex';
 }
 
-// ⚽ HALI SAHA TAKIM SEÇME & ŞUT ÇEKME
+// 👑 ADMİN PANELİ İŞLEMLERİ
+function openAdminPanel() {
+  if (!me || !me.isAdmin) return;
+  document.getElementById('admPanelTitle').textContent = me.isFounder ? '👑 Kurucu Admin Paneli' : '👑 Admin Paneli';
+  document.getElementById('admPtsTxt').textContent = 'Mevcut Puanın: ⭐ ' + pts;
+  renderAdminList();
+  document.getElementById('adminModal').style.display = 'flex';
+}
+
+function adminAddPoints(amount) {
+  if (!me || !me.isAdmin) return;
+  pts += amount;
+  document.getElementById('ptsBdg').textContent = '⭐ ' + pts;
+  document.getElementById('admPtsTxt').textContent = 'Mevcut Puanın: ⭐ ' + pts;
+  showToast(`⭐ +${amount} Puan eklendi! (Toplam: ${pts} ⭐)`);
+}
+
+function adminSendAnnouncement() {
+  if (!me || !me.isAdmin) return;
+  const inp = document.getElementById('admAnnInp');
+  const txt = inp.value.trim();
+  if (!txt) { showToast('Lütfen önce bir duyuru mesajı yaz!'); return; }
+  const sender = me.isFounder ? 'KURUCU ADMIN' : 'ADMIN';
+  chatDB.set({ u: sender, t: '📢 ' + txt, adm: true, ts: Date.now() });
+  inp.value = '';
+  closeModals();
+  showToast('📢 Duyuru tüm 3B şehre gönderildi!');
+}
+
+function promoteAdmin() {
+  if (!me || !me.isAdmin) return;
+  const inp = document.getElementById('newAdminInp');
+  const rawName = inp.value.trim();
+  if (rawName.length < 2) { showToast('Admin yapılacak kişinin ismini yaz!'); return; }
+  const low = rawName.toLowerCase();
+  if (low === 'admin') { showToast('Admin zaten Kurucu Admin!'); return; }
+
+  if (!savedAdmins.includes(low)) {
+    savedAdmins.push(low);
+    localStorage.setItem('gk3b_admins', JSON.stringify(savedAdmins));
+  }
+  adminsDB.get(low).put(true);
+  usersDB.get(low).get('isAdmin').put(true);
+
+  inp.value = '';
+  renderAdminList();
+  showToast(`👑 ${rawName} artık Admin yapıldı!`);
+  chatDB.set({ u: me.isFounder ? 'KURUCU ADMIN' : 'ADMIN', t: `👑 ${rawName} artık Admin yetkisi aldı!`, adm: true, ts: Date.now() });
+}
+
+function removeAdmin(lowName) {
+  if (!me || !me.isAdmin || lowName === 'admin') return;
+  savedAdmins = savedAdmins.filter(x => x !== lowName);
+  localStorage.setItem('gk3b_admins', JSON.stringify(savedAdmins));
+  adminsDB.get(lowName).put(false);
+  usersDB.get(lowName).get('isAdmin').put(false);
+  renderAdminList();
+  showToast(`❌ ${lowName} admin listesinden çıkarıldı.`);
+}
+
+function renderAdminList() {
+  const box = document.getElementById('adminListBox');
+  if (!box) return;
+  box.innerHTML = '<span class="adm-chip">👑 Admin (Kurucu)</span>';
+  savedAdmins.forEach(a => {
+    if (a === 'admin') return;
+    const chip = document.createElement('span');
+    chip.className = 'adm-chip';
+    chip.innerHTML = `👑 ${a} <b style="cursor:pointer;color:#fff" onclick="removeAdmin('${a}')">×</b>`;
+    box.appendChild(chip);
+  });
+}
+
+function adminTeleport() {
+  adminTeleportTo(0, 0, '⛲ Çeşme Meydanı');
+}
+
+function adminTeleportTo(tx, tz, label) {
+  if (!me || !me.isAdmin) return;
+  isSitting = false;
+  me.x = tx;
+  me.z = tz;
+  syncPos();
+  showToast(`⚡ ${label} konumuna ışınlandın!`);
+}
+
 function joinFootballTeam(team) {
   if (!me || !myMesh) return;
   myTeam = team;
@@ -1533,7 +1713,6 @@ function kickBall() {
   triggerEmote('jump');
 }
 
-// 🎣 İSKELE BALIKÇI DÜKKANI
 function openFishShop() {
   if (!me) return;
   const rodNames = { none: 'Yok', wood: '🪵 Ahşap Olta (1x)', carbon: '⚡ Karbon Olta (2x)', gold: '👑 Altın Olta (3x)' };
@@ -1566,7 +1745,6 @@ function sellFishBag() {
   openFishShop();
 }
 
-// 🎣 ZAMANLAMALI BALIK TUTMA SİSTEMİ & 3B OLTA
 function doFish() {
   if (!me || isFishing) return;
   if (me.z < 74) { showToast('🎣 Balık tutmak için Kumsalı geçip Sahil İskelesi / Deniz kenarına git!'); return; }
@@ -1621,7 +1799,7 @@ function workBakery() {
     return;
   }
   isBakerWorking = true;
-  document.getElementById('roleBdg').textContent = '🧑‍🍳 Pastane İşçisi';
+  if (!me.isAdmin) document.getElementById('roleBdg').textContent = '🧑‍🍳 Pastane İşçisi';
   syncPos();
   const treats = ['🍰 Çilekli Pasta', '🥐 Sıcak Kruvasan', '🍩 Çikolatalı Donut', '🧁 Vanilyalı Cupcake'];
   const item = treats[Math.floor(Math.random() * treats.length)];
@@ -1667,13 +1845,14 @@ function addChat(u, t, isAdm=false) {
   const d = document.createElement('div');
   d.className = 'msg-item';
 
+  const admFlag = isAdm || isAdminUser(u);
   const txtSpan = document.createElement('span');
-  txtSpan.innerHTML = isAdm
-    ? `<b style="color:#facc15">👑 [${u}]:</b> <span style="color:#fef08a">${t}</span>`
+  txtSpan.innerHTML = admFlag
+    ? `<b style="color:#ef4444">👑 [${u}]:</b> <span style="color:#fca5a5">${t}</span>`
     : `<b style="color:#38bdf8">${u}:</b> ${t}`;
   d.appendChild(txtSpan);
 
-  if (me && u !== me.name && u !== 'Sistem' && u !== 'ADMIN DUYURU') {
+  if (me && u !== me.name && u !== 'Sistem' && u !== 'ADMIN' && u !== 'KURUCU ADMIN' && u !== 'ADMIN DUYURU') {
     const dots = document.createElement('button');
     dots.className = 'dots-btn';
     dots.textContent = '⋮';
@@ -1694,6 +1873,7 @@ function openUserMenu(u) {
 }
 
 function closeModals() {
+  document.getElementById('adminModal').style.display = 'none';
   document.getElementById('fishShopModal').style.display = 'none';
   document.getElementById('onlineModal').style.display = 'none';
   document.getElementById('userMenuModal').style.display = 'none';
@@ -1816,20 +1996,6 @@ function sendMsg() {
   inp.value = '';
 }
 
-function adminAnnounce() {
-  if (!me || !me.isAdmin) return;
-  const msg = prompt('Tüm 3B şehre gönderilecek duyuru:');
-  if (msg && msg.trim()) chatDB.set({ u: 'ADMIN DUYURU', t: '📢 ' + msg.trim(), adm: true, ts: Date.now() });
-}
-
-function adminTeleport() {
-  if (!me || !me.isAdmin) return;
-  isSitting = false;
-  me.x = 0; me.z = 0;
-  syncPos();
-  showToast('⚡ Çeşme Meydanına ışınlandın!');
-}
-
 function toggleCam() {
   camMode = (camMode + 1) % 2;
   showToast(camMode === 0 ? '🎥 Yakın 3B Takip Açısı' : '🎥 Geniş Şehir Açısı');
@@ -1911,7 +2077,6 @@ function animate(now) {
   requestAnimationFrame(animate);
   const t = now / 1000;
 
-  // Türk Bayrağı Kumaş Dalgalanması
   if (flagGeometry) {
     const pos = flagGeometry.attributes.position;
     for (let i = 0; i < pos.count; i++) {
@@ -1922,7 +2087,6 @@ function animate(now) {
     pos.needsUpdate = true;
   }
 
-  // Bulutlar ve Gökyüzündeki Kuş Sürüsü
   clouds.forEach((c, idx) => {
     c.position.x += 0.015 * (idx % 2 === 0 ? 1 : -1);
     if (c.position.x > 100) c.position.x = -100;
@@ -1937,7 +2101,6 @@ function animate(now) {
     b.wingR.rotation.z = -flap;
   });
 
-  // Çeşme Su Damlaları & Deniz Dalga Parıltısı / Köpüğü
   waterDrops.forEach(d => {
     const cycle = (t * 1.4 + d.offset) % 1;
     const r = 0.6 + cycle * 2.1;
@@ -1946,7 +2109,6 @@ function animate(now) {
   seaMat.emissiveIntensity = 0.22 + Math.sin(t * 2.5) * 0.08;
   waveFoam.position.z = 78.3 + Math.sin(t * 2.2) * 0.55;
 
-  // Balık Tutma Mini Oyun İbresi
   if (isFishing) {
     fishPinPos += fishPinDir * 1.75;
     if (fishPinPos >= 98) { fishPinPos = 98; fishPinDir = -1; }
@@ -1970,7 +2132,6 @@ function animate(now) {
   wheelCabins.forEach(c => { c.rotation.z = -wheelRotor.rotation.z; });
   carouselRotor.rotation.y = t * 0.85;
 
-  // Top Fiziği ve Kırmızı / Mavi Takım Gol Kontrolü
   if (Math.abs(ballVel.x) > 0.002 || Math.abs(ballVel.z) > 0.002) {
     ballMesh.position.x += ballVel.x;
     ballMesh.position.z += ballVel.z;
@@ -2060,11 +2221,19 @@ function animate(now) {
 
     Object.keys(otherMeshes).forEach(id => {
       const d = othersData[id];
-      const m = otherMeshes[id];
+      let m = otherMeshes[id];
       if (!d || Date.now() - (d.ts || 0) > 30000) {
         scene.remove(m);
         delete otherMeshes[id];
       } else {
+        const shouldAdm = isAdminUser(d.name) || !!d.isAdmin;
+        if (Boolean(m.userData.isAdmin) !== shouldAdm) {
+          scene.remove(m);
+          d.isAdmin = shouldAdm;
+          m = create3DCharacter(d);
+          scene.add(m);
+          otherMeshes[id] = m;
+        }
         if (d.team === 'red') m.userData.torsoMat.color.set('#ef4444');
         else if (d.team === 'blue') m.userData.torsoMat.color.set('#3b82f6');
         else if (d.color) m.userData.torsoMat.color.set(d.color);
