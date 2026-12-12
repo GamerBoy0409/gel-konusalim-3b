@@ -454,10 +454,10 @@ function backToAuth() {
   document.getElementById('stepAuth').style.display = 'block';
 }
 
-// ================= HEP GÜNDÜZ & AYDINLIK 3B DÜNYA =================
+// ================= DENGELİ GÜNDÜZ & DOĞAL IŞIKLI 3B DÜNYA =================
 const scene = new THREE.Scene();
-scene.background = new THREE.Color(0x7dd3fc);
-scene.fog = new THREE.FogExp2(0xbae6fd, 0.0028);
+scene.background = new THREE.Color(0x60a5fa);
+scene.fog = new THREE.FogExp2(0x93c5fd, 0.0028);
 
 const camera = new THREE.PerspectiveCamera(58, window.innerWidth / window.innerHeight, 0.1, 500);
 const renderer = new THREE.WebGLRenderer({ antialias: true });
@@ -466,31 +466,31 @@ renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
 renderer.shadowMap.enabled = true;
 document.getElementById('sceneWrap').appendChild(renderer.domElement);
 
-// Parlak Gündüz Işıkları (Hiç Gece Olmaz)
-const hemiLight = new THREE.HemisphereLight(0xffffff, 0x86efac, 1.35);
+// Gözü yormayan doğal gündüz ışığı
+const hemiLight = new THREE.HemisphereLight(0xe0f2fe, 0x3f6212, 0.85);
 scene.add(hemiLight);
 
-const dirLight = new THREE.DirectionalLight(0xfffbeb, 1.25);
+const dirLight = new THREE.DirectionalLight(0xfef3c7, 0.78);
 dirLight.position.set(60, 95, 45);
 dirLight.castShadow = true;
 scene.add(dirLight);
 
-// Gökyüzünde Parlayan Güneş ve Bulutlar
+// Gökyüzünde Güneş ve Bulutlar
 const sunMesh = new THREE.Mesh(
-  new THREE.SphereGeometry(9, 24, 24),
-  new THREE.MeshBasicMaterial({ color: 0xfef08a })
+  new THREE.SphereGeometry(8.5, 24, 24),
+  new THREE.MeshBasicMaterial({ color: 0xfde047 })
 );
 sunMesh.position.set(75, 110, -85);
 const sunGlow = new THREE.Mesh(
-  new THREE.SphereGeometry(12.5, 24, 24),
-  new THREE.MeshBasicMaterial({ color: 0xfde047, transparent: true, opacity: 0.35 })
+  new THREE.SphereGeometry(11.5, 24, 24),
+  new THREE.MeshBasicMaterial({ color: 0xfef08a, transparent: true, opacity: 0.25 })
 );
 sunGlow.position.copy(sunMesh.position);
 scene.add(sunMesh, sunGlow);
 
 function addCloud(cx, cy, cz) {
   const grp = new THREE.Group();
-  const cMat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.9 });
+  const cMat = new THREE.MeshBasicMaterial({ color: 0xf8fafc, transparent: true, opacity: 0.85 });
   [[-2.2,0,0,2.2],[0,0.6,0,2.8],[2.4,0,0,2.1]].forEach(([dx,dy,dz,r]) => {
     const puff = new THREE.Mesh(new THREE.SphereGeometry(r, 12, 12), cMat);
     puff.position.set(dx, dy, dz);
@@ -504,19 +504,43 @@ addCloud(25, 64, -65);
 addCloud(-15, 55, 25);
 addCloud(55, 60, 30);
 
-// Aydınlık Çimen & Şehir Zemini (220x220)
-const ground = new THREE.Mesh(new THREE.PlaneGeometry(220, 220), new THREE.MeshStandardMaterial({ color: 0x4ade80, roughness: 0.85 }));
+// Doğal Çimen Zemini (220x220)
+const ground = new THREE.Mesh(new THREE.PlaneGeometry(220, 220), new THREE.MeshStandardMaterial({ color: 0x22c55e, roughness: 0.9 }));
 ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true; scene.add(ground);
 
-// Asfalt Yollar + Beyaz Yol Şeritleri
-const roadMat = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.85 });
+// Asfalt Yollar + Beyaz Yol Şeritleri + Yoldan Yüksek 3B Kaldırımlar
+const roadMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.88 });
 const roadH = new THREE.Mesh(new THREE.PlaneGeometry(195, 8.5), roadMat);
 roadH.rotation.x = -Math.PI / 2; roadH.position.y = 0.02; scene.add(roadH);
 
 const roadV = new THREE.Mesh(new THREE.PlaneGeometry(8.5, 150), roadMat);
 roadV.rotation.x = -Math.PI / 2; roadV.position.set(0, 0.02, -22); scene.add(roadV);
 
-const stripeMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
+// Yoldan yüksek kaldırımlar (Yükseklik: 0.24 birim, bordür çizgili)
+const sidewalkMat = new THREE.MeshStandardMaterial({ color: 0x94a3b8, roughness: 0.8 });
+const curbMat = new THREE.MeshStandardMaterial({ color: 0xcbd5e1, roughness: 0.7 });
+
+function addSidewalkSegment(x, z, w, d) {
+  const sw = new THREE.Mesh(new THREE.BoxGeometry(w, 0.24, d), sidewalkMat);
+  sw.position.set(x, 0.12, z);
+  sw.receiveShadow = true;
+  scene.add(sw);
+}
+
+// Yatay yolun (Z=0) kuzey (Z = -5.45) ve güney (Z = +5.45) kaldırımları (Meydan ortası hariç)
+addSidewalkSegment(-55.5, -5.45, 84, 2.4);
+addSidewalkSegment(55.5, -5.45, 84, 2.4);
+addSidewalkSegment(-55.5, 5.45, 84, 2.4);
+addSidewalkSegment(55.5, 5.45, 84, 2.4);
+
+// Dikey yolun (X=0) batı (X = -5.45) ve doğu (X = +5.45) kaldırımları
+addSidewalkSegment(-5.45, -36, 2.4, 44);
+addSidewalkSegment(5.45, -36, 2.4, 44);
+addSidewalkSegment(-5.45, 33.5, 2.4, 39);
+addSidewalkSegment(5.45, 33.5, 2.4, 39);
+
+// Yollarda beyaz kesik şeritler
+const stripeMat = new THREE.MeshBasicMaterial({ color: 0xf1f5f9 });
 for (let sx = -92; sx <= 92; sx += 5.5) {
   if (Math.abs(sx) < 14) continue;
   const dashH = new THREE.Mesh(new THREE.PlaneGeometry(2.8, 0.28), stripeMat);
@@ -555,7 +579,7 @@ function makeSignBoard(text, bgCol, textCol, w=5.6, h=1.35) {
   );
 }
 
-// 🚦 TRAFİK IŞIKLARI (Kavşak Köşelerinde Gerçek Zamanlı Yanıp Söner)
+// 🚦 TRAFİK IŞIKLARI (Kaldırım Köşelerinde)
 const trafficLights = [];
 function addTrafficLight(tx, tz, rotY) {
   const grp = new THREE.Group();
@@ -573,49 +597,47 @@ function addTrafficLight(tx, tz, rotY) {
   const gLamp = new THREE.Mesh(new THREE.SphereGeometry(0.16, 10, 10), gMat); gLamp.position.set(0, 3.45, 0.22);
 
   grp.add(pole, box, rLamp, yLamp, gLamp);
-  grp.position.set(tx, 0, tz);
+  grp.position.set(tx, 0.24, tz);
   grp.rotation.y = rotY;
   scene.add(grp);
   trafficLights.push({ rMat, yMat, gMat });
 }
-addTrafficLight(-13.5, -5.5, 0);
-addTrafficLight(13.5, 5.5, Math.PI);
-addTrafficLight(5.5, -13.5, -Math.PI / 2);
-addTrafficLight(-5.5, 13.5, Math.PI / 2);
+addTrafficLight(-13.8, -5.5, 0);
+addTrafficLight(13.8, 5.5, Math.PI);
+addTrafficLight(5.5, -14.2, -Math.PI / 2);
+addTrafficLight(-5.5, 14.2, Math.PI / 2);
 
-// 💡 IŞIK YAYAN MAHALLE / SOKAK LAMBALARI
+// 💡 IŞIK YAYAN MAHALLE / SOKAK LAMBALARI (Kaldırımların Üzerinde)
 function addStreetLamp(lx, lz) {
   const grp = new THREE.Group();
   const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.13, 4.8, 10), new THREE.MeshStandardMaterial({ color: 0x1e293b }));
   pole.position.y = 2.4;
   const arm = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.1, 0.1), new THREE.MeshStandardMaterial({ color: 0x1e293b }));
   arm.position.set(0.35, 4.75, 0);
-  const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.28, 12, 12), new THREE.MeshBasicMaterial({ color: 0xfef08a }));
+  const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.26, 12, 12), new THREE.MeshBasicMaterial({ color: 0xfef08a }));
   bulb.position.set(0.7, 4.65, 0);
-  const halo = new THREE.Mesh(new THREE.SphereGeometry(0.65, 12, 12), new THREE.MeshBasicMaterial({ color: 0xfde047, transparent: true, opacity: 0.32 }));
+  const halo = new THREE.Mesh(new THREE.SphereGeometry(0.6, 12, 12), new THREE.MeshBasicMaterial({ color: 0xfde047, transparent: true, opacity: 0.28 }));
   halo.position.copy(bulb.position);
 
-  const pLight = new THREE.PointLight(0xfef08a, 0.75, 14);
+  const pLight = new THREE.PointLight(0xfef08a, 0.55, 13);
   pLight.position.set(0.7, 4.3, 0);
 
   grp.add(pole, arm, bulb, halo, pLight);
-  grp.position.set(lx, 0, lz);
+  grp.position.set(lx, 0.24, lz);
   scene.add(grp);
 }
-[[-22,-5.2],[22,-5.2],[-45,-5.2],[45,-5.2],[-22,5.2],[22,5.2],[-5.2,-24],[5.2,-24],[-5.2,24],[5.2,24],[-15,48],[15,48]].forEach(([x,z]) => addStreetLamp(x,z));
+[[-22,-5.5],[22,-5.5],[-45,-5.5],[45,-5.5],[-22,5.5],[22,5.5],[-5.5,-24],[5.5,-24],[-5.5,24],[5.5,24],[-15,48],[15,48]].forEach(([x,z]) => addStreetLamp(x,z));
 
-// 🏛️ ANITKABİR (Kuzey Tepesi - Aslanlı Yol, Merdivenler, Mozole ve Türk Bayrağı)
+// 🏛️ ANITKABİR
 function buildAnitkabir() {
   const ax = 0, az = -74;
-  const marble = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.35 });
-  const travertine = new THREE.MeshStandardMaterial({ color: 0xfde68a, roughness: 0.5 });
+  const marble = new THREE.MeshStandardMaterial({ color: 0xf1f5f9, roughness: 0.45 });
+  const travertine = new THREE.MeshStandardMaterial({ color: 0xfcd34d, roughness: 0.6 });
 
-  // Tören Meydanı ve Aslanlı Yol Zemini
   const ceremonyPlaza = new THREE.Mesh(new THREE.BoxGeometry(44, 0.3, 28), travertine);
   ceremonyPlaza.position.set(ax, 0.15, az + 8);
   scene.add(ceremonyPlaza);
 
-  // Aslanlı Yol Heykel Kaidesi Sırası
   for (let lz = az + 18; lz >= az + 4; lz -= 4.5) {
     [-5.5, 5.5].forEach(dx => {
       const ped = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.9, 1.5), marble);
@@ -626,14 +648,12 @@ function buildAnitkabir() {
     });
   }
 
-  // Anıtkabir Merdivenleri
   for (let s = 0; s < 4; s++) {
     const step = new THREE.Mesh(new THREE.BoxGeometry(24 - s * 0.6, 0.35, 10 - s * 0.8), travertine);
     step.position.set(ax, 0.45 + s * 0.35, az - 3 - s * 0.4);
     scene.add(step);
   }
 
-  // Ana Mozole Yapısı ve Sütunlar
   const hall = new THREE.Mesh(new THREE.BoxGeometry(20, 6.2, 11), travertine);
   hall.position.set(ax, 4.6, az - 9);
   const roof = new THREE.Mesh(new THREE.BoxGeometry(21.5, 1.1, 12.2), marble);
@@ -646,7 +666,6 @@ function buildAnitkabir() {
     scene.add(colF);
   }
 
-  // Türk Bayrağı Direği
   const flagPole = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.16, 13, 12), marble);
   flagPole.position.set(ax + 15, 6.5, az + 12);
   const flagCloth = new THREE.Mesh(new THREE.BoxGeometry(4.2, 2.6, 0.08), new THREE.MeshBasicMaterial({ color: 0xdc2626 }));
@@ -655,7 +674,6 @@ function buildAnitkabir() {
   crescent.position.set(ax + 16.6, 11.4, az + 12.06);
   scene.add(flagPole, flagCloth, crescent);
 
-  // Anıtkabir Tabelası
   const sign = makeSignBoard('🏛️ ANITKABİR', '#991b1b', '#fef08a', 6.8, 1.5);
   sign.position.set(ax, 9.6, az - 3.2);
   scene.add(sign);
@@ -663,13 +681,13 @@ function buildAnitkabir() {
 buildAnitkabir();
 
 // 1. ÇEŞME MEYDANI
-const plazaFloor = new THREE.Mesh(new THREE.CircleGeometry(14, 32), new THREE.MeshStandardMaterial({ color: 0x94a3b8 }));
+const plazaFloor = new THREE.Mesh(new THREE.CircleGeometry(14, 32), new THREE.MeshStandardMaterial({ color: 0x64748b }));
 plazaFloor.rotation.x = -Math.PI / 2; plazaFloor.position.y = 0.03; scene.add(plazaFloor);
-const fountainBase = new THREE.Mesh(new THREE.CylinderGeometry(3.6, 4, 0.8, 24), new THREE.MeshStandardMaterial({ color: 0xe2e8f0 }));
+const fountainBase = new THREE.Mesh(new THREE.CylinderGeometry(3.6, 4, 0.8, 24), new THREE.MeshStandardMaterial({ color: 0xcbd5e1 }));
 fountainBase.position.y = 0.4; scene.add(fountainBase);
-const fountainWater = new THREE.Mesh(new THREE.CylinderGeometry(3.2, 3.2, 0.85, 24), new THREE.MeshStandardMaterial({ color: 0x38bdf8, emissive: 0x0284c7, emissiveIntensity: 0.3 }));
+const fountainWater = new THREE.Mesh(new THREE.CylinderGeometry(3.2, 3.2, 0.85, 24), new THREE.MeshStandardMaterial({ color: 0x0ea5e9, emissive: 0x0284c7, emissiveIntensity: 0.25 }));
 fountainWater.position.y = 0.42; scene.add(fountainWater);
-const fountainPillar = new THREE.Mesh(new THREE.CylinderGeometry(0.6, 0.9, 2.6, 16), new THREE.MeshStandardMaterial({ color: 0xf8fafc }));
+const fountainPillar = new THREE.Mesh(new THREE.CylinderGeometry(0.6, 0.9, 2.6, 16), new THREE.MeshStandardMaterial({ color: 0xe2e8f0 }));
 fountainPillar.position.y = 1.5; scene.add(fountainPillar);
 
 // 2. 3 VE 4 KATLI BİNALAR & TABELALI PASTANE
@@ -689,8 +707,8 @@ function addTableWithChairs(tx, tz, topCol) {
 function addUpperFloorsAndWindows(bx, bz, w, d, floors, wallCol, roofCol, winCol) {
   const floorH = 3.5;
   const totalH = floors * floorH;
-  const wMat = new THREE.MeshStandardMaterial({ color: wallCol, roughness: 0.55 });
-  const trimMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.4 });
+  const wMat = new THREE.MeshStandardMaterial({ color: wallCol, roughness: 0.6 });
+  const trimMat = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.5 });
   const winMat = new THREE.MeshBasicMaterial({ color: winCol });
 
   if (floors > 1) {
@@ -730,16 +748,16 @@ function addUpperFloorsAndWindows(bx, bz, w, d, floors, wallCol, roofCol, winCol
 
 function buildWalkInBakery3Floors() {
   const bx = -24, bz = -25, w = 14, d = 12, floorH = 3.5;
-  const floor = new THREE.Mesh(new THREE.PlaneGeometry(w, d), new THREE.MeshStandardMaterial({ color: 0xfef3c7 }));
+  const floor = new THREE.Mesh(new THREE.PlaneGeometry(w, d), new THREE.MeshStandardMaterial({ color: 0xfde68a }));
   floor.rotation.x = -Math.PI / 2; floor.position.set(bx, 0.05, bz); scene.add(floor);
 
-  const wallMat = new THREE.MeshStandardMaterial({ color: 0xf472b6, roughness: 0.5 });
+  const wallMat = new THREE.MeshStandardMaterial({ color: 0xec4899, roughness: 0.55 });
   const backW = new THREE.Mesh(new THREE.BoxGeometry(w, floorH, 0.35), wallMat); backW.position.set(bx, floorH/2, bz - d/2);
   const leftW = new THREE.Mesh(new THREE.BoxGeometry(0.35, floorH, d), wallMat); leftW.position.set(bx - w/2, floorH/2, bz);
   const rightW = new THREE.Mesh(new THREE.BoxGeometry(0.35, floorH, d), wallMat); rightW.position.set(bx + w/2, floorH/2, bz);
   const frontL = new THREE.Mesh(new THREE.BoxGeometry(5.2, floorH, 0.35), wallMat); frontL.position.set(bx - 4.4, floorH/2, bz + d/2);
   const frontR = new THREE.Mesh(new THREE.BoxGeometry(5.2, floorH, 0.35), wallMat); frontR.position.set(bx + 4.4, floorH/2, bz + d/2);
-  const doorHeader = new THREE.Mesh(new THREE.BoxGeometry(3.6, 0.7, 0.45), new THREE.MeshStandardMaterial({ color: 0xdb2777 }));
+  const doorHeader = new THREE.Mesh(new THREE.BoxGeometry(3.6, 0.7, 0.45), new THREE.MeshStandardMaterial({ color: 0xbe185d }));
   doorHeader.position.set(bx, floorH - 0.35, bz + d/2);
   scene.add(backW, leftW, rightW, frontL, frontR, doorHeader);
 
@@ -747,16 +765,16 @@ function buildWalkInBakery3Floors() {
   bakerySign.position.set(bx, floorH + 0.65, bz + d/2 + 0.35);
   scene.add(bakerySign);
 
-  addUpperFloorsAndWindows(bx, bz, w, d, 3, 0xf472b6, 0xbe185d, 0xe0f2fe);
+  addUpperFloorsAndWindows(bx, bz, w, d, 3, 0xec4899, 0x9d174d, 0xbae6fd);
 
-  const counter = new THREE.Mesh(new THREE.BoxGeometry(6.5, 1.05, 1.3), new THREE.MeshStandardMaterial({ color: 0xfff1f2 }));
+  const counter = new THREE.Mesh(new THREE.BoxGeometry(6.5, 1.05, 1.3), new THREE.MeshStandardMaterial({ color: 0xffe4e6 }));
   counter.position.set(bx, 0.52, bz - 3.6);
   const glassCase = new THREE.Mesh(new THREE.BoxGeometry(4.2, 0.65, 1.1), new THREE.MeshStandardMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.45 }));
   glassCase.position.set(bx, 1.35, bz - 3.6);
   scene.add(counter, glassCase);
 
-  addTableWithChairs(bx - 4, bz + 1.2, 0xfbcfe8);
-  addTableWithChairs(bx + 4, bz + 1.2, 0xfbcfe8);
+  addTableWithChairs(bx - 4, bz + 1.2, 0xf9a8d4);
+  addTableWithChairs(bx + 4, bz + 1.2, 0xf9a8d4);
 }
 buildWalkInBakery3Floors();
 
@@ -781,10 +799,10 @@ function buildMultiStoryWalkInHouse(hx, hz, floors, wallCol, roofCol, floorCol, 
   }
 
   addUpperFloorsAndWindows(hx, hz, w, d, floors, wallCol, roofCol, winCol);
-  addTableWithChairs(hx - 2.2, hz, 0xe2e8f0);
+  addTableWithChairs(hx - 2.2, hz, 0xcbd5e1);
 }
-buildMultiStoryWalkInHouse(-34, 12, 3, 0x3b82f6, 0x1e3a8a, 0xdbeafe, 0xbae6fd, '🏠 MAVİ APARTMAN');
-buildMultiStoryWalkInHouse(-34, -7, 4, 0xf59e0b, 0x92400e, 0xfef3c7, 0xfef08a, '🏢 TURUNCU APARTMAN');
+buildMultiStoryWalkInHouse(-34, 12, 3, 0x2563eb, 0x1e3a8a, 0xbfdbfe, 0x93c5fd, '🏠 MAVİ APARTMAN');
+buildMultiStoryWalkInHouse(-34, -7, 4, 0xd97706, 0x78350f, 0xfde68a, 0xfef08a, '🏢 TURUNCU APARTMAN');
 
 function buildCityTower(bx, bz, w, d, floors, wallCol, roofCol, winCol) {
   const floorH = 3.5;
@@ -793,8 +811,8 @@ function buildCityTower(bx, bz, w, d, floors, wallCol, roofCol, winCol) {
   scene.add(baseBody);
   addUpperFloorsAndWindows(bx, bz, w, d, floors, wallCol, roofCol, winCol);
 }
-buildCityTower(-65, -20, 14, 12, 4, 0x2563eb, 0x1e3a8a, 0x93c5fd);
-buildCityTower(68, 5, 14, 12, 3, 0xe11d48, 0x881337, 0xfecdd3);
+buildCityTower(-65, -20, 14, 12, 4, 0x1d4ed8, 0x1e3a8a, 0x93c5fd);
+buildCityTower(68, 5, 14, 12, 3, 0xbe123c, 0x881337, 0xfecdd3);
 
 // 3. ŞEHİR BANKLARI
 const BENCHES = [
@@ -832,7 +850,7 @@ const centerCircle = new THREE.Mesh(new THREE.RingGeometry(2.3, 2.55, 32), lineM
 centerCircle.rotation.x = -Math.PI / 2; centerCircle.position.set(pitchX, 0.05, pitchZ); scene.add(centerCircle);
 
 function buildGoal(gx) {
-  const gMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc });
+  const gMat = new THREE.MeshStandardMaterial({ color: 0xe2e8f0 });
   const p1 = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.12, 2.2), gMat); p1.position.set(gx, 1.1, pitchZ - 2.4);
   const p2 = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.12, 2.2), gMat); p2.position.set(gx, 1.1, pitchZ + 2.4);
   const bar = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.12, 4.9), gMat); bar.rotation.x = Math.PI/2; bar.position.set(gx, 2.2, pitchZ);
@@ -850,7 +868,7 @@ let ballVel = { x: 0, z: 0 };
 // 5. EN UÇ KENARI BOYDAN BOYA KAPLAYAN KUMSAL (SAHİL) VE DENİZ
 const beachSand = new THREE.Mesh(
   new THREE.PlaneGeometry(220, 24),
-  new THREE.MeshStandardMaterial({ color: 0xfcd34d, roughness: 0.9 })
+  new THREE.MeshStandardMaterial({ color: 0xfbbf24, roughness: 0.9 })
 );
 beachSand.rotation.x = -Math.PI / 2;
 beachSand.position.set(0, 0.04, 66);
@@ -858,7 +876,7 @@ scene.add(beachSand);
 
 const seaMesh = new THREE.Mesh(
   new THREE.PlaneGeometry(220, 32),
-  new THREE.MeshStandardMaterial({ color: 0x0ea5e9, emissive: 0x0284c7, emissiveIntensity: 0.25, roughness: 0.25 })
+  new THREE.MeshStandardMaterial({ color: 0x0284c7, emissive: 0x0369a1, emissiveIntensity: 0.2, roughness: 0.25 })
 );
 seaMesh.rotation.x = -Math.PI / 2;
 seaMesh.position.set(0, 0.05, 94);
@@ -869,9 +887,9 @@ dockMesh.position.set(0, 0.25, 84);
 scene.add(dockMesh);
 
 [-35, -15, 15, 35].forEach((ux, idx) => {
-  const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 3.2, 8), new THREE.MeshStandardMaterial({ color: 0xf8fafc }));
+  const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 3.2, 8), new THREE.MeshStandardMaterial({ color: 0xe2e8f0 }));
   pole.position.set(ux, 1.6, 65);
-  const top = new THREE.Mesh(new THREE.ConeGeometry(2.2, 0.9, 12), new THREE.MeshStandardMaterial({ color: idx % 2 === 0 ? 0xef4444 : 0x38bdf8 }));
+  const top = new THREE.Mesh(new THREE.ConeGeometry(2.2, 0.9, 12), new THREE.MeshStandardMaterial({ color: idx % 2 === 0 ? 0xdc2626 : 0x0284c7 }));
   top.position.set(ux, 3.1, 65);
   scene.add(pole, top);
 });
@@ -880,11 +898,11 @@ scene.add(dockMesh);
 const lx = 34, lz = 26;
 const lunaFloor = new THREE.Mesh(new THREE.CircleGeometry(15, 32), new THREE.MeshStandardMaterial({ color: 0x312e81, roughness: 0.6 }));
 lunaFloor.rotation.x = -Math.PI / 2; lunaFloor.position.set(lx, 0.04, lz);
-const lunaBorder = new THREE.Mesh(new THREE.RingGeometry(14.5, 15.2, 32), new THREE.MeshBasicMaterial({ color: 0xf472b6 }));
+const lunaBorder = new THREE.Mesh(new THREE.RingGeometry(14.5, 15.2, 32), new THREE.MeshBasicMaterial({ color: 0xec4899 }));
 lunaBorder.rotation.x = -Math.PI / 2; lunaBorder.position.set(lx, 0.05, lz);
 scene.add(lunaFloor, lunaBorder);
 
-const archMat = new THREE.MeshStandardMaterial({ color: 0xfacc15 });
+const archMat = new THREE.MeshStandardMaterial({ color: 0xeab308 });
 const archL = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.35, 4.8, 12), archMat); archL.position.set(lx - 11.5, 2.4, lz - 8.5);
 const archR = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.35, 4.8, 12), archMat); archR.position.set(lx - 7.5, 2.4, lz - 11.5);
 const lunaSign = makeSignBoard('🎡 LUNAPARK', '#7c3aed', '#facc15', 6.2, 1.5);
@@ -901,18 +919,18 @@ const legMat = new THREE.MeshStandardMaterial({ color: 0x94a3b8, metalness: 0.6,
   legB.position.set(wx + 2.1, 5.1, wz + zOff); legB.rotation.z = 0.22;
   scene.add(legF, legB);
 });
-const axle = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.45, 4.2, 16), new THREE.MeshStandardMaterial({ color: 0xfacc15 }));
+const axle = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.45, 4.2, 16), new THREE.MeshStandardMaterial({ color: 0xeab308 }));
 axle.rotation.x = Math.PI / 2; axle.position.set(wx, wy, wz); scene.add(axle);
 
 const wheelRotor = new THREE.Group();
 wheelRotor.position.set(wx, wy, wz);
-const rimFront = new THREE.Mesh(new THREE.TorusGeometry(wRad, 0.22, 10, 32), new THREE.MeshStandardMaterial({ color: 0xf472b6 }));
+const rimFront = new THREE.Mesh(new THREE.TorusGeometry(wRad, 0.22, 10, 32), new THREE.MeshStandardMaterial({ color: 0xec4899 }));
 rimFront.position.z = 1.1;
 const rimBack = rimFront.clone(); rimBack.position.z = -1.1;
 wheelRotor.add(rimFront, rimBack);
 
 const wheelCabins = [];
-const cabinCols = [0x38bdf8, 0xfacc15, 0x22c55e, 0xa855f7, 0xf97316, 0xec4899, 0x06b6d4, 0x84cc16];
+const cabinCols = [0x0284c7, 0xeab308, 0x16a34a, 0x9333ea, 0xea580c, 0xdb2777, 0x0891b2, 0x65a30d];
 for (let i = 0; i < 8; i++) {
   const ang = (i / 8) * Math.PI * 2;
   const spokeF = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, wRad * 2, 6), legMat);
@@ -920,7 +938,7 @@ for (let i = 0; i < 8; i++) {
   const spokeB = spokeF.clone(); spokeB.position.z = -1.1;
   wheelRotor.add(spokeF, spokeB);
 
-  const cabin = new THREE.Mesh(new THREE.BoxGeometry(1.35, 1.35, 1.6), new THREE.MeshStandardMaterial({ color: cabinCols[i], roughness: 0.3 }));
+  const cabin = new THREE.Mesh(new THREE.BoxGeometry(1.35, 1.35, 1.6), new THREE.MeshStandardMaterial({ color: cabinCols[i], roughness: 0.35 }));
   cabin.position.set(Math.cos(ang) * wRad, Math.sin(ang) * wRad, 0);
   wheelRotor.add(cabin);
   wheelCabins.push(cabin);
@@ -928,11 +946,11 @@ for (let i = 0; i < 8; i++) {
 scene.add(wheelRotor);
 
 const cx = lx - 5.5, cz = lz + 4;
-const carouselBase = new THREE.Mesh(new THREE.CylinderGeometry(4.2, 4.5, 0.45, 24), new THREE.MeshStandardMaterial({ color: 0xfbbf24 }));
+const carouselBase = new THREE.Mesh(new THREE.CylinderGeometry(4.2, 4.5, 0.45, 24), new THREE.MeshStandardMaterial({ color: 0xd97706 }));
 carouselBase.position.set(cx, 0.22, cz);
-const carouselPole = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.45, 4.6, 16), new THREE.MeshStandardMaterial({ color: 0xf8fafc }));
+const carouselPole = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.45, 4.6, 16), new THREE.MeshStandardMaterial({ color: 0xe2e8f0 }));
 carouselPole.position.set(cx, 2.3, cz);
-const carouselTop = new THREE.Mesh(new THREE.ConeGeometry(4.6, 2.1, 24), new THREE.MeshStandardMaterial({ color: 0xec4899 }));
+const carouselTop = new THREE.Mesh(new THREE.ConeGeometry(4.6, 2.1, 24), new THREE.MeshStandardMaterial({ color: 0xdb2777 }));
 carouselTop.position.set(cx, 5.4, cz);
 scene.add(carouselBase, carouselPole, carouselTop);
 
@@ -941,7 +959,7 @@ carouselRotor.position.set(cx, 0, cz);
 for (let i = 0; i < 6; i++) {
   const a = (i / 6) * Math.PI * 2;
   const px = Math.cos(a) * 2.9, pz = Math.sin(a) * 2.9;
-  const rod = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 4.2, 8), new THREE.MeshStandardMaterial({ color: 0xfef08a }));
+  const rod = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 4.2, 8), new THREE.MeshStandardMaterial({ color: 0xfde047 }));
   rod.position.set(px, 2.3, pz);
   const horse = new THREE.Mesh(new THREE.BoxGeometry(0.65, 0.75, 1.25), new THREE.MeshStandardMaterial({ color: cabinCols[i] }));
   horse.position.set(px, 1.45 + (i % 2) * 0.45, pz);
@@ -1443,12 +1461,18 @@ function applyRigAnim(rig, emote, isMoving, isRunning, sitting, t) {
   }
 }
 
+function getGroundHeight(x, z) {
+  const onHorizontalSidewalk = (Math.abs(x) >= 13.5 && Math.abs(x) <= 97.5 && ((z >= -6.65 && z <= -4.25) || (z >= 4.25 && z <= 6.65)));
+  const onVerticalSidewalk = (Math.abs(x) >= 4.25 && Math.abs(x) <= 6.65 && ((z >= -58 && z <= -14) || (z >= 14 && z <= 53)));
+  return (onHorizontalSidewalk || onVerticalSidewalk) ? 0.24 : 0;
+}
+
 let lastSync = 0, lastUiTick = 0;
 function animate(now) {
   requestAnimationFrame(animate);
   const t = now / 1000;
 
-  // Trafik Işıkları Döngüsü (Kırmızı -> Sarı -> Yeşil)
+  // Trafik Işıkları Döngüsü
   const phase = Math.floor(t) % 9;
   trafficLights.forEach(tl => {
     tl.rMat.color.setHex(phase < 4 ? 0xef4444 : 0x450a0a);
@@ -1505,17 +1529,18 @@ function animate(now) {
       if (now - lastSync > 120) { syncPos(); lastSync = now; }
     }
 
+    const groundY = getGroundHeight(me.x, me.z);
     myMesh.position.x = me.x;
+    myMesh.position.y = groundY;
     myMesh.position.z = me.z;
     const activeEm = (Date.now() < emoteUntil) ? currentEmote : '';
     applyRigAnim(myMesh.userData.rig, activeEm, moving, runningNow, isSitting, t);
 
-    // Bina içine girince tavan altına inen akıllı iç mekan kamera açısı
     const indoors = isInsideBuilding(me.x, me.z);
     const dist = indoors ? 4.3 : (camMode === 0 ? 11.5 : 22);
     const height = indoors ? 2.65 : (camMode === 0 ? 6.8 : 15);
-    camera.position.lerp(new THREE.Vector3(me.x + Math.sin(camYaw)*dist, height, me.z + Math.cos(camYaw)*dist), 0.18);
-    camera.lookAt(me.x, indoors ? 1.45 : 1.4, me.z);
+    camera.position.lerp(new THREE.Vector3(me.x + Math.sin(camYaw)*dist, height + groundY, me.z + Math.cos(camYaw)*dist), 0.18);
+    camera.lookAt(me.x, (indoors ? 1.45 : 1.4) + groundY, me.z);
 
     document.getElementById('locBdg').textContent = getZoneName(me.x, me.z);
     if (now - lastUiTick > 1000) {
@@ -1530,7 +1555,8 @@ function animate(now) {
         scene.remove(m);
         delete otherMeshes[id];
       } else {
-        m.position.lerp(new THREE.Vector3(d.x, 0, d.z), 0.18);
+        const ogY = getGroundHeight(d.x, d.z);
+        m.position.lerp(new THREE.Vector3(d.x, ogY, d.z), 0.18);
         applyRigAnim(m.userData.rig, d.emote || '', false, false, !!d.sitting, t);
       }
     });
@@ -1544,4 +1570,4 @@ renderColors();
 requestAnimationFrame(animate);
 </script>
 </body>
-</html>
+  </html>
