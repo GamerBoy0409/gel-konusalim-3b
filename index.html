@@ -1809,15 +1809,65 @@ function updatePtsUI() {
   const admTxt = document.getElementById('admPtsTxt'); if (admTxt) admTxt.textContent = 'Mevcut Puanın: ⭐ ' + pts;
   if (me) localStorage.setItem('gk3b_pts_' + me.name.toLowerCase(), String(pts));
 }
+let liveClient = null;
+(function initLiveSync() {
+  const s = document.createElement('script');
+  s.src = 'https://cdn.jsdelivr.net/npm/mqtt@4.3.7/dist/mqtt.min.js';
+  s.onload = () => {
+    try {
+      liveClient = mqtt.connect('wss://broker.emqx.io:8084/mqtt', { clientId: 'gk3b_' + Math.random().toString(16).slice(2, 10), clean: true, reconnectPeriod: 2000 });
+      liveClient.on('connect', () => {
+        liveClient.subscribe('gk3b/live/players_v2');
+        if (typeof me !== 'undefined' && me) syncPos();
+      });
+      liveClient.on('message', (topic, msg) => {
+        try {
+          const d = JSON.parse(msg.toString());
+          if (d && d.name && window.onRemotePlayer) { d._live = true; d.ts = Date.now(); window.onRemotePlayer(d, d.name); }
+        } catch (e) {}
+      });
+    } catch (e) {}
+  };
+  document.head.appendChild(s);
+})();
 
 function syncPos() {
   if (!me) return;
-  playersDB.get(me.name).put({
+  const payload = {
     name: me.name, charType: me.charType, color: me.color, isAdmin: !!me.isAdmin, isFounder: !!me.isFounder,
     x: Math.round(me.x * 100) / 100, y: Math.round((me.y || 0) * 100) / 100, z: Math.round(me.z * 100) / 100,
-    rotY: Math.round(me.rotY * 100) / 100, emote: currentEmote || '', zone: getZoneName(me.x, me.z, me.y || 0), ts: Date.now()
-  });
+    rotY: Math.round(me.rotY * 100) / 100, emote: currentEmote || '', zone: typeof getZoneName === 'function' ? getZoneName(me.x, me.z, me.y || 0) : 'Meydan', ts: Date.now()
+  };
+  playersDB.get(me.name).put(payload);
+  if (liveClient && liveClient.connected) { try { liveClient.publish('gk3b/live/players_v2', JSON.stringify(payload)); } catch (e) {} }
 }
+setInterval(() => {
+  if (!me) return;
+  syncPos();
+  const now = Date.now();
+  Object.keys(othersData).forEach(k => {
+    if (othersData[k] && now - (othersData[k]._localSeen || now) > 12000) {
+      delete othersData[k];
+      if (otherMeshes[k]) { scene.remove(otherMeshes[k]); delete otherMeshes[k]; }
+      if (typeof updateOnlineCount === 'function') updateOnlineCount();
+    }
+  });
+}, 1000);
+
+playersDB.map().on((data, key) => { if (window.onRemotePlayer) window.onRemotePlayer(data, key); });
+window.onRemotePlayer = (data, key) => {
+  if (!me || !data || !key) return;
+  const pName = String(data.name || key).trim(), pKey = pName.toLowerCase();
+  if (pKey === me.name.toLowerCase()) {
+    if (otherMeshes[pKey]) { scene.remove(otherMeshes[pKey]); delete otherMeshes[pKey]; }
+    delete othersData[pKey]; updateOnlineCount(); return;
+  }
+  if (!data.ts || (!data._live && Math.abs(Date.now() - Number(data.ts)) > 180000)) {
+    delete othersData[pKey];
+    if (otherMeshes[pKey]) { scene.remove(otherMeshes[pKey]); delete otherMeshes[pKey]; }
+    updateOnlineCount(); return;
+  }
+  data._localSeen = Date.now();
 setInterval(() => { if (me) syncPos(); }, 1200);
 
 playersDB.map().on((data, key) => {
