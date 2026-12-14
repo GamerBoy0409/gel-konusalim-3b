@@ -2477,5 +2477,449 @@ animate();
   animatePreview();
 })();
 </script>
+<script>
+(function initGK3BMergePack() {
+  if (window._gk3bMergeLoaded) return;
+  window._gk3bMergeLoaded = true;
+
+  const FOUNDERS = ['mehmet', 'kurucu', 'admin'];
+  const SHOP_ITEMS = [
+    { id: 'rod_carbon', cat: 'rod',  name: '🎣 Karbon Olta',     cost: 40,  desc: 'Balık yakalamayı kolaylaştırır' },
+    { id: 'rod_gold',   cat: 'rod',  name: '👑 Altın Olta',      cost: 100, desc: 'Balık ödülünü 2 kat artırır ⭐' },
+    { id: 'hat_crown',  cat: 'hat',  name: '👑 Altın Taç',       cost: 60,  desc: 'Başında parlayan kral tacı' },
+    { id: 'hat_wizard', cat: 'hat',  name: '🎩 Yıldız Şapkası',  cost: 45,  desc: 'Sihirli mor şapka' },
+    { id: 'wing_angel', cat: 'wing', name: '🪽 Melek Kanadı',    cost: 90,  desc: 'Sırtında beyaz kanatlar' },
+    { id: 'pet_orb',    cat: 'pet',  name: '🐾 Işık Dostu',      cost: 80,  desc: 'Yanında uçan minik dost' }
+  ];
+  const FURN_ITEMS = [
+    { id: 'sofa',     name: '🛋️ Rahat Koltuk', cost: 25 },
+    { id: 'table',    name: '🪑 Ahşap Masa',   cost: 20 },
+    { id: 'lamp',     name: '💡 Altın Lamba',  cost: 15 },
+    { id: 'painting', name: '🖼️ Duvar Tablosu',cost: 20 },
+    { id: 'plant',    name: '🪴 Salon Çiçeği', cost: 15 }
+  ];
+
+  let owned = JSON.parse(localStorage.getItem('gk3b_owned') || '["rod_wood"]');
+  let eq = JSON.parse(localStorage.getItem('gk3b_eq') || '{"rod":"rod_wood","hat":"","wing":"","pet":""}');
+  let quests = JSON.parse(localStorage.getItem('gk3b_quests') || '{"chat":0,"fish":0,"sweet":0,"claimed":{}}');
+  let soundOn = true;
+  let liveMqtt = null;
+  let ferrisWheel = null;
+  let furnGroup = null;
+  let placedFurn = JSON.parse(localStorage.getItem('gk3b_my_furn') || '[]');
+
+  function toast(t) {
+    if (typeof showToast === 'function') showToast(t);
+  }
+
+  function addPoints(n) {
+    if (typeof pts !== 'undefined') {
+      pts += n;
+      localStorage.setItem('gk3b_pts', String(pts));
+    }
+  }
+
+  function isAdminAuthorized() {
+    if (typeof me === 'undefined' || !me) return false;
+    const low = String(me.name || '').toLowerCase();
+    const admList = typeof savedAdmins !== 'undefined' ? savedAdmins : [];
+    return !!(me.isFounder || me.isAdmin || FOUNDERS.includes(low) || admList.includes(low));
+  }
+
+  // 1. CANLI MULTIPLAYER SENKRONIZASYONU (SAAT FARKI ENGELINI KALDIRIR)
+  function startMqttBridge() {
+    const s = document.createElement('script');
+    s.src = 'https://cdn.jsdelivr.net/npm/mqtt@4.3.7/dist/mqtt.min.js';
+    s.onload = () => {
+      try {
+        liveMqtt = mqtt.connect('wss://broker.emqx.io:8084/mqtt', {
+          clientId: 'gk3b_' + Math.random().toString(16).slice(2, 10),
+          clean: true,
+          reconnectPeriod: 2000
+        });
+        liveMqtt.on('connect', () => {
+          liveMqtt.subscribe('gk3b/live/players_v2');
+          liveMqtt.subscribe('gk3b/live/furn_v2');
+        });
+        liveMqtt.on('message', (topic, msg) => {
+          try {
+            const d = JSON.parse(msg.toString());
+            if (!d) return;
+            if (topic === 'gk3b/live/players_v2' && d.name && typeof me !== 'undefined' && me) {
+              if (String(d.name).toLowerCase() === String(me.name).toLowerCase()) return;
+              // Yerel telefon saatiyle damgalayarak orijinal 20sn filtresini gecmesini saglar
+              d.ts = Date.now();
+              if (typeof playersDB !== 'undefined') playersDB.get(d.name).put(d);
+            } else if (topic === 'gk3b/live/furn_v2' && Array.isArray(d.list)) {
+              placedFurn = d.list;
+              renderPlacedFurniture();
+            }
+          } catch (e) {}
+        });
+      } catch (e) {}
+    };
+    document.head.appendChild(s);
+  }
+  startMqttBridge();
+
+  setInterval(() => {
+    if (typeof me === 'undefined' || !me) return;
+    const payload = {
+      name: me.name, charType: me.charType, color: me.color,
+      isAdmin: !!me.isAdmin, isFounder: !!me.isFounder,
+      x: Math.round(me.x * 100) / 100,
+      y: Math.round((me.y || 0) * 100) / 100,
+      z: Math.round(me.z * 100) / 100,
+      rotY: Math.round((me.rotY || 0) * 100) / 100,
+      emote: typeof currentEmote !== 'undefined' ? (currentEmote || '') : '',
+      zone: typeof getZoneName === 'function' ? getZoneName(me.x, me.z, me.y || 0) : 'Meydan',
+      ts: Date.now()
+    };
+    if (typeof playersDB !== 'undefined') playersDB.get(me.name).put(payload);
+    if (liveMqtt && liveMqtt.connected) {
+      try { liveMqtt.publish('gk3b/live/players_v2', JSON.stringify(payload)); } catch (e) {}
+    }
+  }, 950);
+
+  // 2. SAHILDE BALIK DUKKANININ YANINA AGAC DALLI CARDAK + LUNAPARK GUZELLESTIRME & KAHVE/TATLI STANDI
+  function buildCustomAdditions() {
+    if (typeof scene === 'undefined' || !scene || typeof THREE === 'undefined') {
+      setTimeout(buildCustomAdditions, 400);
+      return;
+    }
+    if (window._gk3bStructuresBuilt) return;
+    window._gk3bStructuresBuilt = true;
+
+    // A) Sahildeki mevcut balik dukkanina dokunmadan yanina duvarsiz agac dalli cardak
+    const gz = new THREE.Group();
+    gz.position.set(17, 0, -7);
+    const barkMat = new THREE.MeshStandardMaterial({ color: 0x5c3a21, roughness: 0.9 });
+    const branchMat = new THREE.MeshStandardMaterial({ color: 0x714928, roughness: 0.85 });
+    const leafMat = new THREE.MeshStandardMaterial({ color: 0x15803d, roughness: 0.8 });
+
+    [[-2.2, -2.2], [2.2, -2.2], [-2.2, 2.2], [2.2, 2.2]].forEach(([px, pz]) => {
+      const post = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.22, 3.1, 8), barkMat);
+      post.position.set(px, 1.55, pz);
+      gz.add(post);
+    });
+    const b1 = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.13, 5.2, 7), branchMat); b1.rotation.z = Math.PI / 2; b1.position.set(0, 3.05, -2.2);
+    const b2 = b1.clone(); b2.position.set(0, 3.05, 2.2);
+    const b3 = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.13, 5.2, 7), branchMat); b3.rotation.x = Math.PI / 2; b3.position.set(-2.2, 3.05, 0);
+    const b4 = b3.clone(); b4.position.set(2.2, 3.05, 0);
+    gz.add(b1, b2, b3, b4);
+
+    for (let i = -2.3; i <= 2.3; i += 0.55) {
+      const twig = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.09, 5.3, 6), branchMat);
+      twig.rotation.x = Math.PI / 2; twig.rotation.y = (i % 2 === 0 ? 0.08 : -0.08);
+      twig.position.set(i, 3.22, 0); gz.add(twig);
+      const leaf = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.16, 5.1), leafMat);
+      leaf.position.set(i, 3.34, 0); gz.add(leaf);
+    }
+    [-1.3, 1.3].forEach(lz => {
+      const seat = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.24, 2.6, 8), barkMat);
+      seat.rotation.z = Math.PI / 2; seat.position.set(0, 0.24, lz); gz.add(seat);
+    });
+    scene.add(gz);
+
+    // B) Lunapark Guzellestirme (Donme Dolap + Renkli Isik Kemerleri + Kahve & Tatli Standi)
+    const lp = new THREE.Group();
+    lp.position.set(16, 0, 22);
+
+    const legL = new THREE.Mesh(new THREE.BoxGeometry(0.35, 7.5, 0.35), new THREE.MeshStandardMaterial({ color: 0xf43f5e }));
+    legL.position.set(-1.3, 3.5, 0); legL.rotation.x = 0.18;
+    const legR = legL.clone(); legR.position.set(1.3, 3.5, 0);
+    lp.add(legL, legR);
+
+    ferrisWheel = new THREE.Group();
+    ferrisWheel.position.set(0, 6.2, 0);
+    const rim = new THREE.Mesh(new THREE.TorusGeometry(3.4, 0.14, 10, 32), new THREE.MeshBasicMaterial({ color: 0xfacc15 }));
+    rim.rotation.y = Math.PI / 2;
+    ferrisWheel.add(rim);
+    const cabColors = [0x38bdf8, 0xec4899, 0x22c55e, 0xf59e0b, 0xa855f7, 0xef4444];
+    for (let i = 0; i < 6; i++) {
+      const a = (i / 6) * Math.PI * 2;
+      const cab = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.85, 0.9), new THREE.MeshStandardMaterial({ color: cabColors[i] }));
+      cab.position.set(0, Math.sin(a) * 3.4, Math.cos(a) * 3.4);
+      ferrisWheel.add(cab);
+    }
+    lp.add(ferrisWheel);
+
+    // Lunapark Kahve & Tatli Standi
+    const stand = new THREE.Mesh(new THREE.BoxGeometry(3.6, 1.2, 1.8), new THREE.MeshStandardMaterial({ color: 0xec4899 }));
+    stand.position.set(-4.2, 0.6, 1.5);
+    const canopy = new THREE.Mesh(new THREE.BoxGeometry(4.0, 0.25, 2.2), new THREE.MeshStandardMaterial({ color: 0xfde047 }));
+    canopy.position.set(-4.2, 2.8, 1.5);
+    const pole1 = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 2.8, 8), barkMat); pole1.position.set(-5.9, 1.4, 0.7);
+    const pole2 = pole1.clone(); pole2.position.set(-2.5, 1.4, 2.3);
+    const sc = document.createElement('canvas'); sc.width = 256; sc.height = 80;
+    const sg = sc.getContext('2d');
+    sg.fillStyle = '#4c0519'; sg.fillRect(0, 0, 256, 80);
+    sg.fillStyle = '#fde047'; sg.font = 'bold 20px sans-serif'; sg.textAlign = 'center';
+    sg.fillText('🎡 LUNAPARK', 128, 32);
+    sg.fillStyle = '#fff'; sg.font = 'bold 16px sans-serif';
+    sg.fillText('☕ Kahve & 🍰 Tatlı', 128, 62);
+    const signMesh = new THREE.Mesh(new THREE.PlaneGeometry(3.6, 1.1), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(sc), side: THREE.DoubleSide }));
+    signMesh.position.set(-4.2, 3.5, 1.5);
+    lp.add(stand, canopy, pole1, pole2, signMesh);
+    scene.add(lp);
+
+    furnGroup = new THREE.Group();
+    scene.add(furnGroup);
+    renderPlacedFurniture();
+  }
+  buildCustomAdditions();
+
+  function renderPlacedFurniture() {
+    if (!furnGroup || typeof THREE === 'undefined') return;
+    while (furnGroup.children.length) furnGroup.remove(furnGroup.children[0]);
+    placedFurn.forEach(item => {
+      let m;
+      if (item.id === 'sofa') m = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.65, 0.75), new THREE.MeshStandardMaterial({ color: 0xec4899 }));
+      else if (item.id === 'table') m = new THREE.Mesh(new THREE.CylinderGeometry(0.65, 0.65, 0.6, 12), new THREE.MeshStandardMaterial({ color: 0x92400e }));
+      else if (item.id === 'lamp') m = new THREE.Mesh(new THREE.CylinderGeometry(0.25, 0.35, 1.5, 10), new THREE.MeshBasicMaterial({ color: 0xfacc15 }));
+      else if (item.id === 'painting') m = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.9, 0.12), new THREE.MeshStandardMaterial({ color: 0x38bdf8 }));
+      else m = new THREE.Mesh(new THREE.ConeGeometry(0.4, 1.1, 10), new THREE.MeshStandardMaterial({ color: 0x16a34a }));
+      m.position.set(item.x, (item.y || 0) + 0.45, item.z);
+      furnGroup.add(m);
+    });
+  }
+
+  // 3. ARAYUZ BUTONLARI & PENCERELER (HATICE MARKET, VILLA DEKOR, CANTA, GOREV, YARDIM, SES, LUNAPARK)
+  const uiStyle = document.createElement('style');
+  uiStyle.textContent = `
+    #gkDock{position:fixed;top:46px;left:10px;z-index:35;display:flex;gap:5px;flex-wrap:wrap;max-width:66vw}
+    .gk-pill{background:rgba(15,23,42,.92);color:#fff;border:1px solid #475569;padding:5px 9px;border-radius:10px;font-size:11px;font-weight:bold;cursor:pointer}
+    #gkCtxBar{position:fixed;bottom:112px;left:14px;z-index:35;display:flex;gap:6px;flex-wrap:wrap;max-width:65vw}
+    .gk-act{background:linear-gradient(90deg,#0284c7,#2563eb);color:#fff;border:1px solid #7dd3fc;padding:7px 11px;border-radius:11px;font-size:11.5px;font-weight:bold;cursor:pointer;box-shadow:0 4px 12px rgba(0,0,0,.45)}
+    .gk-modal{position:fixed;inset:0;z-index:98;background:rgba(0,0,0,.74);display:none;justify-content:center;align-items:center;padding:15px}
+    .gk-card{background:#0f172a;border:1px solid #38bdf8;border-radius:16px;padding:16px;width:100%;max-width:345px;max-height:85vh;overflow-y:auto;text-align:center;color:#fff}
+    .gk-row{display:flex;justify-content:space-between;align-items:center;background:#1e293b;border:1px solid #334155;border-radius:10px;padding:9px 11px;margin-bottom:6px;cursor:pointer;text-align:left;font-size:12px}
+  `;
+  document.head.appendChild(uiStyle);
+
+  const dock = document.createElement('div');
+  dock.id = 'gkDock';
+  dock.innerHTML = `
+    <button type="button" class="gk-pill" id="gkBtnBag">🎒 Çanta</button>
+    <button type="button" class="gk-pill" id="gkBtnQuest">📜 Görev</button>
+    <button type="button" class="gk-pill" id="gkBtnSnd">🔊</button>
+    <button type="button" class="gk-pill" id="gkBtnHelp" style="border-color:#38bdf8;color:#38bdf8">❓</button>
+  `;
+  document.body.appendChild(dock);
+
+  const ctxBar = document.createElement('div');
+  ctxBar.id = 'gkCtxBar';
+  document.body.appendChild(ctxBar);
+
+  const modal = document.createElement('div');
+  modal.className = 'gk-modal';
+  modal.id = 'gkUniversalModal';
+  modal.onclick = e => { if (e.target === modal) modal.style.display = 'none'; };
+  modal.innerHTML = `<div class="gk-card"><h3 id="gkMTitle" style="color:#38bdf8;margin-bottom:8px">Menü</h3><div id="gkMBody"></div>
+    <button type="button" id="gkMClose" style="width:100%;margin-top:8px;padding:9px;border:none;border-radius:10px;background:#334155;color:#fff;font-weight:bold;cursor:pointer">Kapat</button></div>`;
+  document.body.appendChild(modal);
+  document.getElementById('gkMClose').onclick = () => { modal.style.display = 'none'; };
+
+  function openGKModal(title, html) {
+    document.getElementById('gkMTitle').textContent = title;
+    document.getElementById('gkMBody').innerHTML = html;
+    modal.style.display = 'flex';
+  }
+
+  window.openHaticeMarketUI = function() {
+    const curPts = typeof pts !== 'undefined' ? pts : 50;
+    const listHtml = `<div style="color:#fde047;font-weight:bold;font-size:12px;margin-bottom:8px">Mevcut Puanın: ⭐ ${curPts}</div>` +
+      SHOP_ITEMS.map(it => {
+        const has = owned.includes(it.id);
+        const on = Object.values(eq).includes(it.id);
+        return `<div class="gk-row" onclick="gkBuyItem('${it.id}')">
+          <div><b>${it.name}</b><div style="font-size:10.5px;color:#94a3b8">${it.desc}</div></div>
+          <span style="color:#fde047;font-weight:bold">${on ? '✅ Takılı' : (has ? '🎒 Kullan' : '⭐ ' + it.cost)}</span>
+        </div>`;
+      }).join('');
+    openGKModal('🛒 Hatice Market Mağazası', listHtml);
+  };
+
+  window.gkBuyItem = function(id) {
+    const it = SHOP_ITEMS.find(x => x.id === id);
+    if (!it) return;
+    if (!owned.includes(id)) {
+      if (typeof pts === 'undefined' || pts < it.cost) { toast('❌ Yeterli puanın (⭐) yok!'); return; }
+      addPoints(-it.cost);
+      owned.push(id);
+      localStorage.setItem('gk3b_owned', JSON.stringify(owned));
+      toast('🎉 ' + it.name + ' satın alındı!');
+    }
+    eq[it.cat] = id;
+    if (it.id === 'rod_carbon' && typeof myRod !== 'undefined') myRod = 'carbon';
+    if (it.id === 'rod_gold' && typeof myRod !== 'undefined') myRod = 'gold';
+    localStorage.setItem('gk3b_eq', JSON.stringify(eq));
+    window.openHaticeMarketUI();
+  };
+
+  window.openVillaDecorUI = function() {
+    const curPts = typeof pts !== 'undefined' ? pts : 50;
+    const html = `<div style="color:#fde047;font-weight:bold;font-size:12px;margin-bottom:8px">Bulunduğun Yere Eşya Yerleştir (⭐ ${curPts})</div>` +
+      FURN_ITEMS.map(f => `<div class="gk-row" onclick="gkPlaceFurn('${f.id}')"><span><b>${f.name}</b></span><span style="color:#fde047;font-weight:bold">⭐ ${f.cost}</span></div>`).join('');
+    openGKModal('🛋️ Ev & Villa Dekorasyonu', html);
+  };
+
+  window.gkPlaceFurn = function(fId) {
+    const f = FURN_ITEMS.find(x => x.id === fId);
+    if (!f || typeof me === 'undefined' || !me) return;
+    if (typeof pts === 'undefined' || pts < f.cost) { toast('❌ Yetersiz puan!'); return; }
+    addPoints(-f.cost);
+    placedFurn.push({ id: f.id, x: Math.round(me.x * 10) / 10, y: me.y || 0, z: Math.round((me.z - 1.2) * 10) / 10 });
+    localStorage.setItem('gk3b_my_furn', JSON.stringify(placedFurn));
+    renderPlacedFurniture();
+    if (liveMqtt && liveMqtt.connected) {
+      try { liveMqtt.publish('gk3b/live/furn_v2', JSON.stringify({ list: placedFurn })); } catch (e) {}
+    }
+    toast('✨ ' + f.name + ' yerleştirildi!');
+    modal.style.display = 'none';
+  };
+
+  window.gkDrinkLunaparkCoffee = function() {
+    if (typeof coffeeBoostUntil !== 'undefined') coffeeBoostUntil = Date.now() + 15000;
+    toast('☕ Lunapark Kahvesi içtin! 15 saniye süper hız!');
+  };
+
+  window.gkEatLunaparkSweet = function() {
+    addPoints(10);
+    quests.sweet = (quests.sweet || 0) + 1;
+    localStorage.setItem('gk3b_quests', JSON.stringify(quests));
+    toast('🍰 Nefis tatlı yedin! (+10 ⭐)');
+  };
+
+  document.getElementById('gkBtnSnd').onclick = () => {
+    soundOn = !soundOn;
+    document.getElementById('gkBtnSnd').textContent = soundOn ? '🔊' : '🔇';
+    toast(soundOn ? '🔊 Ses Açık' : '🔇 Ses Kapalı');
+  };
+
+  document.getElementById('gkBtnHelp').onclick = () => {
+    openGKModal('❓ Kontroller & Rehber', `
+      <div style="text-align:left;font-size:12px;line-height:1.6;color:#e2e8f0">
+        <p>🕹️ <b>Hareket:</b> Sağ alttaki joystick veya <b>WASD / Yön Tuşları</b>.</p>
+        <p>🏢 <b>Apartman & Evler:</b> Kapıdan girince sağdaki merdivenden üst katlara çıkabilirsin; içeri girince çatı otomatik açılır.</p>
+        <p>🛒 <b>Hatice Market:</b> İçeri yürüdüğünde mağaza açılır, puanlarınla olta ve aksesuar alabilirsin.</p>
+        <p>🎡 <b>Lunapark:</b> Dönme dolabın yanındaki standdan kahve içip tatlı yiyebilirsin.</p>
+        <p>🤝 <b>Hızlı Etkileşim:</b> 3B dünyada bir oyuncunun üzerine dokunarak arkadaş ekle veya özel mesaj at.</p>
+      </div>
+    `);
+  };
+
+  document.getElementById('gkBtnBag').onclick = () => {
+    if (typeof me === 'undefined' || !me) return;
+    const bagList = (typeof fishBag !== 'undefined' && fishBag.length) ? fishBag.join(', ') : 'Henüz balık yakalanmadı.';
+    openGKModal('🎒 Çanta & Profil', `
+      <div style="text-align:left;font-size:12px;line-height:1.7">
+        <div><b>👤 Oyuncu:</b> ${me.name}</div>
+        <div><b>⭐ Puan:</b> ${typeof pts !== 'undefined' ? pts : 50}</div>
+        <div><b>🎣 Aktif Olta:</b> ${eq.rod}</div>
+        <div style="margin-top:6px;color:#38bdf8"><b>🐟 Balık Çantası:</b></div>
+        <div style="color:#cbd5e1">${bagList}</div>
+      </div>
+    `);
+  };
+
+  document.getElementById('gkBtnQuest').onclick = () => {
+    const fishCnt = typeof fishBag !== 'undefined' ? fishBag.length : 0;
+    const swCnt = quests.sweet || 0;
+    openGKModal('📜 Günlük Görevler', `
+      <div class="gk-row" onclick="gkClaimQ('q1', ${fishCnt >= 1}, 20)">
+        <span>🎣 1 Balık Yakala (${Math.min(fishCnt,1)}/1)</span>
+        <span style="color:#fde047">${quests.claimed.q1 ? '✅ Alındı' : (fishCnt >= 1 ? '🎁 +20 ⭐ Al' : '+20 ⭐')}</span>
+      </div>
+      <div class="gk-row" onclick="gkClaimQ('q2', ${swCnt >= 1}, 15)">
+        <span>🍰 Lunaparkta 1 Tatlı Ye (${Math.min(swCnt,1)}/1)</span>
+        <span style="color:#fde047">${quests.claimed.q2 ? '✅ Alındı' : (swCnt >= 1 ? '🎁 +15 ⭐ Al' : '+15 ⭐')}</span>
+      </div>
+    `);
+  };
+
+  window.gkClaimQ = function(id, done, rew) {
+    if (!done) { toast('⏳ Görev henüz tamamlanmadı.'); return; }
+    if (quests.claimed[id]) return;
+    quests.claimed[id] = true;
+    localStorage.setItem('gk3b_quests', JSON.stringify(quests));
+    addPoints(rew);
+    toast('🎉 Görev ödülü alındı: +' + rew + ' ⭐');
+    document.getElementById('gkBtnQuest').click();
+  };
+
+  // 4. 3B DUNYADA KARAKTERE DOKUNARAK HIZLI ETKILESIM
+  window.addEventListener('pointerup', e => {
+    if (typeof me === 'undefined' || !me || typeof scene === 'undefined' || typeof camera === 'undefined' || typeof otherMeshes === 'undefined') return;
+    if (e.target.closest('button,input,#chat,#joy,.gk-modal')) return;
+    const rect = renderer.domElement.getBoundingClientRect();
+    const mouse = new THREE.Vector2(((e.clientX - rect.left) / rect.width) * 2 - 1, -((e.clientY - rect.top) / rect.height) * 2 + 1);
+    const ray = new THREE.Raycaster();
+    ray.setFromCamera(mouse, camera);
+    const hits = ray.intersectObjects(Object.values(otherMeshes), true);
+    if (hits.length > 0) {
+      let obj = hits[0].object;
+      while (obj && obj.parent && obj.parent !== scene) obj = obj.parent;
+      const foundKey = Object.keys(otherMeshes).find(k => otherMeshes[k] === obj);
+      if (foundKey && typeof othersData !== 'undefined' && othersData[foundKey]) {
+        const pName = othersData[foundKey].name || foundKey;
+        if (typeof targetUser !== 'undefined') targetUser = pName;
+        openGKModal('👤 ' + pName, `
+          <div class="gk-row" onclick="if(typeof addFriend==='function')addFriend('${pName}');document.getElementById('gkUniversalModal').style.display='none'"><span>🤝 Arkadaş Ekle</span><span>→</span></div>
+          <div class="gk-row" onclick="if(typeof openPM==='function')openPM('${pName}');document.getElementById('gkUniversalModal').style.display='none'"><span>💬 Özel Mesaj Gönder</span><span>→</span></div>
+          <div class="gk-row" onclick="me.x=othersData['${foundKey}'].x+1;me.z=othersData['${foundKey}'].z+1;document.getElementById('gkUniversalModal').style.display='none'"><span>⚡ Yanına Işınlan</span><span>→</span></div>
+        `);
+      }
+    }
+  });
+
+  // 5. ADMIN YETKI KILIDI
+  document.addEventListener('click', e => {
+    const btn = e.target.closest('button');
+    if (btn && (btn.classList.contains('admbtn') || /admin/i.test(btn.textContent || ''))) {
+      if (!isAdminAuthorized()) {
+        e.stopImmediatePropagation();
+        e.preventDefault();
+        toast('🚫 Bu panele sadece yetkili yöneticiler girebilir!');
+      }
+    }
+  }, true);
+
+  // 6. KONUMA DUYARLI BUTONLAR & DONME DOLAP ANIMASYONU
+  let wasInMarket = false, lastState = '';
+  function loopExtras() {
+    requestAnimationFrame(loopExtras);
+    if (ferrisWheel) ferrisWheel.rotation.x += 0.008;
+    if (typeof me === 'undefined' || !me) return;
+
+    const zStr = typeof getZoneName === 'function' ? String(getZoneName(me.x, me.z, me.y || 0) || '') : '';
+    const zLow = zStr.toLowerCase();
+    const inMarket = zLow.includes('hatice') || zLow.includes('market');
+    const inHouse = zLow.includes('villa') || zLow.includes('ev') || zLow.includes('apartman') || zLow.includes('daire');
+    const nearLunapark = Math.hypot(me.x - 13, me.z - 23) < 6.5 || zLow.includes('lunapark') || zLow.includes('park');
+
+    if (inMarket && !wasInMarket) {
+      wasInMarket = true;
+      window.openHaticeMarketUI();
+    } else if (!inMarket) {
+      wasInMarket = false;
+    }
+
+    const sig = `${inMarket}_${inHouse}_${nearLunapark}`;
+    if (sig !== lastState) {
+      lastState = sig;
+      let h = '';
+      if (inMarket) h += `<button type="button" class="gk-act" onclick="openHaticeMarketUI()">🛒 Hatice Market</button>`;
+      if (inHouse) h += `<button type="button" class="gk-act" style="background:#d97706" onclick="openVillaDecorUI()">🛋️ Ev Dekore Et</button>`;
+      if (nearLunapark) {
+        h += `<button type="button" class="gk-act" style="background:#92400e" onclick="gkDrinkLunaparkCoffee()">☕ Kahve İç</button>`;
+        h += `<button type="button" class="gk-act" style="background:#db2777" onclick="gkEatLunaparkSweet()">🍰 Tatlı Ye (+10⭐)</button>`;
+      }
+      ctxBar.innerHTML = h;
+    }
+  }
+  loopExtras();
+})();
+</script>
 </body>
 </html>
