@@ -319,10 +319,15 @@ html,body{width:100%;height:100%;overflow:hidden;background:#38bdf8;color:#fff}
 </div>
 
 <script>
-const gun = Gun([
-  'https://gun-manhattan.herokuapp.com/gun',
-  'https://peer.wallie.io/gun'
-]);
+const gun = Gun({
+  peers: [
+    'https://relay.peer.ooo/gun',
+    'https://peer.wallie.io/gun',
+    'https://gun.defucc.me/gun',
+    'https://gundb-relay-mlccl.ondigitalocean.app/gun',
+    'https://plankton-app-6qfp3.ondigitalocean.app/gun'
+  ]
+});
 
 const usersDB    = gun.get('gk3b_users_v2');
 const playersDB  = gun.get('gk3b_players_v2');
