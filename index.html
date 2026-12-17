@@ -4,16 +4,21 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>Gel Konuşalım 3B</title>
-<link rel="icon" type="image/png" href="Ikon.png?v=9">
-<link rel="apple-touch-icon" href="Ikon.png?v=9">
+<link rel="icon" type="image/png" href="Ikon.png?v=12">
+<link rel="apple-touch-icon" href="Ikon.png?v=12">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/gun/gun.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/gun/sea.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/mqtt@4.3.7/dist/mqtt.min.js"></script>
 <style>
 *{box-sizing:border-box;margin:0;padding:0;font-family:'Segoe UI',system-ui,sans-serif;-webkit-tap-highlight-color:transparent}
 html,body{width:100%;height:100%;overflow:hidden;background:#0f172a;color:#fff}
 button{cursor:pointer;touch-action:manipulation;user-select:none}
-#auth{position:fixed;inset:0;z-index:200;background:radial-gradient(circle at center,rgba(30,41,59,.92) 0%,rgba(7,11,20,.98) 100%);display:flex;justify-content:center;align-items:center;padding:12px;overflow-y:auto}
+#auth,#banScreen{position:fixed;inset:0;z-index:200;background:radial-gradient(circle at center,rgba(30,41,59,.94) 0%,rgba(7,11,20,.99) 100%);display:flex;justify-content:center;align-items:center;padding:12px;overflow-y:auto}
+#banScreen{z-index:300;display:none}
+.ban-box{background:#0f172a;border:2px solid #ef4444;border-radius:20px;padding:22px;max-width:360px;width:100%;text-align:center;box-shadow:0 20px 60px rgba(239,68,68,.35)}
+.ban-box h2{color:#f87171;font-size:20px;margin-bottom:8px}
+.ban-info{background:#1e293b;border:1px solid #334155;border-radius:12px;padding:12px;font-size:12.5px;line-height:1.6;margin:12px 0;text-align:left;color:#e2e8f0}
 .auth-wrap{display:flex;align-items:center;justify-content:center;gap:16px;width:100%;max-width:740px}
 .preview-panel{background:rgba(15,23,42,.95);border:1px solid #334155;border-radius:20px;padding:14px;width:260px;flex-shrink:0;text-align:center;box-shadow:0 20px 50px rgba(0,0,0,.75);display:flex;flex-direction:column;align-items:center}
 .preview-title{font-size:12px;font-weight:bold;color:#38bdf8;margin-bottom:6px}
@@ -29,10 +34,16 @@ button{cursor:pointer;touch-action:manipulation;user-select:none}
 .tab{flex:1;padding:9px 4px;border:none;background:transparent;color:#94a3b8;font-weight:bold;font-size:12px;border-radius:8px}
 .tab.active{background:linear-gradient(90deg,#0284c7,#2563eb);color:#fff}
 .tab-guest.active{background:linear-gradient(90deg,#16a34a,#22c55e)}
-.inp{width:100%;padding:10px 12px;border-radius:10px;border:1px solid #475569;background:#0f172a;color:#fff;font-size:13px;margin-bottom:8px;outline:none}
-.btn{width:100%;padding:12px;background:linear-gradient(90deg,#0284c7,#2563eb);color:#fff;border:none;border-radius:10px;font-size:14px;font-weight:bold;margin-top:4px}
+.inp,select.inp,textarea.inp{width:100%;padding:9px 11px;border-radius:10px;border:1px solid #475569;background:#0f172a;color:#fff;font-size:12.5px;margin-bottom:8px;outline:none}
+textarea.inp{resize:vertical;min-height:74px}
+.mono-box{width:100%;background:#020617;border:1px solid #334155;border-radius:9px;padding:8px;color:#38bdf8;font-family:monospace;font-size:10.5px;word-break:break-all;min-height:54px;margin-bottom:6px;user-select:all}
+.btn{width:100%;padding:11px;background:linear-gradient(90deg,#0284c7,#2563eb);color:#fff;border:none;border-radius:10px;font-size:13.5px;font-weight:bold;margin-top:4px}
 .btn-join{background:linear-gradient(90deg,#16a34a,#22c55e)}
+.btn-fish{background:linear-gradient(90deg,#0369a1,#0ea5e9)}
+.btn-danger{background:linear-gradient(90deg,#b91c1c,#ef4444)}
+.btn-gold{background:linear-gradient(90deg,#b45309,#eab308);color:#0f172a}
 .err{color:#f87171;font-size:12px;min-height:16px;margin-bottom:6px;font-weight:bold}
+.ok-txt{color:#4ade80;font-size:11.5px;margin-bottom:6px;font-weight:bold}
 .char-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:8px 0}
 .char-card{background:#0f172a;border:2px solid #334155;border-radius:12px;padding:7px 4px;cursor:pointer;display:flex;flex-direction:column;align-items:center}
 .char-card.sel{border-color:#38bdf8;background:#1e293b}
@@ -48,21 +59,24 @@ button{cursor:pointer;touch-action:manipulation;user-select:none}
 #sceneWrap{position:fixed;inset:0;z-index:1;touch-action:none}
 .top{position:fixed;top:10px;left:10px;right:10px;z-index:40;display:flex;justify-content:space-between;gap:5px;pointer-events:none;flex-wrap:wrap}
 .top-group{display:flex;gap:5px;flex-wrap:wrap;pointer-events:auto}
-.bdg{background:rgba(15,23,42,.92);border:1px solid rgba(148,163,184,.4);padding:7px 10px;border-radius:12px;font-size:11px;font-weight:bold;color:#fff}
+.bdg{background:rgba(15,23,42,.92);border:1px solid rgba(148,163,184,.4);padding:6px 9px;border-radius:12px;font-size:11px;font-weight:bold;color:#fff}
 .bdg-gold{border-color:#facc15;color:#fde047}
 .bdg-adm{background:linear-gradient(90deg,#7f1d1d,#dc2626);border:1.5px solid #fde047;color:#fef08a;font-family:Georgia,'Times New Roman',serif;font-style:italic;letter-spacing:.4px;display:none}
+.alert-pill{display:none;background:#ef4444;color:#fff;font-family:'Segoe UI',sans-serif;font-style:normal;font-size:10px;padding:1px 6px;border-radius:99px;margin-left:4px;vertical-align:middle}
 .adm-font{font-family:Georgia,'Times New Roman',serif !important;font-style:italic;font-weight:bold;color:#fde047;letter-spacing:.4px;text-shadow:0 0 8px rgba(250,204,21,.6)}
 .adm-msg-text{font-family:Georgia,'Times New Roman',serif !important;font-style:italic;color:#fef9c3}
 #scoreBoard{position:fixed;top:50px;left:50%;transform:translateX(-50%);z-index:30;background:rgba(15,23,42,.92);border:2px solid #22c55e;padding:4px 12px;border-radius:14px;font-size:11.5px;font-weight:bold}
-#fishMiniGame{position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);z-index:90;background:rgba(15,23,42,.96);border:2px solid #38bdf8;border-radius:18px;padding:14px 18px;width:270px;text-align:center;display:none}
-.fg-bar{position:relative;width:100%;height:22px;background:#1e293b;border-radius:11px;overflow:hidden;margin:10px 0;border:1px solid #475569}
-.fg-good{position:absolute;top:0;bottom:0;left:32%;width:36%;background:rgba(34,197,94,.45)}
+#fishMiniGame{position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);z-index:90;background:rgba(15,23,42,.96);border:2px solid #38bdf8;border-radius:18px;padding:14px 18px;width:280px;text-align:center;display:none}
+.fg-bar{position:relative;width:100%;height:24px;background:#1e293b;border-radius:12px;overflow:hidden;margin:10px 0;border:1px solid #475569}
+.fg-good{position:absolute;top:0;bottom:0;left:34%;width:32%;background:rgba(34,197,94,.52)}
 .fg-gold{position:absolute;top:0;bottom:0;left:45%;width:10%;background:#facc15}
-.fg-pin{position:absolute;top:0;bottom:0;width:6px;background:#fff;left:0%}
-.quick-dock{position:fixed;top:52px;right:10px;z-index:35;display:flex;flex-direction:column;gap:5px}
-.qbtn{background:rgba(15,23,42,.92);color:#fff;border:1px solid #475569;padding:7px 10px;border-radius:10px;font-size:11px;font-weight:bold;text-align:left}
+.fg-pin{position:absolute;top:0;bottom:0;width:6px;background:#fff;left:0%;box-shadow:0 0 6px #fff}
+.quick-dock{position:fixed;top:52px;right:10px;z-index:35;display:flex;flex-direction:column;gap:4px}
+.qbtn{background:rgba(15,23,42,.92);color:#fff;border:1px solid #475569;padding:6px 9px;border-radius:10px;font-size:10.5px;font-weight:bold;text-align:left}
+.qbtn-hi{border-color:#38bdf8;background:rgba(2,132,199,.32)}
+.qbtn-warn{border-color:#f87171;background:rgba(185,28,28,.35)}
 .btns{position:fixed;bottom:118px;right:14px;z-index:35;display:flex;flex-direction:column;gap:6px;align-items:flex-end}
-.abtn{background:#22c55e;color:#052e16;border:none;padding:9px 13px;border-radius:11px;font-weight:bold;font-size:11.5px;box-shadow:0 4px 12px rgba(0,0,0,.45)}
+.abtn{background:#22c55e;color:#052e16;border:none;padding:8px 12px;border-radius:11px;font-weight:bold;font-size:11.5px;box-shadow:0 4px 12px rgba(0,0,0,.45)}
 .runbtn{background:#0ea5e9;color:#fff}
 .runbtn.active{background:#ef4444;color:#fff}
 .fbtn{background:#0284c7;color:#fff}
@@ -80,23 +94,57 @@ button{cursor:pointer;touch-action:manipulation;user-select:none}
 .crow button{padding:8px 11px;border-radius:8px;border:none;background:#0284c7;color:#fff;font-weight:bold;font-size:11.5px}
 #joy{position:fixed;bottom:18px;right:18px;width:90px;height:90px;border-radius:50%;background:rgba(15,23,42,.45);border:2px solid rgba(255,255,255,.6);z-index:35;touch-action:none}
 #knob{position:absolute;top:26px;left:26px;width:34px;height:34px;border-radius:50%;background:rgba(56,189,248,.95);pointer-events:none}
-#toast{position:fixed;top:86px;left:50%;transform:translateX(-50%);background:rgba(15,23,42,.96);border:1px solid #38bdf8;padding:8px 16px;border-radius:20px;font-size:12px;font-weight:bold;z-index:120;display:none;text-align:center}
-.modal{position:fixed;inset:0;z-index:150;background:rgba(0,0,0,.75);display:none;justify-content:center;align-items:center;padding:14px}
-.mcard{background:#0f172a;border:1px solid #334155;border-radius:18px;padding:16px;width:100%;max-width:355px;max-height:88vh;overflow-y:auto;text-align:center}
+#toast{position:fixed;top:86px;left:50%;transform:translateX(-50%);background:rgba(15,23,42,.96);border:1px solid #38bdf8;padding:8px 16px;border-radius:20px;font-size:12px;font-weight:bold;z-index:250;display:none;text-align:center;max-width:90vw}
+.modal{position:fixed;inset:0;z-index:220;background:rgba(0,0,0,.78);display:none;justify-content:center;align-items:center;padding:14px}
+.mcard{background:#0f172a;border:1px solid #334155;border-radius:18px;padding:16px;width:100%;max-width:395px;max-height:88vh;overflow-y:auto;text-align:center}
 .mcard h3{font-size:15px;margin-bottom:10px;color:#38bdf8}
-.mopt{width:100%;padding:10px 11px;margin-bottom:6px;border-radius:10px;border:1px solid #334155;background:#1e293b;color:#fff;font-weight:bold;font-size:12px;text-align:left;display:flex;justify-content:space-between;align-items:center}
+.mopt{width:100%;padding:10px 11px;margin-bottom:6px;border-radius:10px;border:1px solid #334155;background:#1e293b;color:#fff;font-weight:bold;font-size:12px;text-align:left;display:flex;justify-content:space-between;align-items:center;gap:8px}
+.mini-btn{padding:5px 8px;border-radius:7px;border:none;background:#0284c7;color:#fff;font-size:10.5px;font-weight:bold}
+.mini-ok{background:#16a34a}
+.mini-red{background:#dc2626}
+.mini-gray{background:#475569}
+.adm-tabs{display:flex;gap:4px;background:#1e293b;padding:4px;border-radius:11px;margin-bottom:10px}
+.adm-tab{flex:1;padding:7px 4px;border:none;border-radius:8px;background:transparent;color:#cbd5e1;font-size:11px;font-weight:bold}
+.adm-tab.active{background:#dc2626;color:#fff}
 .adm-sec{background:#1e293b;border:1px solid #334155;border-radius:11px;padding:10px;margin-bottom:8px;text-align:left}
-.adm-sec-title{font-size:11px;font-weight:bold;color:#fca5a5;margin-bottom:6px}
-.adm-row{display:flex;gap:5px}
-.adm-row input{flex:1;padding:8px;border-radius:8px;border:1px solid #475569;background:#0f172a;color:#fff;font-size:12px;outline:none}
+.adm-sec-title{font-size:11.5px;font-weight:bold;color:#fca5a5;margin-bottom:6px}
+.adm-row{display:flex;gap:5px;margin-bottom:5px}
+.adm-row input,.adm-row select{flex:1;padding:8px;border-radius:8px;border:1px solid #475569;background:#0f172a;color:#fff;font-size:11.5px;outline:none}
 .adm-row button{padding:8px 11px;border-radius:8px;border:none;background:#dc2626;color:#fff;font-weight:bold;font-size:11.5px}
-.xox-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:12px auto;width:210px}
-.xox-cell{height:64px;background:#1e293b;border:2px solid #475569;border-radius:10px;font-size:28px;font-weight:bold;color:#fff}
+.chk-row{display:flex;align-items:center;gap:6px;font-size:11px;color:#cbd5e1;margin:4px 0 6px}
+.sec-pill{font-size:10.5px;background:#0f172a;border:1px solid #334155;border-radius:8px;padding:6px 8px;margin-bottom:8px;color:#94a3b8;text-align:left}
+.rep-card,.ban-card{background:#0f172a;border:1px solid #334155;border-radius:10px;padding:9px;margin-bottom:7px;text-align:left;font-size:11.5px}
+.rep-card.resolved{opacity:.62;border-color:#14532d}
+.rep-head{display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:4px;font-weight:bold}
+.rep-tag{font-size:10px;padding:2px 6px;border-radius:6px;background:#334155;color:#fde047}
+.rep-meta{font-size:10.5px;color:#94a3b8;margin-bottom:4px;word-break:break-word}
+.rep-msg{color:#e2e8f0;line-height:1.45;margin-bottom:6px;word-break:break-word}
+.rep-actions{display:flex;gap:5px;flex-wrap:wrap}
+.filter-row{display:flex;gap:6px;margin-bottom:8px}
+.xox-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:12px auto;width:216px}
+.xox-cell{height:68px;background:#1e293b;border:2px solid #475569;border-radius:10px;font-size:30px;font-weight:bold;color:#fff}
+.rps-row{display:flex;gap:8px;justify-content:center;margin:10px 0}
+.rps-btn{flex:1;padding:12px 6px;border-radius:12px;border:2px solid #475569;background:#1e293b;color:#fff;font-size:20px;font-weight:bold}
 .qbar{width:100%;height:7px;background:#0f172a;border-radius:6px;overflow:hidden;margin-top:5px}
 .qfill{height:100%;background:#22c55e;width:0%}
 </style>
 </head>
 <body>
+
+<div id="banScreen">
+  <div class="ban-box">
+    <h2>🚫 Hesabınız / Cihazınız Yasaklandı</h2>
+    <div style="font-size:12px;color:#94a3b8">Yönetim tarafından imzalı güvenlik engeli uygulandı.</div>
+    <div class="ban-info">
+      <div id="banScreenUser"></div>
+      <div id="banScreenReason"></div>
+      <div id="banScreenDur"></div>
+      <div id="banScreenBy"></div>
+      <div id="banScreenDev" style="font-size:10.5px;color:#94a3b8;margin-top:4px"></div>
+    </div>
+    <button type="button" class="btn btn-danger" onclick="returnFromBan()">← Giriş Ekranına Dön</button>
+  </div>
+</div>
 
 <div id="auth">
   <div class="auth-wrap">
@@ -119,8 +167,8 @@ button{cursor:pointer;touch-action:manipulation;user-select:none}
           <button type="button" class="tab" id="tabReg" onclick="switchMode('reg')">✨ Kaydol</button>
           <button type="button" class="tab tab-guest" id="tabGuest" onclick="switchMode('guest')">🎭 Misafir</button>
         </div>
-        <input type="text" class="inp" id="authUser" placeholder="Kullanıcı Adın (Admin için: Admin)" maxlength="16">
-        <input type="password" class="inp" id="authPass" placeholder="Şifren" maxlength="24">
+        <input type="text" class="inp" id="authUser" placeholder="Kullanıcı Adın" maxlength="16" autocomplete="off">
+        <input type="password" class="inp" id="authPass" placeholder="Şifren" maxlength="24" autocomplete="off">
         <div id="regExtras" style="display:none">
           <div style="font-size:11px;color:#cbd5e1;text-align:left;margin-top:2px">Karakter Mesleği Seç:</div>
           <div class="char-grid" id="charGrid"></div>
@@ -157,7 +205,7 @@ button{cursor:pointer;touch-action:manipulation;user-select:none}
     <button type="button" class="bdg" id="camBtn" onclick="cycleCameraMode()">🎥 Akıllı</button>
     <button type="button" class="bdg" id="sndBtn" onclick="toggleSound()">🔊</button>
     <button type="button" class="bdg" id="helpBtn" onclick="openModal('modalHelp')">❓</button>
-    <button type="button" class="bdg bdg-adm" id="adminTopBtn" onclick="openAdminModal()">👑 Admin</button>
+    <button type="button" class="bdg bdg-adm" id="adminTopBtn" onclick="openAdminModal()">👑 Yönetim<span class="alert-pill" id="admAlertBadge">0</span></button>
   </div>
 </div>
 
@@ -165,12 +213,16 @@ button{cursor:pointer;touch-action:manipulation;user-select:none}
 
 <div id="fishMiniGame">
   <div style="font-size:13px;font-weight:bold;color:#38bdf8">🎣 Balık Oltaya Takıldı!</div>
-  <div style="font-size:11px;color:#cbd5e1;margin-top:3px">Çubuk yeşil veya sarı alandayken bas!</div>
-  <div class="fg-bar"><div class="fg-good"></div><div class="fg-gold"></div><div class="fg-pin" id="fgPin"></div></div>
+  <div id="fishGearInfo" style="font-size:10.5px;color:#fde047;margin-top:2px"></div>
+  <div style="font-size:11px;color:#cbd5e1;margin-top:2px">Çubuk yeşil veya sarı alandayken bas!</div>
+  <div class="fg-bar"><div class="fg-good" id="fgGood"></div><div class="fg-gold" id="fgGold"></div><div class="fg-pin" id="fgPin"></div></div>
   <button type="button" class="btn btn-join" onclick="hitFish()">🐟 ÇEK!</button>
 </div>
 
 <div class="quick-dock">
+  <button type="button" class="qbtn qbtn-hi" onclick="openSocialModal()">🤝 Arkadaş</button>
+  <button type="button" class="qbtn qbtn-hi" onclick="openGamesModal()">🎮 Oyunlar</button>
+  <button type="button" class="qbtn qbtn-warn" onclick="openReportModal('')">🚨 Şikayet</button>
   <button type="button" class="qbtn" onclick="openBag()">🎒 Çanta</button>
   <button type="button" class="qbtn" onclick="openQuests()">📜 Görev</button>
   <button type="button" class="qbtn" onclick="triggerEmote('👋 Selam!')">👋 Selam</button>
@@ -194,24 +246,428 @@ button{cursor:pointer;touch-action:manipulation;user-select:none}
 <div id="toast"></div>
 
 <div class="modal" id="modalOnline" onclick="if(event.target===this)closeModal('modalOnline')"><div class="mcard"><h3>👥 Şehirdeki Oyuncular</h3><div id="onlineList"></div><button type="button" class="btn" style="margin-top:8px;background:#334155" onclick="closeModal('modalOnline')">Kapat</button></div></div>
-<div class="modal" id="modalPlayer" onclick="if(event.target===this)closeModal('modalPlayer')"><div class="mcard"><h3 id="pmTargetTitle">Oyuncu</h3><button type="button" class="mopt" id="pmFriendBtn" onclick="toggleFriendTarget()">🤝 Arkadaş Ekle</button><button type="button" class="mopt" onclick="openPMWithTarget()">💬 Özel Sohbet Aç</button><button type="button" class="mopt" onclick="inviteXOX()">❌⭕ XOX Oyunu Oyna</button><button type="button" class="mopt" onclick="teleportToTarget()">⚡ Yanına Işınlan</button><button type="button" class="btn" style="margin-top:6px;background:#334155" onclick="closeModal('modalPlayer')">Kapat</button></div></div>
-<div class="modal" id="modalPM" onclick="if(event.target===this)closeModal('modalPM')"><div class="mcard"><h3 id="pmRoomTitle">💬 Özel Sohbet</h3><div id="pmMsgs" style="height:165px;overflow-y:auto;background:#1e293b;border-radius:10px;padding:8px;text-align:left;font-size:12px;margin-bottom:8px"></div><div class="crow"><input type="text" id="pmInp" placeholder="Özel mesaj yaz..." maxlength="90" onkeydown="if(event.key==='Enter')sendPM()"><button type="button" onclick="sendPM()">Gönder</button></div><button type="button" class="btn" style="margin-top:8px;background:#334155" onclick="closeModal('modalPM')">Kapat</button></div></div>
-<div class="modal" id="modalXOX" onclick="if(event.target===this)closeModal('modalXOX')"><div class="mcard"><h3>❌⭕ XOX Düellosu</h3><div id="xoxTurn" style="font-size:12px;color:#facc15">Sıra: X</div><div class="xox-grid" id="xoxGrid"></div><button type="button" class="btn" style="background:#334155" onclick="closeModal('modalXOX')">Kapat</button></div></div>
-<div class="modal" id="modalShop" onclick="if(event.target===this)closeModal('modalShop')"><div class="mcard"><h3>🛒 Hatice Market Mağazası</h3><div id="shopPtsInfo" style="font-size:12px;color:#fde047;margin-bottom:8px;font-weight:bold">Mevcut Puanın: ⭐ 50</div><div id="shopList"></div><button type="button" class="btn" style="margin-top:6px;background:#334155" onclick="closeModal('modalShop')">Kapat</button></div></div>
-<div class="modal" id="modalHouse" onclick="if(event.target===this)closeModal('modalHouse')"><div class="mcard"><h3 id="houseTitle">🏡 Ev &amp; Daire Yönetimi</h3><button type="button" class="btn" id="houseLockBtn" style="margin-bottom:10px;background:#f59e0b;display:none" onclick="toggleHouseLock()">🔓 Kapıyı Kilitle / Aç</button><div style="font-size:11.5px;color:#94a3b8;text-align:left;margin-bottom:6px">Bulunduğun Kata / Odaya Eşya Yerleştir:</div><div id="houseFurnList"></div><button type="button" class="btn" style="margin-top:6px;background:#334155" onclick="closeModal('modalHouse')">Kapat</button></div></div>
-<div class="modal" id="modalBag" onclick="if(event.target===this)closeModal('modalBag')"><div class="mcard"><h3>🎒 Çanta &amp; Profil Kartı</h3><div id="bagStats" style="background:#1e293b;border-radius:12px;padding:10px;font-size:12px;margin-bottom:8px;text-align:left"></div><div id="bagItems" style="text-align:left;font-size:12px"></div><button type="button" class="btn" style="margin-top:8px;background:#334155" onclick="closeModal('modalBag')">Kapat</button></div></div>
-<div class="modal" id="modalQuest" onclick="if(event.target===this)closeModal('modalQuest')"><div class="mcard"><h3>📜 Günlük Görevler</h3><div id="questList"></div><button type="button" class="btn" style="margin-top:6px;background:#334155" onclick="closeModal('modalQuest')">Kapat</button></div></div>
-<div class="modal" id="modalHelp" onclick="if(event.target===this)closeModal('modalHelp')"><div class="mcard" style="text-align:left"><h3 style="text-align:center">❓ Kontroller &amp; Rehber</h3><div style="font-size:12px;line-height:1.6;color:#e2e8f0"><p>🕹️ <b>Hareket:</b> Sağ alttaki joystick veya <b>WASD / Yön Tuşları</b>.</p><p>🎥 <b>Baş Arkası İç Mekan Kamerası:</b> Binaların içine girdiğinde kamera tam kafanın arkasına (Minecraft F5 arkadan bakış) geçer; hem karakterinin baş arkasını hem de odanın içini göz hizasından görürsün.</p><p>🏢 <b>Merdivenler:</b> Kapıdan girince yan duvardaki merdivenden üst katlara çıkabilirsin.</p><p>👑 <b>Admin Özelliği:</b> Admin isminin yazı tipi özel kraliyet yazı tipidir ve başında altın taç + pelerin bulunur.</p></div><button type="button" class="btn" style="margin-top:10px;background:#0284c7" onclick="closeModal('modalHelp')">Anladım!</button></div></div>
-<div class="modal" id="modalAdmin" onclick="if(event.target===this)closeModal('modalAdmin')"><div class="mcard"><h3 class="adm-font" style="font-size:17px">👑 Kurucu &amp; Admin Paneli</h3><div class="adm-sec"><div class="adm-sec-title">📢 Şehir Geneli Duyuru</div><div class="adm-row"><input type="text" id="admNoticeInp" placeholder="Duyuru metni..."><button type="button" onclick="sendAdminNotice()">Yayınla</button></div></div><div class="adm-sec"><div class="adm-sec-title">👑 Yetkili Admin Ekle</div><div class="adm-row"><input type="text" id="admUserInp" placeholder="Kullanıcı adı..."><button type="button" onclick="addAdminUser()">Yetki Ver</button></div></div><div class="adm-sec"><div class="adm-sec-title">🚫 Oyuncu Yasakla</div><div class="adm-row"><input type="text" id="admBanInp" placeholder="Yasaklanacak isim..."><button type="button" onclick="banPlayerUser()">Yasakla</button></div></div><button type="button" class="btn" style="background:#334155" onclick="closeModal('modalAdmin')">Kapat</button></div></div>
 
-<script>
-// GÜVENLİ DEPOLAMA & SUNUCU BAĞLANTISI (HİÇBİR ZAMAN KİLİTLENMEZ)
+<div class="modal" id="modalSocial" onclick="if(event.target===this)closeModal('modalSocial')"><div class="mcard"><h3>🤝 Arkadaşlar &amp; Özel Sohbet (DM)</h3><div id="socialBody" style="text-align:left"></div><button type="button" class="btn" style="margin-top:8px;background:#334155" onclick="closeModal('modalSocial')">Kapat</button></div></div>
+
+<div class="modal" id="modalGames" onclick="if(event.target===this)closeModal('modalGames')"><div class="mcard"><h3>🎮 Mini Oyunlar</h3><button type="button" class="mopt" onclick="closeModal('modalGames');startBotXOX()"><div><div>❌⭕ XOX (Bota Karşı)</div><div style="font-size:10.5px;color:#94a3b8">Tek başına oyna, kazanınca +15 ⭐</div></div><span>▶</span></button><button type="button" class="mopt" onclick="closeModal('modalGames');openOnlineList()"><div><div>👥 XOX (Arkadaşa Karşı)</div><div style="font-size:10.5px;color:#94a3b8">Oyuncuya tıkla &amp; davet et</div></div><span>▶</span></button><button type="button" class="mopt" onclick="closeModal('modalGames');openRPS()"><div><div>✊✋✌️ Taş-Kağıt-Makas</div><div style="font-size:10.5px;color:#94a3b8">Bota karşı oyna, kazanınca +8 ⭐</div></div><span>▶</span></button><button type="button" class="btn" style="margin-top:8px;background:#334155" onclick="closeModal('modalGames')">Kapat</button></div></div>
+
+<div class="modal" id="modalRPS" onclick="if(event.target===this)closeModal('modalRPS')"><div class="mcard"><h3>✊✋✌️ Taş-Kağıt-Makas</h3><div id="rpsResult" style="font-size:12.5px;color:#fde047;min-height:36px;margin-top:6px">Hamleni seç!</div><div class="rps-row"><button type="button" class="rps-btn" onclick="playRPS(0)">✊<div style="font-size:10px">Taş</div></button><button type="button" class="rps-btn" onclick="playRPS(1)">✋<div style="font-size:10px">Kağıt</div></button><button type="button" class="rps-btn" onclick="playRPS(2)">✌️<div style="font-size:10px">Makas</div></button></div><button type="button" class="btn" style="background:#334155" onclick="closeModal('modalRPS')">Kapat</button></div></div>
+
+<div class="modal" id="modalPlayer" onclick="if(event.target===this)closeModal('modalPlayer')"><div class="mcard"><h3 id="pmTargetTitle">Oyuncu</h3><button type="button" class="mopt" id="pmFriendBtn" onclick="toggleFriendTarget()">🤝 Arkadaş Ekle</button><button type="button" class="mopt" onclick="openPMWithTarget()">💬 Özel Sohbet Aç (DM)</button><button type="button" class="mopt" onclick="inviteXOX()">❌⭕ XOX Düellosu</button><button type="button" class="mopt" onclick="teleportToTarget()">⚡ Yanına Işınlan</button><button type="button" class="mopt" style="border-color:#ef4444;color:#fca5a5" onclick="closeModal('modalPlayer');openReportModal(targetUser)">🚨 Oyuncuyu Şikayet Et</button><button type="button" class="btn" style="margin-top:6px;background:#334155" onclick="closeModal('modalPlayer')">Kapat</button></div></div>
+
+<div class="modal" id="modalReport" onclick="if(event.target===this)closeModal('modalReport')">
+  <div class="mcard">
+    <h3 style="color:#f87171">🚨 Yönetime Şikayet Gönder</h3>
+    <div style="font-size:11px;color:#94a3b8;text-align:left;margin-bottom:6px">Rahatsız eden oyuncu, hile veya oyun hatası bildir.</div>
+    <input type="text" class="inp" id="repTarget" placeholder="Şikayet edilen oyuncu adı (isteğe bağlı)" maxlength="20">
+    <select class="inp" id="repCat">
+      <option value="Küfür / Hakaret">🤬 Küfür / Hakaret</option>
+      <option value="Rahatsızlık / Spam">📢 Rahatsızlık / Spam</option>
+      <option value="Hile Şüphesi">⚡ Hile Şüphesi</option>
+      <option value="Hata / Öneri">🛠️ Hata / Öneri</option>
+      <option value="Diğer">📌 Diğer</option>
+    </select>
+    <textarea class="inp" id="repDesc" placeholder="Olayı kısaca anlat..." maxlength="220"></textarea>
+    <div class="err" id="repErr"></div>
+    <button type="button" class="btn btn-danger" onclick="submitReport()">📨 Şikayeti Gönder</button>
+    <button type="button" class="btn" style="background:#334155" onclick="closeModal('modalReport')">Vazgeç</button>
+  </div>
+</div>
+
+<div class="modal" id="modalPM" onclick="if(event.target===this)closeModal('modalPM')"><div class="mcard"><h3 id="pmRoomTitle">💬 Özel Sohbet</h3><div id="pmMsgs" style="height:175px;overflow-y:auto;background:#1e293b;border-radius:10px;padding:8px;text-align:left;font-size:12px;margin-bottom:8px"></div><div class="crow"><input type="text" id="pmInp" placeholder="Özel mesaj yaz..." maxlength="90" onkeydown="if(event.key==='Enter')sendPM()"><button type="button" onclick="sendPM()">Gönder</button></div><button type="button" class="btn" style="margin-top:8px;background:#334155" onclick="closeModal('modalPM')">Kapat</button></div></div>
+
+<div class="modal" id="modalXOX" onclick="if(event.target===this)closeModal('modalXOX')"><div class="mcard"><h3 id="xoxTitle">❌⭕ XOX Düellosu</h3><div id="xoxTurn" style="font-size:12.5px;color:#facc15;font-weight:bold">Sıra: X</div><div class="xox-grid" id="xoxGrid"></div><button type="button" class="btn btn-join" id="xoxReplayBtn" style="display:none;margin-bottom:6px" onclick="restartXOX()">🔄 Tekrar Oyna</button><button type="button" class="btn" style="background:#334155" onclick="closeModal('modalXOX')">Kapat</button></div></div>
+
+<div class="modal" id="modalShop" onclick="if(event.target===this)closeModal('modalShop')"><div class="mcard"><h3>🛒 Hatice Market Mağazası</h3><div id="shopPtsInfo" style="font-size:12px;color:#fde047;margin-bottom:8px;font-weight:bold">Mevcut Puanın: ⭐ 50</div><div id="shopList"></div><button type="button" class="btn" style="margin-top:6px;background:#334155" onclick="closeModal('modalShop')">Kapat</button></div></div>
+
+<div class="modal" id="modalFishShop" onclick="if(event.target===this)closeModal('modalFishShop')"><div class="mcard"><h3 style="color:#38bdf8">🐟 Balıkçı Dükkanı</h3><div id="fishShopPts" style="font-size:12px;color:#fde047;margin-bottom:8px;font-weight:bold">Mevcut Puanın: ⭐ 50</div><button type="button" class="btn btn-fish" id="sellAllFishBtn" style="margin-bottom:10px" onclick="sellFishBag();openFishShop()">💰 Balıkları Sat</button><div style="font-size:11.5px;color:#94a3b8;text-align:left;margin-bottom:6px">Olta &amp; Balıkçılık Malzemeleri:</div><div id="fishShopList"></div><button type="button" class="btn" style="margin-top:6px;background:#334155" onclick="closeModal('modalFishShop')">Kapat</button></div></div>
+
+<div class="modal" id="modalHouse" onclick="if(event.target===this)closeModal('modalHouse')"><div class="mcard"><h3 id="houseTitle">🏡 Ev &amp; Daire Yönetimi</h3><button type="button" class="btn" id="houseLockBtn" style="margin-bottom:10px;background:#f59e0b;display:none" onclick="toggleHouseLock()">🔓 Kapıyı Kilitle / Aç</button><div style="font-size:11.5px;color:#94a3b8;text-align:left;margin-bottom:6px">Bulunduğun Kata / Odaya Eşya Yerleştir:</div><div id="houseFurnList"></div><button type="button" class="btn" style="margin-top:6px;background:#334155" onclick="closeModal('modalHouse')">Kapat</button></div></div>
+
+<div class="modal" id="modalBag" onclick="if(event.target===this)closeModal('modalBag')"><div class="mcard"><h3>🎒 Çanta &amp; Profil Kartı</h3><div id="bagStats" style="background:#1e293b;border-radius:12px;padding:10px;font-size:12px;margin-bottom:8px;text-align:left"></div><div id="bagItems" style="text-align:left;font-size:12px"></div><button type="button" class="btn" style="margin-top:8px;background:#334155" onclick="closeModal('modalBag')">Kapat</button></div></div>
+
+<div class="modal" id="modalQuest" onclick="if(event.target===this)closeModal('modalQuest')"><div class="mcard"><h3>📜 Günlük Görevler</h3><div id="questList"></div><button type="button" class="btn" style="margin-top:6px;background:#334155" onclick="closeModal('modalQuest')">Kapat</button></div></div>
+
+<div class="modal" id="modalHelp" onclick="if(event.target===this)closeModal('modalHelp')"><div class="mcard" style="text-align:left"><h3 style="text-align:center">❓ Kontroller &amp; Rehber</h3><div style="font-size:12px;line-height:1.6;color:#e2e8f0"><p>🕹️ <b>Hareket:</b> Sağ alttaki joystick veya <b>WASD / Yön Tuşları</b>. İçeride hız otomatik yavaşlar.</p><p>🎥 <b>Baş Arkası Kamera:</b> Binalara girince kamera tek seferlik arkana geçer, sen çevirmediğin sürece sabit durur.</p><p>🐟 <b>Balıkçı Dükkanı:</b> Kumsaldaki mavi dükkanın içine gir; balık sat, Karbon Olta, Altın Olta, Ağ ve Yem al.</p><p>🤝 <b>Arkadaşlık &amp; DM:</b> Sağdaki <b>🤝 Arkadaş</b> butonundan özel mesajlaşabilirsin.</p><p>🎮 <b>Oyunlar:</b> Sağdaki <b>🎮 Oyunlar</b> butonundan XOX ve Taş-Kağıt-Makas oynayabilirsin.</p><p>🚨 <b>Şikayet:</b> Sağdaki <b>🚨 Şikayet</b> butonundan yönetime bildirim gönderebilirsin.</p></div><button type="button" class="btn" style="margin-top:10px;background:#0284c7" onclick="closeModal('modalHelp')">Anladım!</button></div></div>
+
+<div class="modal" id="modalFounder" onclick="if(event.target===this)closeModal('modalFounder')">
+  <div class="mcard">
+    <h3 class="adm-font" style="font-size:16px">🔐 Kriptografik Yetki Doğrulama</h3>
+    <div class="adm-tabs">
+      <button type="button" class="adm-tab active" id="fndTabUnlock" onclick="switchFounderTab('unlock')">🔑 Anahtar Gir</button>
+      <button type="button" class="adm-tab" id="fndTabSetup" onclick="switchFounderTab('setup')">⚙️ Anahtar Üret</button>
+    </div>
+    <div id="fndPaneUnlock">
+      <div style="font-size:11px;color:#94a3b8;text-align:left;margin-bottom:6px">Özel kurucu anahtarını (JWK / SEA JSON) gir. Doğrulama yalnızca bu cihazda imzalama yapar.</div>
+      <textarea class="inp" id="fndPrivInp" placeholder='{"crv":"P-256",...}'></textarea>
+      <div class="err" id="fndErr"></div>
+      <button type="button" class="btn btn-gold" onclick="unlockFounderWithKey()">🔓 İmzalı Yetkiyi Doğrula</button>
+    </div>
+    <div id="fndPaneSetup" style="display:none;text-align:left">
+      <div style="font-size:11px;color:#94a3b8;margin-bottom:6px">Tek seferlik ECDSA P-256 anahtar çifti üret. <b>Açık anahtarı</b> <code>index.html</code> içindeki <code>FOUNDER_PUBLIC_JWK</code> alanına yapıştır; <b>Özel anahtarı</b> kimseyle paylaşma.</div>
+      <button type="button" class="btn btn-join" onclick="generateFounderKeypair()">✨ Yeni Anahtar Çifti Üret</button>
+      <div id="fndGenOut" style="display:none;margin-top:8px">
+        <div style="font-size:11px;font-weight:bold;color:#4ade80;margin-bottom:3px">1) Koda Yapıştırılacak AÇIK Anahtar (Public):</div>
+        <div class="mono-box" id="fndPubOut"></div>
+        <div style="font-size:11px;font-weight:bold;color:#fca5a5;margin-bottom:3px">2) Sende Kalacak ÖZEL Anahtar (Private - Gizli Tut!):</div>
+        <div class="mono-box" id="fndPrivOut" style="color:#fda4af"></div>
+        <div class="ok-txt" id="fndSetupMsg"></div>
+      </div>
+    </div>
+    <button type="button" class="btn" style="background:#334155;margin-top:8px" onclick="closeModal('modalFounder')">Kapat</button>
+  </div>
+</div>
+
+<div class="modal" id="modalAdmin" onclick="if(event.target===this)closeModal('modalAdmin')">
+  <div class="mcard">
+    <h3 class="adm-font" style="font-size:17px">👑 Kurucu &amp; Yönetim Paneli</h3>
+    <div class="sec-pill" id="admSigStatus">🔒 İmza durumu kontrol ediliyor...</div>
+    <div class="adm-tabs">
+      <button type="button" class="adm-tab active" id="admBtnGen" onclick="switchAdminTab('gen')">📢 Genel</button>
+      <button type="button" class="adm-tab" id="admBtnBan" onclick="switchAdminTab('ban')">🚫 Banlar</button>
+      <button type="button" class="adm-tab" id="admBtnRep" onclick="switchAdminTab('rep')">📬 Şikayet<span class="alert-pill" id="admRepTabBadge">0</span></button>
+    </div>
+
+    <div id="admTabGen">
+      <div class="adm-sec">
+        <div class="adm-sec-title">📢 İmzalı Şehir Duyurusu</div>
+        <div class="adm-row"><input type="text" id="admNoticeInp" placeholder="Duyuru metni..." maxlength="140"><button type="button" onclick="sendAdminNotice()">Yayınla</button></div>
+      </div>
+      <div class="adm-sec">
+        <div class="adm-sec-title">👑 İmzalı Yetkili Ekle</div>
+        <div class="adm-row"><input type="text" id="admUserInp" placeholder="Kullanıcı adı..." maxlength="20"><button type="button" onclick="addAdminUser()">Yetki Ver</button></div>
+      </div>
+      <button type="button" class="btn" style="background:#475569;font-size:12px" onclick="lockFounderSession()">🔒 Yönetim Oturumunu Kapat</button>
+    </div>
+
+    <div id="admTabBan" style="display:none">
+      <div class="adm-sec">
+        <div class="adm-sec-title">🚫 İmzalı Oyuncu / Cihaz Yasakla</div>
+        <div class="adm-row"><input type="text" id="admBanInp" placeholder="Kullanıcı adı..." maxlength="20"></div>
+        <div class="adm-row"><input type="text" id="admBanDevIdInp" placeholder="Cihaz ID veya fp_... (opsiyonel)" maxlength="48"></div>
+        <div class="adm-row"><input type="text" id="admBanReasonInp" placeholder="Sebep..." maxlength="90"></div>
+        <div class="adm-row">
+          <select id="admBanDur">
+            <option value="600000">10 Dakika</option>
+            <option value="3600000">1 Saat</option>
+            <option value="86400000">1 Gün</option>
+            <option value="604800000">1 Hafta</option>
+            <option value="0">Kalıcı</option>
+          </select>
+        </div>
+        <label class="chk-row"><input type="checkbox" id="admBanDevice" checked> Cihaz ID ve parmak izini de yasakla</label>
+        <button type="button" class="btn btn-danger" onclick="banPlayerUser()">🚫 Yasakla</button>
+      </div>
+      <div id="banListWrap"></div>
+    </div>
+
+    <div id="admTabRep" style="display:none">
+      <div class="filter-row">
+        <button type="button" class="mini-btn" id="repFiltOpen" onclick="setReportFilter('open')">🔴 Açık</button>
+        <button type="button" class="mini-btn mini-gray" id="repFiltAll" onclick="setReportFilter('all')">📋 Tümü</button>
+      </div>
+      <div id="reportListWrap"></div>
+    </div>
+
+    <button type="button" class="btn" style="background:#334155;margin-top:8px" onclick="closeModal('modalAdmin')">Kapat</button>
+  </div>
+</div>
+      <div class="adm-sec">
+        <div class="adm-sec-title">🚫 İmzalı Yasaklama (Kullanıcı + Cihaz)</div>
+        <div class="adm-row"><input type="text" id="admBanInp" placeholder="Yasaklanacak kullanıcı adı..." maxlength="20"></div>
+        <div class="adm-row"><input type="text" id="admBanDevIdInp" placeholder="Cihaz ID / Parmak İzi (otomatik dolabilir)" maxlength="64"></div>
+        <div class="chk-row"><input type="checkbox" id="admBanDevice" checked><label for="admBanDevice">Cihaz ID &amp; Parmak İzini de kara listeye ekle</label></div>
+        <div class="adm-row">
+          <select id="admBanDur">
+            <option value="600000">10 Dakika</option>
+            <option value="3600000">1 Saat</option>
+            <option value="86400000">1 Gün</option>
+            <option value="0">Kalıcı</option>
+          </select>
+        </div>
+        <div class="adm-row">
+          <input type="text" id="admBanReasonInp" placeholder="Yasak sebebi (örn: Küfür, Spam)..." maxlength="80">
+          <button type="button" onclick="banPlayerUser()">Yasakla</button>
+        </div>
+      </div>
+      <div class="adm-sec">
+        <div class="adm-sec-title">📋 İmzalı Kara Liste</div>
+        <div id="banListWrap"></div>
+      </div>
+    </div>
+
+    <div id="admTabRep" style="display:none">
+      <div class="filter-row">
+        <button type="button" class="mini-btn" id="repFiltOpen" onclick="setReportFilter('open')">🔴 Açık Şikayetler</button>
+        <button type="button" class="mini-btn mini-gray" id="repFiltAll" onclick="setReportFilter('all')">📂 Tümü</button>
+      </div>
+      <div id="reportListWrap"></div>
+    </div>
+
+    <button type="button" class="btn" style="background:#334155;margin-top:6px" onclick="closeModal('modalAdmin')">Kapat</button>
+  </div>
+</div>
+
+<!-- === PARÇA 1/3 SONU (Parça 2/3 hemen bunun altına yapıştırılacak) === --><script>
+// ============================================================
+// YARDIMCI, GÜVENLİ DEPOLAMA VE KRİPTOGRAFİ
+// ============================================================
+function esc(s) {
+  return String(s == null ? '' : s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+}
 function safeGet(k, def) { try { const v = localStorage.getItem(k); return v === null ? def : v; } catch (e) { return def; } }
 function safeSet(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
 function safeJSON(k, def) { try { const v = safeGet(k, null); return v ? JSON.parse(v) : def; } catch (e) { return def; } }
+function fmtTime(ts) {
+  try { return new Date(ts).toLocaleString('tr-TR', { day:'2-digit', month:'2-digit', hour:'2-digit', minute:'2-digit' }); }
+  catch (e) { return ''; }
+}
+function fmtRemaining(until) {
+  if (!until || Number(until) === 0) return 'Kalıcı Yasak';
+  const left = Number(until) - Date.now();
+  if (left <= 0) return 'Süresi Doldu';
+  const mins = Math.ceil(left / 60000);
+  if (mins < 60) return mins + ' dakika kaldı';
+  const hrs = Math.ceil(mins / 60);
+  return hrs < 24 ? hrs + ' saat kaldı' : Math.ceil(hrs / 24) + ' gün kaldı';
+}
+function canonicalize(obj) {
+  if (obj === null || typeof obj !== 'object') return JSON.stringify(obj);
+  if (Array.isArray(obj)) return '[' + obj.map(canonicalize).join(',') + ']';
+  return '{' + Object.keys(obj).sort().map(k => JSON.stringify(k) + ':' + canonicalize(obj[k])).join(',') + '}';
+}
+function bufToB64(buf) {
+  const bytes = new Uint8Array(buf); let bin = '';
+  for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+  return btoa(bin);
+}
+function b64ToBuf(b64) {
+  const bin = atob(b64); const bytes = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+  return bytes.buffer;
+}
+function simpleHashFallback(str) {
+  let h1 = 0xdeadbeef, h2 = 0x41c6ce57;
+  for (let i = 0; i < str.length; i++) {
+    const ch = str.charCodeAt(i);
+    h1 = Math.imul(h1 ^ ch, 2654435761);
+    h2 = Math.imul(h2 ^ ch, 1597334677);
+  }
+  h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909);
+  h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909);
+  return (h2 >>> 0).toString(16).padStart(8,'0') + (h1 >>> 0).toString(16).padStart(8,'0');
+}
+async function sha256Hex(str) {
+  if (window.crypto && crypto.subtle && typeof TextEncoder !== 'undefined') {
+    const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(String(str)));
+    return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, '0')).join('');
+  }
+  return simpleHashFallback(str) + simpleHashFallback('salt_' + str);
+}
 
+// ============================================================
+// KURUCU AÇIK ANAHTARI (ECDSA P-256 JWK)
+// /kurucukur ile ürettiğin AÇIK anahtarı buraya yapıştır!
+// Örnek: const FOUNDER_PUBLIC_JWK = {"kty":"EC","crv":"P-256","x":"...","y":"..."};
+// ============================================================
+const FOUNDER_PUBLIC_JWK = {"kty":"EC","crv":"P-256","x":"CrfhGuiHW09mWvTg15R9LYByTH5ALmLWB39qSepVF3I","y":"z0WQfiSDqfAir6GG0GiDLzd1PCsgmSnTJffLAuGpNis"};
+
+// Kimsenin kayıt/misafir/giriş ile taklit edemeyeceği korunan isimler
+const RESERVED_NAMES = [
+  'admin','administrator','yonetici','yönetici','kurucu','mehmet',
+  'moderator','mod','sistem','system','staff','owner','yonetim','yönetim'
+];
+function isReservedName(name) {
+  const raw = String(name || '').trim().toLowerCase();
+  if (!raw) return false;
+  const compact = raw.replace(/[^a-z0-9çğıöşü]/g, '');
+  const noDigits = compact.replace(/[0-9]/g, '');
+  const leet = noDigits
+    .replace(/4/g, 'a').replace(/0/g, 'o').replace(/1/g, 'i')
+    .replace(/3/g, 'e').replace(/5/g, 's').replace(/7/g, 't');
+  const forms = [compact, noDigits, leet];
+  for (const r of RESERVED_NAMES) {
+    if (forms.some(f => f === r || (r.length >= 4 && f.startsWith(r)))) return true;
+  }
+  return false;
+}
+
+let founderPubKey = null;
+let founderPrivKey = null;
+let founderSessionUnlocked = false;
+
+async function getFounderPublicKey() {
+  if (founderPubKey) return founderPubKey;
+  if (!FOUNDER_PUBLIC_JWK || !window.crypto || !crypto.subtle) return null;
+  try {
+    const jwk = typeof FOUNDER_PUBLIC_JWK === 'string' ? JSON.parse(FOUNDER_PUBLIC_JWK) : FOUNDER_PUBLIC_JWK;
+    if (!jwk || jwk.kty !== 'EC' || jwk.crv !== 'P-256' || !jwk.x || !jwk.y) return null;
+    founderPubKey = await crypto.subtle.importKey(
+      'jwk',
+      { kty: 'EC', crv: 'P-256', x: jwk.x, y: jwk.y, ext: true },
+      { name: 'ECDSA', namedCurve: 'P-256' },
+      false,
+      ['verify']
+    );
+    return founderPubKey;
+  } catch (e) { return null; }
+}
+
+async function signFounderPacket(payloadObj) {
+  if (!founderSessionUnlocked || !founderPrivKey || !window.crypto || !crypto.subtle) return null;
+  const payload = canonicalize(payloadObj);
+  const hash = await sha256Hex(payload);
+  const sigBuf = await crypto.subtle.sign(
+    { name: 'ECDSA', hash: 'SHA-256' },
+    founderPrivKey,
+    new TextEncoder().encode(payload)
+  );
+  return { payload, hash, sig: bufToB64(sigBuf), ts: Number(payloadObj.ts || Date.now()) };
+}
+
+async function verifySignedPacket(env, expectedType) {
+  try {
+    if (!env || typeof env.payload !== 'string' || typeof env.sig !== 'string' || typeof env.hash !== 'string') return null;
+    const pub = await getFounderPublicKey();
+    if (!pub) return null;
+    const calcHash = await sha256Hex(env.payload);
+    if (calcHash !== env.hash) return null;
+    const ok = await crypto.subtle.verify(
+      { name: 'ECDSA', hash: 'SHA-256' },
+      pub,
+      b64ToBuf(env.sig),
+      new TextEncoder().encode(env.payload)
+    );
+    if (!ok) return null;
+    const data = JSON.parse(env.payload);
+    if (!data || (expectedType && data.type !== expectedType)) return null;
+    return data;
+  } catch (e) { return null; }
+}
+
+// ============================================================
+// CİHAZ ID + CANVAS / WEBGL PARMAK İZİ (BAN AŞMA ÖNLEME)
+// ============================================================
+function readCookie(name) {
+  try {
+    const m = document.cookie.match(new RegExp('(?:^|; )' + name + '=([^;]*)'));
+    return m ? decodeURIComponent(m[1]) : '';
+  } catch (e) { return ''; }
+}
+function writeCookie(name, val) {
+  try { document.cookie = `${name}=${encodeURIComponent(val)}; Max-Age=315360000; Path=/; SameSite=Lax`; } catch (e) {}
+}
+function getOrCreateDeviceId() {
+  let id = safeGet('gk3b_dev_id', '') || '';
+  if (!id) { try { id = sessionStorage.getItem('gk3b_dev_id') || ''; } catch (e) {} }
+  if (!id) id = readCookie('gk3b_dev_id');
+  if (!id || id.length < 8) {
+    const rnd = (window.crypto && crypto.getRandomValues)
+      ? Array.from(crypto.getRandomValues(new Uint8Array(8))).map(b => b.toString(16).padStart(2,'0')).join('')
+      : (Math.random().toString(16).slice(2) + Date.now().toString(16));
+    id = 'dev_' + rnd.slice(0, 16);
+  }
+  safeSet('gk3b_dev_id', id);
+  try { sessionStorage.setItem('gk3b_dev_id', id); } catch (e) {}
+  writeCookie('gk3b_dev_id', id);
+  return id;
+}
+
+async function computeDeviceFingerprint() {
+  const parts = [];
+  try {
+    parts.push(navigator.platform || '');
+    parts.push(navigator.language || '');
+    parts.push((navigator.languages || []).join(','));
+    parts.push(String(navigator.hardwareConcurrency || 0));
+    parts.push(String(navigator.deviceMemory || 0));
+    parts.push(`${screen.width}x${screen.height}x${screen.colorDepth}@${window.devicePixelRatio || 1}`);
+    parts.push(Intl.DateTimeFormat().resolvedOptions().timeZone || '');
+  } catch (e) {}
+  try {
+    const c = document.createElement('canvas'); c.width = 240; c.height = 60;
+    const ctx = c.getContext('2d');
+    if (ctx) {
+      ctx.textBaseline = 'top';
+      ctx.font = '15px "Arial", sans-serif';
+      const grad = ctx.createLinearGradient(0, 0, 240, 0);
+      grad.addColorStop(0, '#0284c7'); grad.addColorStop(1, '#f43f5e');
+      ctx.fillStyle = grad; ctx.fillRect(4, 4, 232, 24);
+      ctx.fillStyle = '#0f172a'; ctx.fillText('GelKonusalim3B-FP#91', 8, 8);
+      ctx.beginPath(); ctx.arc(120, 42, 12, 0, Math.PI * 1.5); ctx.strokeStyle = '#22c55e'; ctx.stroke();
+      parts.push(c.toDataURL().slice(-140));
+    }
+  } catch (e) {}
+  try {
+    const wc = document.createElement('canvas');
+    const gl = wc.getContext('webgl') || wc.getContext('experimental-webgl');
+    if (gl) {
+      const dbg = gl.getExtension('WEBGL_debug_renderer_info');
+      parts.push(dbg ? (gl.getParameter(dbg.UNMASKED_VENDOR_WEBGL) || '') : (gl.getParameter(gl.VENDOR) || ''));
+      parts.push(dbg ? (gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL) || '') : (gl.getParameter(gl.RENDERER) || ''));
+    }
+  } catch (e) {}
+  const digest = await sha256Hex(parts.join('|'));
+  return 'fp_' + digest.slice(0, 20);
+}
+
+var deviceId = getOrCreateDeviceId();
+var deviceFp = 'fp_pending';
+var deviceReadyPromise = computeDeviceFingerprint().then(fp => {
+  deviceFp = fp;
+  safeSet('gk3b_dev_fp', fp);
+  const myBan = typeof checkActiveBan === 'function' ? checkActiveBan(me ? me.name : '') : null;
+  if (myBan && typeof enforceBanIfMe === 'function') enforceBanIfMe(myBan);
+  return fp;
+});
+
+// ============================================================
+// RATE LIMITING & ANTİ-SPAM (GÖNDEREN + ALICI KORUMASI)
+// ============================================================
+const rateBuckets = {};
+const remoteFloodBuckets = {};
+
+function checkRateLimit(bucket, minIntervalMs, maxInWindow, windowMs) {
+  const now = Date.now();
+  const st = rateBuckets[bucket] || { last: 0, hits: [] };
+  if (minIntervalMs && now - st.last < minIntervalMs) {
+    return { ok: false, waitMs: minIntervalMs - (now - st.last) };
+  }
+  if (maxInWindow && windowMs) {
+    st.hits = st.hits.filter(t => now - t < windowMs);
+    if (st.hits.length >= maxInWindow) {
+      return { ok: false, waitMs: windowMs - (now - st.hits[0]) };
+    }
+    st.hits.push(now);
+  }
+  st.last = now;
+  rateBuckets[bucket] = st;
+  return { ok: true, waitMs: 0 };
+}
+
+function checkRemoteFlood(sender, bucket, minIntervalMs) {
+  const key = String(sender || 'anon').toLowerCase() + '|' + bucket;
+  const now = Date.now();
+  const last = remoteFloodBuckets[key] || 0;
+  if (now - last < minIntervalMs) return false;
+  remoteFloodBuckets[key] = now;
+  if (Object.keys(remoteFloodBuckets).length > 1500) {
+    for (const k in remoteFloodBuckets) if (now - remoteFloodBuckets[k] > 60000) delete remoteFloodBuckets[k];
+  }
+  return true;
+}
+
+function sanitizeCoord(v, min, max, fallback) {
+  const n = Number(v);
+  if (!Number.isFinite(n)) return fallback;
+  return Math.max(min, Math.min(max, n));
+}
+
+// ============================================================
+// GUN.JS VERİTABANI (v5 İMZALI İSİM ALANLARI) + MQTT
+// ============================================================
 function makeMockNode() {
-  const n = { get: () => makeMockNode(), put: () => n, on: () => n, map: () => ({ on: () => {} }) };
+  const n = { get: () => makeMockNode(), put: () => n, on: () => n, once: () => n, map: () => ({ on: () => {} }) };
   return n;
 }
 let gun;
@@ -227,16 +683,23 @@ try {
     });
   } else gun = { get: () => makeMockNode() };
 } catch (e) { gun = { get: () => makeMockNode() }; }
+const sea = (typeof Gun !== 'undefined' && Gun.SEA) ? Gun.SEA : (typeof SEA !== 'undefined' ? SEA : null);
 
-const usersDB   = gun.get('gk3b_users_v3');
-const playersDB = gun.get('gk3b_players_v3');
-const chatDB    = gun.get('gk3b_chat_v3');
-const pmDB      = gun.get('gk3b_pm_v3');
-const xoxDB     = gun.get('gk3b_xox_v3');
-const adminsDB  = gun.get('gk3b_admins_v3');
-const housesDB  = gun.get('gk3b_houses_v3');
-const bansDB    = gun.get('gk3b_bans_v3');
+const usersDB    = gun.get('gk3b_users_v5');
+const playersDB  = gun.get('gk3b_players_v5');
+const chatDB     = gun.get('gk3b_chat_v5');
+const pmDB       = gun.get('gk3b_pm_v5');
+const xoxDB      = gun.get('gk3b_xox_v5');
+const adminsDB   = gun.get('gk3b_admins_v5');
+const housesDB   = gun.get('gk3b_houses_v5');
+const bansDB     = gun.get('gk3b_bans_v5');
+const reportsDB  = gun.get('gk3b_reports_v5');
+const repStateDB = gun.get('gk3b_repstate_v5');
+const noticesDB  = gun.get('gk3b_notices_v5');
 
+// ============================================================
+// SABİTLER VE OYUN DEĞİŞKENLERİ
+// ============================================================
 const CHAR_TYPES = [
   { id: 'hunter', icon: '🏹', label: 'Avcı' },
   { id: 'baker',  icon: '🧁', label: 'Pastacı' },
@@ -249,10 +712,10 @@ const CHAR_COLORS = ['#38bdf8', '#f43f5e', '#22c55e', '#facc15', '#a855f7', '#f9
 
 const SPAWN_POINTS = [
   { label: '⛲ Merkez Kavşak',     x: 0,    z: 14 },
+  { label: '🐟 Balık Dükkanı',     x: 7,    z: 60 },
   { label: '🏛️ Anıtkabir',         x: 0,    z: -42 },
   { label: '🎡 Lunapark',          x: 24,   z: 22 },
   { label: '⚽ Halı Saha',         x: 52,   z: -6 },
-  { label: '🌳 Şehir Parkı',       x: 52,   z: 6 },
   { label: '🏖️ Altın Kumsal',      x: 0,    z: 58 },
   { label: '🏡 Villalar Caddesi',  x: -62,  z: 0 },
   { label: '🛒 Hatice Market',     x: -20,  z: 4 }
@@ -283,12 +746,17 @@ const MULTI_BUILDINGS = [
 ];
 
 const SHOP_ITEMS = [
-  { id: 'rod_carbon', cat: 'rod',   name: '🎣 Karbon Olta',    cost: 40,  desc: 'Balık yakalamayı kolaylaştırır' },
-  { id: 'rod_gold',   cat: 'rod',   name: '👑 Altın Olta',     cost: 100, desc: 'Balık ödülünü 2 kat artırır ⭐' },
-  { id: 'hat_crown',  cat: 'hat',   name: '👑 Altın Taç',      cost: 60,  desc: 'Başında parlayan kral tacı' },
-  { id: 'hat_wizard', cat: 'hat',   name: '🎩 Yıldız Şapkası', cost: 45,  desc: 'Sihirli mor şapka' },
-  { id: 'wing_angel', cat: 'wing',  name: '🪽 Melek Kanadı',   cost: 90,  desc: 'Sırtında beyaz 3B kanatlar' },
-  { id: 'pet_orb',    cat: 'pet',   name: '🐾 Işık Dostu',     cost: 80,  desc: 'Yanında uçan minik evcil dost' }
+  { id: 'hat_crown',  cat: 'hat',  name: '👑 Altın Taç',      cost: 60,  desc: 'Başında parlayan kral tacı' },
+  { id: 'hat_wizard', cat: 'hat',  name: '🎩 Yıldız Şapkası', cost: 45,  desc: 'Sihirli mor şapka' },
+  { id: 'wing_angel', cat: 'wing', name: '🪽 Melek Kanadı',   cost: 90,  desc: 'Sırtında beyaz 3B kanatlar' },
+  { id: 'pet_orb',    cat: 'pet',  name: '🐾 Işık Dostu',     cost: 80,  desc: 'Yanında uçan minik evcil dost' }
+];
+
+const FISH_SHOP_ITEMS = [
+  { id: 'rod_carbon', kind: 'rod',  name: '🎣 Karbon Olta',         cost: 40,  desc: 'Yeşil alan büyür, çubuk yavaşlar!' },
+  { id: 'rod_gold',   kind: 'rod',  name: '👑 Altın Olta',          cost: 100, desc: '2 kat yıldız ödülü + geniş sarı alan!' },
+  { id: 'fish_net',   kind: 'tool', name: '🕸️ Karbon Balık Ağı',   cost: 65,  desc: 'Her yakalamada 2 balık birden tut!' },
+  { id: 'bait_pack',  kind: 'bait', name: '🪱 Karbon Yem (5 Adet)', cost: 20,  desc: 'Atış başına +5 ⭐ bonus ve kolay tutuş' }
 ];
 
 const FURN_ITEMS = [
@@ -299,31 +767,60 @@ const FURN_ITEMS = [
   { id: 'plant',    name: '🪴 Salon Çiçeği', cost: 15 }
 ];
 
+const ROD_LABELS = { rod_wood: 'Ahşap Olta', rod_carbon: 'Karbon Olta', rod_gold: 'Altın Olta' };
+
 var me = null, myMesh = null, otherMeshes = {}, othersData = {};
 var pts = Number(safeGet('gk3b_pts', 50));
 var ownedItems = safeJSON('gk3b_owned', ['rod_wood']);
 var equipped = safeJSON('gk3b_eq', { rod: 'rod_wood', hat: '', wing: '', pet: '' });
+var baitCount = Number(safeGet('gk3b_bait', 0));
 var fishBag = safeJSON('gk3b_fish', []);
 var friends = safeJSON('gk3b_friends', []);
-var savedAdmins = safeJSON('gk3b_admins', []);
-var localUsersCache = safeJSON('gk3b_local_users', {});
+var verifiedAdmins = {};
+var verifiedAdminEnvs = safeJSON('gk3b_admin_envs_v5', {});
+var localUsersCache = safeJSON('gk3b_local_users_v5', {});
 var placedFurn = safeJSON('gk3b_my_furn', []);
 var questProg = safeJSON('gk3b_quests', { chat: 0, fish: 0, sweet: 0, goal: 0, claimed: {} });
+var bannedList = {};
+var bannedEnvs = safeJSON('gk3b_ban_envs_v5', {});
+var reportsMap = safeJSON('gk3b_reports_v5', {});
+var reportAdminStates = safeJSON('gk3b_repstate_v5', {});
 var houseStates = {}, villaMeshes = {}, multiBuildingMeshes = {}, specialBuildings = {};
-var bannedList = {}, pendingProfile = null, authMode = 'login';
+var pendingProfile = null, authMode = 'login';
 var selCharType = 'hunter', selColor = '#38bdf8', selSpawn = { x: 0, z: 14 };
 var soundOn = true, isRunning = false, isSitting = false, coffeeBoostUntil = 0;
-var currentEmote = '', emoteUntil = 0, isFishing = false, fishPinPos = 0, fishPinDir = 1;
+var currentEmote = '', emoteUntil = 0;
+var isFishing = false, fishPinPos = 0, fishPinDir = 1, fishPinSpeed = 2.1;
+var fishGoodMin = 34, fishGoodMax = 66, fishGoldMin = 45, fishGoldMax = 55, usingBaitThisCast = false;
 var targetUser = '', activePMRoom = '', activeXOX = null, activeVillaId = '';
 var ballState = { x: 58, y: 0.45, z: -18, vx: 0, vz: 0 }, matchScore = { red: 0, blue: 0 };
-var camViewMode = 0; // 0: Akıllı (İçeride Baş Arkası, Dışarıda Rahat), 1: Her Zaman Baş Arkası (F5), 2: Kuşbakışı
+var camViewMode = 0, wasInside = false, wasInMkt = false, wasInFish = false, lastCtxKey = '';
+var repFilter = 'open';
+var seenNotices = new Set();
 
 function getCharMeta(id) { return CHAR_TYPES.find(c => c.id === id) || CHAR_TYPES[0]; }
-function isFounderUser(name) { const n = String(name || '').trim().toLowerCase(); return n === 'admin' || n === 'mehmet' || n === 'kurucu'; }
+function isVerifiedAdminName(name) {
+  const low = String(name || '').trim().toLowerCase();
+  return !!(low && verifiedAdmins[low]);
+}
+function canSignAdminActions() { return !!(founderSessionUnlocked && founderPrivKey); }
 function verifyAdminAccess() {
-  if (!me) return false;
-  const low = String(me.name || '').trim().toLowerCase();
-  return !!(me.isFounder || me.isAdmin || isFounderUser(low) || savedAdmins.includes(low));
+  if (canSignAdminActions()) return true;
+  if (me && isVerifiedAdminName(me.name)) return true;
+  return false;
+}
+function updateSigStatusUI() {
+  const el = document.getElementById('admSigStatus'); if (!el) return;
+  if (canSignAdminActions()) {
+    el.style.borderColor = '#22c55e'; el.style.color = '#86efac';
+    el.textContent = '✅ Kriptografik İmza Aktif (ECDSA P-256 + SHA-256)';
+  } else if (verifyAdminAccess()) {
+    el.style.borderColor = '#eab308'; el.style.color = '#fde047';
+    el.textContent = '👁️ Salt-Okunur Yetkili Görünümü (İşlem için /kurucu gerekli)';
+  } else {
+    el.style.borderColor = '#ef4444'; el.style.color = '#fca5a5';
+    el.textContent = '🔒 İmzalı Kurucu Anahtarı Doğrulanmadı';
+  }
 }
 
 function playSfx(type) {
@@ -333,12 +830,11 @@ function playSfx(type) {
     const osc = ctx.createOscillator(), g = ctx.createGain();
     osc.connect(g); g.connect(ctx.destination);
     const t = ctx.currentTime;
-    osc.frequency.setValueAtTime(type === 'coin' ? 760 : 480, t);
+    osc.frequency.setValueAtTime(type === 'coin' ? 760 : (type === 'alert' ? 320 : 480), t);
     g.gain.setValueAtTime(0.06, t);
-    osc.start(t); osc.stop(t + 0.12);
+    osc.start(t); osc.stop(t + 0.14);
   } catch (e) {}
 }
-
 function toggleSound() { soundOn = !soundOn; document.getElementById('sndBtn').textContent = soundOn ? '🔊' : '🔇'; }
 function cycleCameraMode() {
   camViewMode = (camViewMode + 1) % 3;
@@ -346,68 +842,539 @@ function cycleCameraMode() {
   document.getElementById('camBtn').textContent = labels[camViewMode];
   showToast('Kamera: ' + labels[camViewMode]);
 }
-function showToast(msg) { const el = document.getElementById('toast'); el.textContent = msg; el.style.display = 'block'; clearTimeout(window._tT); window._tT = setTimeout(() => { el.style.display = 'none'; }, 2700); }
+function showToast(msg) {
+  const el = document.getElementById('toast'); el.textContent = msg; el.style.display = 'block';
+  clearTimeout(window._tT); window._tT = setTimeout(() => { el.style.display = 'none'; }, 2800);
+}
 function openModal(id) { playSfx('click'); document.getElementById(id).style.display = 'flex'; }
 function closeModal(id) { document.getElementById(id).style.display = 'none'; }
 function updatePtsUI() { safeSet('gk3b_pts', String(pts)); document.getElementById('ptsBadge').textContent = '⭐ ' + pts; }
 function addStars(n) { pts += n; updatePtsUI(); playSfx('coin'); }
 function incQuest(k) { questProg[k] = (questProg[k] || 0) + 1; safeSet('gk3b_quests', JSON.stringify(questProg)); }
 
+// ============================================================
+// CANLI AĞ (MQTT v5 + FLOOD KORUMALI)
+// ============================================================
 let liveClient = null;
 try {
   if (typeof mqtt !== 'undefined') {
-    liveClient = mqtt.connect('wss://broker.emqx.io:8084/mqtt', { clientId: 'gk3b_' + Math.random().toString(16).slice(2, 10), clean: true, reconnectPeriod: 3000 });
+    liveClient = mqtt.connect('wss://broker.emqx.io:8084/mqtt', {
+      clientId: 'gk3b_' + Math.random().toString(16).slice(2, 10),
+      clean: true,
+      reconnectPeriod: 3500
+    });
     liveClient.on('connect', () => {
-      liveClient.subscribe('gk3b/live/players_v3');
-      liveClient.subscribe('gk3b/live/chat_v3');
-      liveClient.subscribe('gk3b/live/ball_v3');
-      liveClient.subscribe('gk3b/live/furn_v3');
-      if (me) syncPos();
+      ['players_v5','chat_v5','ball_v5','furn_v5','bans_v5','admins_v5','notices_v5','reports_v5','repstate_v5']
+        .forEach(t => liveClient.subscribe('gk3b/live/' + t));
+      if (me) syncPos(true);
     });
     liveClient.on('message', (topic, msg) => {
       try {
+        if (msg && msg.length > 4096) return;
         const d = JSON.parse(msg.toString());
-        if (!d) return;
-        if (topic === 'gk3b/live/players_v3' && d.name) { d._live = true; d.ts = Date.now(); onRemotePlayer(d, d.name); }
-        else if (topic === 'gk3b/live/chat_v3' && d.id) renderChatLine(d);
-        else if (topic === 'gk3b/live/ball_v3' && typeof d.x === 'number') { ballState = d; if (d.score) { matchScore = d.score; document.getElementById('scoreRed').textContent = matchScore.red; document.getElementById('scoreBlue').textContent = matchScore.blue; } }
-        else if (topic === 'gk3b/live/furn_v3' && Array.isArray(d.list)) { placedFurn = d.list; renderPlacedFurniture(); }
+        if (!d || typeof d !== 'object') return;
+        if (topic === 'gk3b/live/players_v5' && d.name) {
+          if (!checkRemoteFlood(d.name, 'pos', 350)) return;
+          d._live = true; d.ts = Date.now();
+          if (typeof onRemotePlayer === 'function') onRemotePlayer(d, d.name);
+        } else if (topic === 'gk3b/live/chat_v5' && d.id && d.text) {
+          if (!checkRemoteFlood(d.user || d.devFp, 'chat', 900)) return;
+          d.sys = false; d.isAdmin = isVerifiedAdminName(d.user);
+          if (typeof renderChatLine === 'function') renderChatLine(d);
+        } else if (topic === 'gk3b/live/ball_v5' && typeof d.x === 'number') {
+          if (!checkRemoteFlood(d.by || 'ball', 'ball', 110)) return;
+          ballState = {
+            x: sanitizeCoord(d.x, 42, 74, 58), y: 0.45, z: sanitizeCoord(d.z, -28, -8, -18),
+            vx: sanitizeCoord(d.vx, -1.2, 1.2, 0), vz: sanitizeCoord(d.vz, -1.2, 1.2, 0)
+          };
+          if (d.score && Number.isFinite(d.score.red) && Number.isFinite(d.score.blue)) {
+            matchScore = { red: Math.max(0, Math.floor(d.score.red)), blue: Math.max(0, Math.floor(d.score.blue)) };
+            document.getElementById('scoreRed').textContent = matchScore.red;
+            document.getElementById('scoreBlue').textContent = matchScore.blue;
+          }
+        } else if (topic === 'gk3b/live/furn_v5' && Array.isArray(d.list)) {
+          if (!checkRemoteFlood(d.by || 'furn', 'furn', 1200)) return;
+          placedFurn = d.list.slice(-80);
+          if (typeof renderPlacedFurniture === 'function') renderPlacedFurniture();
+        } else if (topic === 'gk3b/live/bans_v5') {
+          processBanEnvelope(d, true);
+        } else if (topic === 'gk3b/live/admins_v5') {
+          processAdminEnvelope(d, true);
+        } else if (topic === 'gk3b/live/notices_v5') {
+          processNoticeEnvelope(d, true);
+        } else if (topic === 'gk3b/live/reports_v5' && d.id) {
+          if (!checkRemoteFlood(d.devFp || d.reporter, 'report', 4000)) return;
+          applyReportRecord(d, true);
+        } else if (topic === 'gk3b/live/repstate_v5') {
+          processReportStateEnvelope(d);
+        }
       } catch (e) {}
     });
   }
 } catch (e) {}
 
-function syncPos() {
-  if (!me) return;
+async function broadcastSignedPacket(topicSuffix, dbNode, dbKey, payloadObj) {
+  const env = await signFounderPacket(payloadObj);
+  if (!env) { showToast('🔐 İşlem için /kurucu ile özel anahtarını doğrula!'); return null; }
+  try { dbNode.get(dbKey).put(env); } catch (e) {}
+  if (liveClient && liveClient.connected) {
+    try { liveClient.publish('gk3b/live/' + topicSuffix, JSON.stringify(env)); } catch (e) {}
+  }
+  return env;
+}
+
+// ============================================================
+// GİZLİ KURUCU KOMUTLARI (/kurucu ve /kurucukur)
+// ============================================================
+function handleSecretCommand(rawText) {
+  const t = String(rawText || '').trim().toLowerCase();
+  if (t === '/kurucu') { switchFounderTab('unlock'); openModal('modalFounder'); return true; }
+  if (t === '/kurucukur') { switchFounderTab('setup'); openModal('modalFounder'); return true; }
+  return false;
+}
+function switchFounderTab(tab) {
+  document.getElementById('fndPaneUnlock').style.display = tab === 'unlock' ? 'block' : 'none';
+  document.getElementById('fndPaneSetup').style.display = tab === 'setup' ? 'block' : 'none';
+  document.getElementById('fndTabUnlock').classList.toggle('active', tab === 'unlock');
+  document.getElementById('fndTabSetup').classList.toggle('active', tab === 'setup');
+  document.getElementById('fndErr').textContent = '';
+}
+async function generateFounderKeypair() {
+  if (!window.crypto || !crypto.subtle) {
+    showToast('⚠️ Anahtar üretimi için HTTPS (GitHub Pages) bağlantısı gerekli.'); return;
+  }
+  const pair = await crypto.subtle.generateKey({ name: 'ECDSA', namedCurve: 'P-256' }, true, ['sign', 'verify']);
+  const pubJwk = await crypto.subtle.exportKey('jwk', pair.publicKey);
+  const privJwk = await crypto.subtle.exportKey('jwk', pair.privateKey);
+  const pubClean = { kty: pubJwk.kty, crv: pubJwk.crv, x: pubJwk.x, y: pubJwk.y };
+  document.getElementById('fndPubOut').textContent = JSON.stringify(pubClean);
+  document.getElementById('fndPrivOut').textContent = JSON.stringify(privJwk);
+  document.getElementById('fndGenOut').style.display = 'block';
+  document.getElementById('fndSetupMsg').textContent = '✅ AÇIK anahtarı koddaki FOUNDER_PUBLIC_JWK alanına yapıştır; ÖZEL anahtarı güvenli sakla!';
+  if (sea) { try { /* SEA kütüphanesi hazır */ } catch (e) {} }
+}
+async function unlockFounderWithKey() {
+  const err = document.getElementById('fndErr'); err.textContent = '';
+  const raw = document.getElementById('fndPrivInp').value.trim();
+  if (!raw) { err.textContent = 'Özel anahtar JSON metnini yapıştır.'; return; }
+  const pub = await getFounderPublicKey();
+  if (!pub) { err.textContent = 'Kodda FOUNDER_PUBLIC_JWK henüz tanımlı değil. Önce /kurucukur ile üretip koda ekle.'; return; }
+  try {
+    const jwk = JSON.parse(raw);
+    if (!jwk || jwk.kty !== 'EC' || jwk.crv !== 'P-256' || !jwk.d) { err.textContent = 'Geçerli bir ECDSA P-256 özel anahtarı (JWK) değil.'; return; }
+    const priv = await crypto.subtle.importKey('jwk', jwk, { name: 'ECDSA', namedCurve: 'P-256' }, false, ['sign']);
+    const challenge = new TextEncoder().encode('gk3b_verify_' + Date.now());
+    const sig = await crypto.subtle.sign({ name: 'ECDSA', hash: 'SHA-256' }, priv, challenge);
+    const match = await crypto.subtle.verify({ name: 'ECDSA', hash: 'SHA-256' }, pub, sig, challenge);
+    if (!match) { err.textContent = 'Bu özel anahtar, koddaki FOUNDER_PUBLIC_JWK ile eşleşmiyor!'; return; }
+    founderPrivKey = priv;
+    founderSessionUnlocked = true;
+    document.getElementById('fndPrivInp').value = '';
+    if (me) { me.isFounder = true; me.isAdmin = true; }
+    document.getElementById('adminTopBtn').style.display = 'inline-block';
+    updateSigStatusUI(); updateAdminAlertBadges();
+    closeModal('modalFounder');
+    showToast('👑 Kriptografik kurucu oturumu açıldı!');
+  } catch (e) { err.textContent = 'Anahtar doğrulanamadı: geçersiz JSON veya format.'; }
+}
+function lockFounderSession() {
+  founderPrivKey = null;
+  founderSessionUnlocked = false;
+  if (me) { me.isFounder = false; me.isAdmin = isVerifiedAdminName(me.name); }
+  if (!verifyAdminAccess()) document.getElementById('adminTopBtn').style.display = 'none';
+  updateSigStatusUI(); closeModal('modalAdmin');
+  showToast('🔒 Yönetim oturumu kapatıldı.');
+}
+
+// ============================================================
+// İMZALI BAN SİSTEMİ (KULLANICI + CİHAZ ID + PARMAK İZİ)
+// ============================================================
+function checkActiveBan(name) {
+  const low = String(name || '').trim().toLowerCase();
+  const now = Date.now();
+  const list = Object.values(bannedList);
+  for (const rec of list) {
+    if (!rec || !rec.active) continue;
+    if (Number(rec.until) > 0 && now >= Number(rec.until)) continue;
+    if (low && rec.user && rec.user === low) return rec;
+    if (rec.deviceId && deviceId && rec.deviceId === deviceId) return rec;
+    if (rec.deviceFp && deviceFp && deviceFp !== 'fp_pending' && rec.deviceFp === deviceFp) return rec;
+  }
+  return null;
+}
+function applyVerifiedBanRecord(data, env) {
+  if (!data || !data.id) return;
+  const id = String(data.id);
+  const prev = bannedList[id];
+  const ts = Number(data.ts || 0);
+  if (prev && Number(prev.ts || 0) >= ts) return;
+  const rec = {
+    id,
+    user: String(data.user || '').trim().toLowerCase(),
+    displayName: String(data.displayName || data.user || 'Cihaz').slice(0, 24),
+    deviceId: String(data.deviceId || '').slice(0, 48),
+    deviceFp: String(data.deviceFp || '').slice(0, 48),
+    active: !!data.active,
+    reason: String(data.reason || 'Kural ihlali').slice(0, 90),
+    until: Number(data.until || 0),
+    by: String(data.by || 'Kurucu').slice(0, 24),
+    ts
+  };
+  bannedList[id] = rec;
+  if (env) {
+    bannedEnvs[id] = env;
+    safeSet('gk3b_ban_envs_v5', JSON.stringify(bannedEnvs));
+  }
+  const hit = checkActiveBan(me ? me.name : '');
+  if (hit && !canSignAdminActions() && me) enforceBanIfMe(hit);
+  renderBanList();
+}
+async function processBanEnvelope(env) {
+  const data = await verifySignedPacket(env, 'ban');
+  if (!data) return;
+  applyVerifiedBanRecord(data, env);
+}
+function enforceBanIfMe(rec) {
+  if (myMesh && typeof scene !== 'undefined' && scene) { scene.remove(myMesh); myMesh = null; }
+  me = null;
+  document.querySelectorAll('.modal').forEach(m => m.style.display = 'none');
+  document.getElementById('banScreenUser').innerHTML = '<b>Oyuncu:</b> ' + esc(rec.displayName || rec.user || 'Bilinmiyor');
+  document.getElementById('banScreenReason').innerHTML = '<b>Sebep:</b> ' + esc(rec.reason || 'Kural ihlali');
+  document.getElementById('banScreenDur').innerHTML = '<b>Süre:</b> ' + esc(fmtRemaining(rec.until));
+  document.getElementById('banScreenBy').innerHTML = '<b>Yetkili:</b> ' + esc(rec.by || 'Kurucu');
+  document.getElementById('banScreenDev').textContent = (rec.deviceFp || rec.deviceId) ? ('Cihaz Engeli: ' + (rec.deviceFp || rec.deviceId)) : '';
+  document.getElementById('banScreen').style.display = 'flex';
+  playSfx('alert');
+}
+function returnFromBan() {
+  document.getElementById('banScreen').style.display = 'none';
+  document.getElementById('adminTopBtn').style.display = 'none';
+  document.getElementById('stepLobby').style.display = 'none';
+  document.getElementById('stepAuth').style.display = 'block';
+  document.getElementById('auth').style.display = 'flex';
+}
+async function banPlayerUser() {
+  if (!canSignAdminActions()) { showToast('🔐 Yasaklama için /kurucu ile özel anahtarını doğrula!'); return; }
+  const raw = document.getElementById('admBanInp').value.trim();
+  const low = raw.toLowerCase();
+  const manualDev = document.getElementById('admBanDevIdInp').value.trim();
+  const banDevice = document.getElementById('admBanDevice').checked;
+  if (!low && !manualDev) { showToast('⚠️ Kullanıcı adı veya cihaz ID gir.'); return; }
+  const rem = low ? othersData[low] : null;
+  let targetDevId = '', targetDevFp = '';
+  if (banDevice) {
+    if (manualDev.startsWith('fp_')) targetDevFp = manualDev;
+    else if (manualDev) targetDevId = manualDev;
+    if (rem) {
+      if (!targetDevId && rem.devId) targetDevId = String(rem.devId);
+      if (!targetDevFp && rem.devFp) targetDevFp = String(rem.devFp);
+    }
+  }
+  const durMs = Number(document.getElementById('admBanDur').value || 0);
+  const reason = document.getElementById('admBanReasonInp').value.trim() || 'Kural ihlali';
+  const banId = low ? ('u_' + low.replace(/[^a-z0-9]/g, '_')) : ('d_' + (targetDevFp || targetDevId).replace(/[^a-z0-9_]/g, '').slice(0, 22));
   const payload = {
-    name: me.name, charType: me.charType, color: me.color, isAdmin: !!me.isAdmin, isFounder: !!me.isFounder,
+    type: 'ban', id: banId, user: low, displayName: raw || targetDevFp || targetDevId,
+    deviceId: targetDevId, deviceFp: targetDevFp, active: true, reason,
+    until: durMs > 0 ? Date.now() + durMs : 0, by: me ? me.name : 'Kurucu', ts: Date.now()
+  };
+  const env = await broadcastSignedPacket('bans_v5', bansDB, banId, payload);
+  if (!env) return;
+  applyVerifiedBanRecord(payload, env);
+  await broadcastSignedNotice(`${payload.displayName} yasaklandı (${durMs > 0 ? fmtRemaining(payload.until) : 'Kalıcı'}). Sebep: ${reason}`);
+  document.getElementById('admBanInp').value = '';
+  document.getElementById('admBanDevIdInp').value = '';
+  document.getElementById('admBanReasonInp').value = '';
+  showToast('🚫 İmzalı yasak yayınlandı!');
+}
+async function unbanUser(banId) {
+  if (!canSignAdminActions()) { showToast('🔐 Kaldırmak için /kurucu ile özel anahtarını doğrula!'); return; }
+  const prev = bannedList[banId]; if (!prev) return;
+  const payload = {
+    type: 'ban', id: banId, user: prev.user, displayName: prev.displayName,
+    deviceId: prev.deviceId, deviceFp: prev.deviceFp, active: false, reason: '', until: 0,
+    by: me ? me.name : 'Kurucu', ts: Date.now()
+  };
+  const env = await broadcastSignedPacket('bans_v5', bansDB, banId, payload);
+  if (!env) return;
+  applyVerifiedBanRecord(payload, env);
+  showToast('✅ ' + prev.displayName + ' yasağı kaldırıldı.');
+}
+function renderBanList() {
+  const wrap = document.getElementById('banListWrap'); if (!wrap) return;
+  const active = Object.values(bannedList).filter(b => b && b.active && (Number(b.until) === 0 || Date.now() < Number(b.until)));
+  if (!active.length) { wrap.innerHTML = '<div style="font-size:11.5px;color:#94a3b8">İmzalı kara listede aktif yasak yok.</div>'; return; }
+  active.sort((a, b) => (b.ts || 0) - (a.ts || 0));
+  wrap.innerHTML = active.map(b =>
+    `<div class="ban-card">
+      <div class="rep-head"><span>🚫 ${esc(b.displayName)}</span><span class="rep-tag">${esc(fmtRemaining(b.until))}</span></div>
+      <div class="rep-meta">Sebep: ${esc(b.reason)} • Yetkili: ${esc(b.by)}${(b.deviceFp || b.deviceId) ? '<br>Cihaz: ' + esc(b.deviceFp || b.deviceId) : ''}</div>
+      <div class="rep-actions"><button type="button" class="mini-btn mini-ok" data-id="${esc(b.id)}" onclick="unbanUser(this.dataset.id)">✅ Yasağı Kaldır</button></div>
+    </div>`
+  ).join('');
+}
+
+// ============================================================
+// İMZALI YETKİLİ & DUYURU İŞLEMLERİ
+// ============================================================
+async function processAdminEnvelope(env) {
+  const data = await verifySignedPacket(env, 'admin_grant');
+  if (!data || !data.user) return;
+  const low = String(data.user).trim().toLowerCase();
+  if (data.active) {
+    verifiedAdmins[low] = true;
+    verifiedAdminEnvs[low] = env;
+    safeSet('gk3b_admin_envs_v5', JSON.stringify(verifiedAdminEnvs));
+    if (me && me.name.toLowerCase() === low) {
+      me.isAdmin = true;
+      document.getElementById('adminTopBtn').style.display = 'inline-block';
+      updateSigStatusUI();
+    }
+  } else {
+    delete verifiedAdmins[low];
+    delete verifiedAdminEnvs[low];
+    safeSet('gk3b_admin_envs_v5', JSON.stringify(verifiedAdminEnvs));
+  }
+}
+async function addAdminUser() {
+  if (!canSignAdminActions()) { showToast('🔐 Yetki vermek için /kurucu ile özel anahtarını doğrula!'); return; }
+  const low = document.getElementById('admUserInp').value.trim().toLowerCase();
+  if (!low) return;
+  const payload = { type: 'admin_grant', user: low, active: true, by: me ? me.name : 'Kurucu', ts: Date.now() };
+  const env = await broadcastSignedPacket('admins_v5', adminsDB, low, payload);
+  if (!env) return;
+  verifiedAdmins[low] = true; verifiedAdminEnvs[low] = env;
+  safeSet('gk3b_admin_envs_v5', JSON.stringify(verifiedAdminEnvs));
+  document.getElementById('admUserInp').value = '';
+  showToast('👑 ' + low + ' imzalı olarak yetkili eklendi!');
+}
+async function broadcastSignedNotice(text) {
+  const id = 'n_' + Date.now() + '_' + Math.random().toString(16).slice(2, 6);
+  const payload = { type: 'notice', id, user: me ? me.name : 'Yönetim', text: String(text || '').slice(0, 150), ts: Date.now() };
+  const env = await broadcastSignedPacket('notices_v5', noticesDB, id, payload);
+  if (env) renderSignedNotice(payload);
+  return env;
+}
+function renderSignedNotice(data) {
+  if (!data || !data.id || seenNotices.has(data.id)) return;
+  seenNotices.add(data.id);
+  if (typeof renderChatLine === 'function') {
+    renderChatLine({ id: data.id, user: '📢 DUYURU (' + data.user + ')', text: data.text, sys: true, isAdmin: true });
+  }
+}
+async function processNoticeEnvelope(env) {
+  const data = await verifySignedPacket(env, 'notice');
+  if (!data) return;
+  renderSignedNotice(data);
+}
+async function sendAdminNotice() {
+  if (!canSignAdminActions()) { showToast('🔐 Duyuru için /kurucu ile özel anahtarını doğrula!'); return; }
+  const t = document.getElementById('admNoticeInp').value.trim(); if (!t) return;
+  document.getElementById('admNoticeInp').value = '';
+  await broadcastSignedNotice(t);
+  closeModal('modalAdmin');
+}
+function openAdminModal() {
+  if (!verifyAdminAccess()) { showToast('🚫 Yetki için /kurucu ile anahtar doğrulanmalı!'); return; }
+  updateSigStatusUI(); updateAdminAlertBadges(); renderBanList(); renderReportList();
+  openModal('modalAdmin');
+}
+
+// ============================================================
+// ŞİKAYET KUTUSU (FLOOD KORUMALI + İMZALI DURUM GÜNCELLEME)
+// ============================================================
+function openReportModal(presetTarget) {
+  if (!me) { showToast('Önce şehre giriş yapmalısın.'); return; }
+  document.getElementById('repTarget').value = presetTarget || '';
+  document.getElementById('repDesc').value = '';
+  document.getElementById('repCat').selectedIndex = 0;
+  document.getElementById('repErr').textContent = '';
+  openModal('modalReport');
+}
+function submitReport() {
+  if (!me) return;
+  const err = document.getElementById('repErr'); err.textContent = '';
+  const rl = checkRateLimit('report', 15000, 4, 300000);
+  if (!rl.ok) { err.textContent = 'Yeni şikayet için ' + Math.ceil(rl.waitMs / 1000) + ' saniye bekle.'; return; }
+  const target = document.getElementById('repTarget').value.trim().slice(0, 20) || 'Genel';
+  const cat = document.getElementById('repCat').value;
+  const msg = document.getElementById('repDesc').value.trim().slice(0, 220);
+  if (msg.length < 4) { err.textContent = 'Lütfen olayı en az 4 karakterle anlat.'; return; }
+  const now = Date.now();
+  const lowT = target.toLowerCase();
+  const tDev = othersData[lowT] ? (othersData[lowT].devFp || othersData[lowT].devId || '') : '';
+  const rep = {
+    id: 'r_' + now + '_' + Math.random().toString(16).slice(2, 7),
+    reporter: me.name, devFp: deviceFp, target, targetDev: tDev, cat, msg, ts: now
+  };
+  applyReportRecord(rep, false);
+  try { reportsDB.get(rep.id).put(rep); } catch (e) {}
+  if (liveClient && liveClient.connected) { try { liveClient.publish('gk3b/live/reports_v5', JSON.stringify(rep)); } catch (e) {} }
+  closeModal('modalReport');
+  showToast('📨 Şikayetin Yönetim Kutusuna iletildi!');
+}
+function getReportStatus(id) {
+  return (reportAdminStates[id] && reportAdminStates[id].status) ? reportAdminStates[id].status : 'open';
+}
+function applyReportRecord(rep, notifyAdmin) {
+  if (!rep || !rep.id || !rep.msg) return;
+  const id = String(rep.id).slice(0, 40);
+  const prev = reportsMap[id];
+  if (prev) return;
+  reportsMap[id] = {
+    id, reporter: String(rep.reporter || 'Oyuncu').slice(0, 20),
+    target: String(rep.target || 'Genel').slice(0, 20),
+    targetDev: String(rep.targetDev || '').slice(0, 48),
+    cat: String(rep.cat || 'Diğer').slice(0, 30),
+    msg: String(rep.msg).slice(0, 220),
+    ts: Number(rep.ts || Date.now())
+  };
+  const keys = Object.keys(reportsMap);
+  if (keys.length > 80) {
+    keys.sort((a, b) => (reportsMap[a].ts || 0) - (reportsMap[b].ts || 0));
+    keys.slice(0, keys.length - 80).forEach(k => delete reportsMap[k]);
+  }
+  safeSet('gk3b_reports_v5', JSON.stringify(reportsMap));
+  updateAdminAlertBadges(); renderReportList();
+  if (notifyAdmin && getReportStatus(id) === 'open' && verifyAdminAccess() && me && reportsMap[id].reporter !== me.name && Date.now() - reportsMap[id].ts < 15000) {
+    playSfx('alert');
+    showToast('📬 Yeni şikayet: ' + reportsMap[id].target + ' (' + reportsMap[id].cat + ')');
+  }
+}
+async function processReportStateEnvelope(env) {
+  const data = await verifySignedPacket(env, 'rep_state');
+  if (!data || !data.repId) return;
+  const prev = reportAdminStates[data.repId];
+  if (prev && Number(prev.ts || 0) >= Number(data.ts || 0)) return;
+  reportAdminStates[data.repId] = { status: String(data.status || 'open'), ts: Number(data.ts || Date.now()), env };
+  safeSet('gk3b_repstate_v5', JSON.stringify(reportAdminStates));
+  updateAdminAlertBadges(); renderReportList();
+}
+function updateAdminAlertBadges() {
+  const openCount = Object.values(reportsMap).filter(r => r && getReportStatus(r.id) === 'open').length;
+  ['admAlertBadge','admRepTabBadge'].forEach(id => {
+    const el = document.getElementById(id); if (!el) return;
+    el.textContent = openCount;
+    el.style.display = openCount > 0 ? 'inline-block' : 'none';
+  });
+}
+function setReportFilter(f) {
+  repFilter = f;
+  document.getElementById('repFiltOpen').className = f === 'open' ? 'mini-btn' : 'mini-btn mini-gray';
+  document.getElementById('repFiltAll').className = f === 'all' ? 'mini-btn' : 'mini-btn mini-gray';
+  renderReportList();
+}
+function renderReportList() {
+  const wrap = document.getElementById('reportListWrap'); if (!wrap) return;
+  const list = Object.values(reportsMap)
+    .filter(r => { const st = getReportStatus(r.id); return st !== 'deleted' && (repFilter === 'all' ? true : st === 'open'); })
+    .sort((a, b) => (b.ts || 0) - (a.ts || 0));
+  if (!list.length) {
+    wrap.innerHTML = `<div style="font-size:12px;color:#94a3b8;padding:10px">${repFilter === 'open' ? '🎉 Açık şikayet yok!' : 'Henüz şikayet kaydı yok.'}</div>`;
+    return;
+  }
+  wrap.innerHTML = list.map(r => {
+    const st = getReportStatus(r.id);
+    const canBan = r.target && r.target !== 'Genel';
+    return `<div class="rep-card ${st === 'resolved' ? 'resolved' : ''}">
+      <div class="rep-head"><span>🎯 ${esc(r.target)}</span><span class="rep-tag">${esc(r.cat)}</span></div>
+      <div class="rep-meta">Bildiren: <b>${esc(r.reporter)}</b> • ${esc(fmtTime(r.ts))} • ${st === 'resolved' ? '✅ Çözüldü' : '🔴 Açık'}</div>
+      <div class="rep-msg">${esc(r.msg)}</div>
+      <div class="rep-actions">
+        ${canBan ? `<button type="button" class="mini-btn mini-red" data-id="${esc(r.id)}" onclick="quickBanFromReport(this.dataset.id)">🚫 Banla</button>` : ''}
+        ${st === 'open' ? `<button type="button" class="mini-btn mini-ok" data-id="${esc(r.id)}" onclick="resolveReport(this.dataset.id)">✅ Çözüldü</button>` : ''}
+        <button type="button" class="mini-btn mini-gray" data-id="${esc(r.id)}" onclick="deleteReport(this.dataset.id)">🗑️ Sil</button>
+      </div>
+    </div>`;
+  }).join('');
+}
+async function resolveReport(id) {
+  if (!canSignAdminActions() || !reportsMap[id]) { showToast('🔐 İşlem için /kurucu gerekli.'); return; }
+  const payload = { type: 'rep_state', repId: id, status: 'resolved', ts: Date.now() };
+  const env = await broadcastSignedPacket('repstate_v5', repStateDB, id, payload);
+  if (!env) return;
+  reportAdminStates[id] = { status: 'resolved', ts: payload.ts, env };
+  safeSet('gk3b_repstate_v5', JSON.stringify(reportAdminStates));
+  updateAdminAlertBadges(); renderReportList();
+  showToast('✅ Şikayet çözüldü.');
+}
+async function deleteReport(id) {
+  if (!canSignAdminActions() || !reportsMap[id]) { showToast('🔐 İşlem için /kurucu gerekli.'); return; }
+  const payload = { type: 'rep_state', repId: id, status: 'deleted', ts: Date.now() };
+  const env = await broadcastSignedPacket('repstate_v5', repStateDB, id, payload);
+  if (!env) return;
+  reportAdminStates[id] = { status: 'deleted', ts: payload.ts, env };
+  safeSet('gk3b_repstate_v5', JSON.stringify(reportAdminStates));
+  updateAdminAlertBadges(); renderReportList();
+  showToast('🗑️ Şikayet silindi.');
+}
+function quickBanFromReport(id) {
+  const r = reportsMap[id]; if (!r || !canSignAdminActions()) { showToast('🔐 Yasaklama için /kurucu gerekli.'); return; }
+  switchAdminTab('ban');
+  document.getElementById('admBanInp').value = r.target;
+  document.getElementById('admBanDevIdInp').value = r.targetDev || '';
+  document.getElementById('admBanReasonInp').value = 'Şikayet: ' + r.cat;
+  showToast('⏳ Süre seçip "Yasakla" butonuna bas.');
+}
+function switchAdminTab(tab) {
+  ['gen','ban','rep'].forEach(t => {
+    document.getElementById('admTab' + t[0].toUpperCase() + t.slice(1)).style.display = (t === tab) ? 'block' : 'none';
+    document.getElementById('admBtn' + t[0].toUpperCase() + t.slice(1)).classList.toggle('active', t === tab);
+  });
+  if (tab === 'ban') renderBanList();
+  if (tab === 'rep') renderReportList();
+}
+
+// Önbellekteki imzalı kayıtları yeniden doğrula ve ağdan dinle
+Object.values(bannedEnvs).forEach(env => processBanEnvelope(env));
+Object.values(verifiedAdminEnvs).forEach(env => processAdminEnvelope(env));
+Object.values(reportAdminStates).forEach(st => { if (st && st.env) processReportStateEnvelope(st.env); });
+try { bansDB.map().on(env => { if (env && env.payload) processBanEnvelope(env); }); } catch (e) {}
+try { adminsDB.map().on(env => { if (env && env.payload) processAdminEnvelope(env); }); } catch (e) {}
+try { noticesDB.map().on(env => { if (env && env.payload) processNoticeEnvelope(env); }); } catch (e) {}
+try { repStateDB.map().on(env => { if (env && env.payload) processReportStateEnvelope(env); }); } catch (e) {}
+try { reportsDB.map().on((d, k) => { if (d && d.msg) applyReportRecord({ ...d, id: d.id || k }, true); }); } catch (e) {}
+updateAdminAlertBadges();
+
+// ============================================================
+// KONUM EŞİTLEME (THROTTLE + CİHAZ KİMLİĞİ)
+// ============================================================
+function syncPos(force) {
+  if (!me) return;
+  if (!force && !checkRateLimit('pos', 450).ok) return;
+  const payload = {
+    name: me.name, charType: me.charType, color: me.color,
     hat: equipped.hat || '', wing: equipped.wing || '', pet: equipped.pet || '',
+    devId: deviceId, devFp: deviceFp,
     x: Math.round(me.x * 100) / 100, y: Math.round((me.y || 0) * 100) / 100, z: Math.round(me.z * 100) / 100,
     rotY: Math.round((me.rotY || 0) * 100) / 100, emote: currentEmote || '',
     zone: typeof getZoneName === 'function' ? getZoneName() : 'Meydan', ts: Date.now()
   };
   try { playersDB.get(me.name).put(payload); } catch (e) {}
-  if (liveClient && liveClient.connected) { try { liveClient.publish('gk3b/live/players_v3', JSON.stringify(payload)); } catch (e) {} }
+  if (liveClient && liveClient.connected) { try { liveClient.publish('gk3b/live/players_v5', JSON.stringify(payload)); } catch (e) {} }
 }
 setInterval(() => {
   if (!me) return;
-  syncPos();
+  const b = checkActiveBan(me.name);
+  if (b && !canSignAdminActions()) { enforceBanIfMe(b); return; }
+  syncPos(false);
   const now = Date.now();
   Object.keys(othersData).forEach(k => {
     if (othersData[k] && now - (othersData[k]._localSeen || now) > 12000) {
       delete othersData[k];
-      if (otherMeshes[k] && scene) { scene.remove(otherMeshes[k]); delete otherMeshes[k]; }
+      if (otherMeshes[k] && typeof scene !== 'undefined' && scene) { scene.remove(otherMeshes[k]); delete otherMeshes[k]; }
       updateOnlineCount();
     }
   });
 }, 1000);
 function updateOnlineCount() { document.getElementById('onlineBtn').textContent = '👥 ' + (1 + Object.keys(othersData).length) + ' • Kim Nerede?'; }
-
-// 6 FARKLI MESLEK 3B KARAKTER + ADMİN KRALİYET GÖRÜNÜMÜ & SÜSLÜ YAZI TİPİ
+// === PARÇA 2/3 SONU (Parça 3/3 hemen bunun altına yapıştırılacak) ===// ============================================================
+// 6 FARKLI 3B KARAKTER + YETKİLİ KRALİYET GÖRÜNÜMÜ
+// ============================================================
 function buildCharacterMesh(cfg) {
   if (typeof THREE === 'undefined') return null;
   const grp = new THREE.Group();
-  const isAdm = !!(cfg.isAdmin || cfg.isFounder || isFounderUser(cfg.name));
+  const isAdm = !!(cfg.isAdmin || cfg.isFounder || isVerifiedAdminName(cfg.name));
   const role = cfg.charType || 'hunter';
   const colHex = isAdm ? '#b91c1c' : (cfg.color || '#38bdf8');
   const bodyMat = new THREE.MeshStandardMaterial({ color: colHex, roughness: 0.42 });
@@ -420,7 +1387,6 @@ function buildCharacterMesh(cfg) {
 
   const torso = new THREE.Mesh(new THREE.BoxGeometry(0.84, 1.0, 0.46), bodyMat); torso.position.y = 1.25;
   const head = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.62, 0.62), skinMat); head.position.y = 2.12;
-  // Saç (arkadan bakıldığında kafa arkası çok net belli olsun)
   const hairBack = new THREE.Mesh(new THREE.BoxGeometry(0.65, 0.56, 0.14), hairMat); hairBack.position.set(0, 2.16, -0.27);
   const hairTop = new THREE.Mesh(new THREE.BoxGeometry(0.65, 0.14, 0.65), hairMat); hairTop.position.set(0, 2.43, 0);
   const eyeMat = new THREE.MeshBasicMaterial({ color: isAdm ? 0xdc2626 : 0x0f172a });
@@ -434,69 +1400,65 @@ function buildCharacterMesh(cfg) {
 
   const roleGrp = new THREE.Group();
   if (role === 'baker') {
-    const toqueBase = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.32, 0.24, 14), whiteMat); toqueBase.position.y = 2.55;
-    const toqueTop = new THREE.Mesh(new THREE.SphereGeometry(0.42, 14, 12), whiteMat); toqueTop.position.y = 2.78;
-    const apron = new THREE.Mesh(new THREE.BoxGeometry(0.76, 0.82, 0.06), whiteMat); apron.position.set(0, 1.18, 0.25);
-    roleGrp.add(toqueBase, toqueTop, apron);
+    const tB = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.32, 0.24, 14), whiteMat); tB.position.y = 2.55;
+    const tT = new THREE.Mesh(new THREE.SphereGeometry(0.42, 14, 12), whiteMat); tT.position.y = 2.78;
+    const ap = new THREE.Mesh(new THREE.BoxGeometry(0.76, 0.82, 0.06), whiteMat); ap.position.set(0, 1.18, 0.25);
+    roleGrp.add(tB, tT, ap);
   } else if (role === 'knight') {
-    const helm = new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.42, 0.68), silverMat); helm.position.y = 2.32;
-    const shield = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.36, 0.08, 12), silverMat); shield.rotation.x = Math.PI / 2; shield.position.set(-0.75, 1.25, 0.15);
-    const sword = new THREE.Mesh(new THREE.BoxGeometry(0.1, 1.3, 0.06), silverMat); sword.position.set(0, 1.48, -0.32); sword.rotation.z = 0.45;
-    roleGrp.add(helm, shield, sword);
+    const hm = new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.42, 0.68), silverMat); hm.position.y = 2.32;
+    const sh = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.36, 0.08, 12), silverMat); sh.rotation.x = Math.PI / 2; sh.position.set(-0.75, 1.25, 0.15);
+    const sw = new THREE.Mesh(new THREE.BoxGeometry(0.1, 1.3, 0.06), silverMat); sw.position.set(0, 1.48, -0.32); sw.rotation.z = 0.45;
+    roleGrp.add(hm, sh, sw);
   } else if (role === 'mage') {
-    const brim = new THREE.Mesh(new THREE.CylinderGeometry(0.56, 0.56, 0.06, 16), new THREE.MeshStandardMaterial({ color: 0x6b21a8 })); brim.position.y = 2.48;
-    const cone = new THREE.Mesh(new THREE.ConeGeometry(0.38, 0.8, 14), new THREE.MeshStandardMaterial({ color: 0x7e22ce })); cone.position.y = 2.88;
-    const staff = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 1.75, 8), new THREE.MeshStandardMaterial({ color: 0x78350f })); staff.position.set(0.76, 1.15, 0.2);
-    const orb = new THREE.Mesh(new THREE.SphereGeometry(0.15, 10, 10), new THREE.MeshBasicMaterial({ color: 0x38bdf8 })); orb.position.set(0.76, 2.08, 0.2);
-    roleGrp.add(brim, cone, staff, orb);
+    const br = new THREE.Mesh(new THREE.CylinderGeometry(0.56, 0.56, 0.06, 16), new THREE.MeshStandardMaterial({ color: 0x6b21a8 })); br.position.y = 2.48;
+    const cn = new THREE.Mesh(new THREE.ConeGeometry(0.38, 0.8, 14), new THREE.MeshStandardMaterial({ color: 0x7e22ce })); cn.position.y = 2.88;
+    const st = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 1.75, 8), new THREE.MeshStandardMaterial({ color: 0x78350f })); st.position.set(0.76, 1.15, 0.2);
+    const ob = new THREE.Mesh(new THREE.SphereGeometry(0.15, 10, 10), new THREE.MeshBasicMaterial({ color: 0x38bdf8 })); ob.position.set(0.76, 2.08, 0.2);
+    roleGrp.add(br, cn, st, ob);
   } else if (role === 'fisher') {
-    const fHat = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.54, 0.26, 14), new THREE.MeshStandardMaterial({ color: 0xfacc15 })); fHat.position.y = 2.52;
-    const rod = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.04, 1.9, 8), new THREE.MeshStandardMaterial({ color: 0x92400e })); rod.position.set(0.72, 1.45, 0.45); rod.rotation.x = 0.65;
-    roleGrp.add(fHat, rod);
+    const fh = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.54, 0.26, 14), new THREE.MeshStandardMaterial({ color: 0xfacc15 })); fh.position.y = 2.52;
+    const rd = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.04, 1.9, 8), new THREE.MeshStandardMaterial({ color: 0x92400e })); rd.position.set(0.72, 1.45, 0.45); rd.rotation.x = 0.65;
+    roleGrp.add(fh, rd);
   } else if (role === 'gamer') {
-    const band = new THREE.Mesh(new THREE.TorusGeometry(0.37, 0.055, 8, 16, Math.PI), new THREE.MeshBasicMaterial({ color: 0x38bdf8 })); band.position.y = 2.34;
-    const earL = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.15, 0.11, 12), new THREE.MeshBasicMaterial({ color: 0xec4899 })); earL.rotation.z = Math.PI / 2; earL.position.set(-0.36, 2.15, 0);
-    const earR = earL.clone(); earR.position.set(0.36, 2.15, 0);
-    const pack = new THREE.Mesh(new THREE.BoxGeometry(0.58, 0.7, 0.3), new THREE.MeshStandardMaterial({ color: 0x0284c7 })); pack.position.set(0, 1.3, -0.35);
-    roleGrp.add(band, earL, earR, pack);
+    const bd = new THREE.Mesh(new THREE.TorusGeometry(0.37, 0.055, 8, 16, Math.PI), new THREE.MeshBasicMaterial({ color: 0x38bdf8 })); bd.position.y = 2.34;
+    const eL = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.15, 0.11, 12), new THREE.MeshBasicMaterial({ color: 0xec4899 })); eL.rotation.z = Math.PI / 2; eL.position.set(-0.36, 2.15, 0);
+    const eR = eL.clone(); eR.position.set(0.36, 2.15, 0);
+    const pk = new THREE.Mesh(new THREE.BoxGeometry(0.58, 0.7, 0.3), new THREE.MeshStandardMaterial({ color: 0x0284c7 })); pk.position.set(0, 1.3, -0.35);
+    roleGrp.add(bd, eL, eR, pk);
   } else {
-    const hood = new THREE.Mesh(new THREE.ConeGeometry(0.43, 0.48, 10), new THREE.MeshStandardMaterial({ color: 0x15803d })); hood.position.y = 2.62;
-    const quiver = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.1, 0.85, 8), new THREE.MeshStandardMaterial({ color: 0x78350f })); quiver.position.set(-0.15, 1.42, -0.32); quiver.rotation.z = -0.3;
-    const bow = new THREE.Mesh(new THREE.TorusGeometry(0.54, 0.035, 8, 16, Math.PI), new THREE.MeshStandardMaterial({ color: 0x92400e })); bow.position.set(0.1, 1.35, -0.34); bow.rotation.z = -Math.PI / 2;
-    roleGrp.add(hood, quiver, bow);
+    const hd = new THREE.Mesh(new THREE.ConeGeometry(0.43, 0.48, 10), new THREE.MeshStandardMaterial({ color: 0x15803d })); hd.position.y = 2.62;
+    const qv = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.1, 0.85, 8), new THREE.MeshStandardMaterial({ color: 0x78350f })); qv.position.set(-0.15, 1.42, -0.32); qv.rotation.z = -0.3;
+    const bw = new THREE.Mesh(new THREE.TorusGeometry(0.54, 0.035, 8, 16, Math.PI), new THREE.MeshStandardMaterial({ color: 0x92400e })); bw.position.set(0.1, 1.35, -0.34); bw.rotation.z = -Math.PI / 2;
+    roleGrp.add(hd, qv, bw);
   }
   grp.add(roleGrp);
 
-  // ADMİN ÖZEL KRALİYET PELERİNİ, ALTIN OMUZLUKLAR VE HALE
   if (isAdm) {
     const cape = new THREE.Mesh(new THREE.BoxGeometry(0.9, 1.22, 0.07), new THREE.MeshStandardMaterial({ color: 0x7f1d1d }));
     cape.position.set(0, 1.15, -0.3); cape.rotation.x = 0.14;
-    const pauldronL = new THREE.Mesh(new THREE.SphereGeometry(0.22, 10, 10), goldMat); pauldronL.position.set(-0.56, 1.72, 0);
-    const pauldronR = pauldronL.clone(); pauldronR.position.set(0.56, 1.72, 0);
+    const pL = new THREE.Mesh(new THREE.SphereGeometry(0.22, 10, 10), goldMat); pL.position.set(-0.56, 1.72, 0);
+    const pR = pL.clone(); pR.position.set(0.56, 1.72, 0);
     const aura = new THREE.Mesh(new THREE.RingGeometry(0.65, 0.82, 28), goldMat);
     aura.rotation.x = -Math.PI / 2; aura.position.y = 0.04;
-    grp.add(cape, pauldronL, pauldronR, aura);
+    grp.add(cape, pL, pR, aura);
   }
 
-  grp.userData = { legL, legR, armL, armR, cosGroup: new THREE.Group(), petMesh: null };
+  grp.userData = { legL, legR, armL, armR, cosGroup: new THREE.Group(), petMesh: null, isAdmBuilt: isAdm };
   grp.add(grp.userData.cosGroup);
 
   if (cfg.name) {
     const nc = document.createElement('canvas'); nc.width = 360; nc.height = 84;
     const ng = nc.getContext('2d');
+    const safeLabel = String(cfg.name).slice(0, 20);
     if (isAdm) {
-      ng.fillStyle = 'rgba(69, 10, 10, 0.94)'; ng.fillRect(8, 10, 344, 62);
+      ng.fillStyle = 'rgba(69,10,10,0.94)'; ng.fillRect(8, 10, 344, 62);
       ng.strokeStyle = '#facc15'; ng.lineWidth = 4; ng.strokeRect(8, 10, 344, 62);
-      ng.fillStyle = '#fde047';
-      ng.font = 'italic bold 25px Georgia, "Times New Roman", serif';
-      ng.textAlign = 'center';
-      ng.fillText('꧁👑 ' + cfg.name + ' 👑꧂', 180, 49);
+      ng.fillStyle = '#fde047'; ng.font = 'italic bold 25px Georgia, "Times New Roman", serif'; ng.textAlign = 'center';
+      ng.fillText('꧁👑 ' + safeLabel + ' 👑꧂', 180, 49);
     } else {
-      ng.fillStyle = 'rgba(15, 23, 42, 0.8)'; ng.fillRect(34, 16, 292, 48);
-      ng.fillStyle = '#ffffff';
-      ng.font = 'bold 21px "Segoe UI", sans-serif';
-      ng.textAlign = 'center';
-      ng.fillText(cfg.name, 180, 47);
+      ng.fillStyle = 'rgba(15,23,42,0.8)'; ng.fillRect(34, 16, 292, 48);
+      ng.fillStyle = '#ffffff'; ng.font = 'bold 21px "Segoe UI", sans-serif'; ng.textAlign = 'center';
+      ng.fillText(safeLabel, 180, 47);
     }
     const spr = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(nc), transparent: true }));
     spr.position.y = 3.2; spr.scale.set(isAdm ? 2.85 : 2.25, 0.64, 1);
@@ -512,16 +1474,16 @@ function updateCharacterCosmetics(grp, cfg) {
   while (cg.children.length) cg.remove(cg.children[0]);
   grp.userData.petMesh = null;
   if (cfg.isAdmin || cfg.isFounder || cfg.hat === 'hat_crown') {
-    const crown = new THREE.Mesh(new THREE.CylinderGeometry(0.36, 0.29, 0.28, 8), new THREE.MeshBasicMaterial({ color: 0xfacc15 }));
-    crown.position.y = 2.66; cg.add(crown);
+    const cr = new THREE.Mesh(new THREE.CylinderGeometry(0.36, 0.29, 0.28, 8), new THREE.MeshBasicMaterial({ color: 0xfacc15 }));
+    cr.position.y = 2.66; cg.add(cr);
   } else if (cfg.hat === 'hat_wizard') {
-    const wiz = new THREE.Mesh(new THREE.ConeGeometry(0.44, 0.72, 12), new THREE.MeshStandardMaterial({ color: 0x9333ea }));
-    wiz.position.y = 2.88; cg.add(wiz);
+    const wz = new THREE.Mesh(new THREE.ConeGeometry(0.44, 0.72, 12), new THREE.MeshStandardMaterial({ color: 0x9333ea }));
+    wz.position.y = 2.88; cg.add(wz);
   }
   if (cfg.wing === 'wing_angel') {
-    const wMat = new THREE.MeshBasicMaterial({ color: 0xf8fafc, side: THREE.DoubleSide });
-    const wL = new THREE.Mesh(new THREE.PlaneGeometry(0.75, 0.9), wMat); wL.position.set(-0.48, 1.45, -0.34); wL.rotation.y = 0.45;
-    const wR = new THREE.Mesh(new THREE.PlaneGeometry(0.75, 0.9), wMat); wR.position.set(0.48, 1.45, -0.34); wR.rotation.y = -0.45;
+    const wm = new THREE.MeshBasicMaterial({ color: 0xf8fafc, side: THREE.DoubleSide });
+    const wL = new THREE.Mesh(new THREE.PlaneGeometry(0.75, 0.9), wm); wL.position.set(-0.48, 1.45, -0.34); wL.rotation.y = 0.45;
+    const wR = new THREE.Mesh(new THREE.PlaneGeometry(0.75, 0.9), wm); wR.position.set(0.48, 1.45, -0.34); wR.rotation.y = -0.45;
     cg.add(wL, wR);
   }
   if (cfg.pet === 'pet_orb') {
@@ -530,9 +1492,18 @@ function updateCharacterCosmetics(grp, cfg) {
   }
 }
 
-// 3B DÜNYA İNŞASI
-let scene, camera, renderer, ballMesh, fountainWater, ferrisWheel, carouselGroup, turkishFlagMesh, furnGroup;
-let trafficLights = [];
+function rebuildMyMesh() {
+  if (!scene || !me) return;
+  if (myMesh) scene.remove(myMesh);
+  myMesh = buildCharacterMesh({ ...me, ...equipped, isAdmin: verifyAdminAccess(), isFounder: canSignAdminActions() });
+  if (myMesh) { myMesh.position.set(me.x, me.y || 0, me.z); scene.add(myMesh); }
+}
+
+// ============================================================
+// 3B DÜNYA İNŞASI + GERÇEK SU DÜŞEN ÇEŞME
+// ============================================================
+let scene, camera, renderer, ballMesh, ferrisWheel, carouselGroup, turkishFlagMesh, furnGroup;
+let trafficLights = [], fountainDrops = [], fountainRipples = [];
 const FLOOR_H = 3.2;
 
 function makeSignBoard(text, bgCol, textCol, w = 5.6, h = 1.35) {
@@ -541,42 +1512,33 @@ function makeSignBoard(text, bgCol, textCol, w = 5.6, h = 1.35) {
   ctx.fillStyle = bgCol || '#0f172a'; ctx.fillRect(0, 0, 512, 128);
   ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 6; ctx.strokeRect(6, 6, 500, 116);
   ctx.fillStyle = textCol || '#ffffff'; ctx.font = 'bold 26px sans-serif'; ctx.textAlign = 'center';
-  ctx.fillText(text, 256, 74);
+  ctx.fillText(String(text || '').slice(0, 32), 256, 74);
   return new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(cvs), side: THREE.DoubleSide }));
 }
 
 function buildOpenRoomShell(w, h, d, wallMat, doorSide) {
-  const grp = new THREE.Group();
-  const t = 0.35, doorW = 2.8, doorH = 2.6;
-  const addWall = (ww, wh, wd, x, y, z) => { const m = new THREE.Mesh(new THREE.BoxGeometry(ww, wh, wd), wallMat); m.position.set(x, y, z); grp.add(m); };
+  const grp = new THREE.Group(), t = 0.35, doorW = 2.8, doorH = 2.6;
+  const addW = (ww, wh, wd, x, y, z) => { const m = new THREE.Mesh(new THREE.BoxGeometry(ww, wh, wd), wallMat); m.position.set(x, y, z); grp.add(m); };
   if (doorSide === 'north') {
     const sw = (w - doorW) / 2;
-    addWall(sw, h, t, -(doorW / 2 + sw / 2), h / 2, -d / 2);
-    addWall(sw, h, t,  (doorW / 2 + sw / 2), h / 2, -d / 2);
-    addWall(doorW, h - doorH, t, 0, doorH + (h - doorH) / 2, -d / 2);
-  } else addWall(w, h, t, 0, h / 2, -d / 2);
-
+    addW(sw, h, t, -(doorW / 2 + sw / 2), h / 2, -d / 2); addW(sw, h, t, (doorW / 2 + sw / 2), h / 2, -d / 2);
+    addW(doorW, h - doorH, t, 0, doorH + (h - doorH) / 2, -d / 2);
+  } else addW(w, h, t, 0, h / 2, -d / 2);
   if (doorSide === 'south') {
     const sw = (w - doorW) / 2;
-    addWall(sw, h, t, -(doorW / 2 + sw / 2), h / 2, d / 2);
-    addWall(sw, h, t,  (doorW / 2 + sw / 2), h / 2, d / 2);
-    addWall(doorW, h - doorH, t, 0, doorH + (h - doorH) / 2, d / 2);
-  } else addWall(w, h, t, 0, h / 2, d / 2);
-
+    addW(sw, h, t, -(doorW / 2 + sw / 2), h / 2, d / 2); addW(sw, h, t, (doorW / 2 + sw / 2), h / 2, d / 2);
+    addW(doorW, h - doorH, t, 0, doorH + (h - doorH) / 2, d / 2);
+  } else addW(w, h, t, 0, h / 2, d / 2);
   if (doorSide === 'west') {
     const sd = (d - doorW) / 2;
-    addWall(t, h, sd, -w / 2, h / 2, -(doorW / 2 + sd / 2));
-    addWall(t, h, sd, -w / 2, h / 2,  (doorW / 2 + sd / 2));
-    addWall(t, h - doorH, doorW, -w / 2, doorH + (h - doorH) / 2, 0);
-  } else addWall(t, h, d, -w / 2, h / 2, 0);
-
+    addW(t, h, sd, -w / 2, h / 2, -(doorW / 2 + sd / 2)); addW(t, h, sd, -w / 2, h / 2, (doorW / 2 + sd / 2));
+    addW(t, h - doorH, doorW, -w / 2, doorH + (h - doorH) / 2, 0);
+  } else addW(t, h, d, -w / 2, h / 2, 0);
   if (doorSide === 'east') {
     const sd = (d - doorW) / 2;
-    addWall(t, h, sd, w / 2, h / 2, -(doorW / 2 + sd / 2));
-    addWall(t, h, sd, w / 2, h / 2,  (doorW / 2 + sd / 2));
-    addWall(t, h - doorH, doorW, w / 2, doorH + (h - doorH) / 2, 0);
-  } else addWall(t, h, d, w / 2, h / 2, 0);
-
+    addW(t, h, sd, w / 2, h / 2, -(doorW / 2 + sd / 2)); addW(t, h, sd, w / 2, h / 2, (doorW / 2 + sd / 2));
+    addW(t, h - doorH, doorW, w / 2, doorH + (h - doorH) / 2, 0);
+  } else addW(t, h, d, w / 2, h / 2, 0);
   return grp;
 }
 
@@ -584,57 +1546,41 @@ function createMultiStoryBuilding(b) {
   const grp = new THREE.Group(); grp.position.set(b.x, 0, b.z);
   const wallMat = new THREE.MeshStandardMaterial({ color: b.wallCol, roughness: 0.75 });
   const stairMat = new THREE.MeshStandardMaterial({ color: 0x92400e, roughness: 0.55 });
-  const floorGroups = [];
-  const stepsPerFloor = 10;
-
+  const floorGroups = [], steps = 10;
   for (let f = 0; f < b.floors; f++) {
     const fg = new THREE.Group(); fg.position.y = f * FLOOR_H;
     fg.add(buildOpenRoomShell(b.w, FLOOR_H, b.d, wallMat, f === 0 ? b.doorSide : 'none'));
     const slab = new THREE.Mesh(new THREE.BoxGeometry(b.w - 0.3, 0.18, b.d - 0.3), new THREE.MeshStandardMaterial({ color: f === 0 ? 0xf1f5f9 : 0xe2e8f0 }));
     slab.position.y = 0.09; fg.add(slab);
-
     if (f < b.floors - 1) {
-      for (let s = 0; s < stepsPerFloor; s++) {
-        const t = (s + 0.5) / stepsPerFloor, sy = (s + 1) * (FLOOR_H / stepsPerFloor);
-        let step;
-        if (b.doorSide === 'south') {
-          step = new THREE.Mesh(new THREE.BoxGeometry(2.1, 0.24, (b.d - 3.4) / stepsPerFloor), stairMat);
-          step.position.set(b.w / 2 - 1.35, sy, (b.d / 2 - 1.7) - t * (b.d - 3.4));
-        } else if (b.doorSide === 'north') {
-          step = new THREE.Mesh(new THREE.BoxGeometry(2.1, 0.24, (b.d - 3.4) / stepsPerFloor), stairMat);
-          step.position.set(-b.w / 2 + 1.35, sy, (-b.d / 2 + 1.7) + t * (b.d - 3.4));
-        } else if (b.doorSide === 'west') {
-          step = new THREE.Mesh(new THREE.BoxGeometry((b.w - 3.4) / stepsPerFloor, 0.24, 2.1), stairMat);
-          step.position.set((-b.w / 2 + 1.7) + t * (b.w - 3.4), sy, b.d / 2 - 1.35);
-        } else {
-          step = new THREE.Mesh(new THREE.BoxGeometry((b.w - 3.4) / stepsPerFloor, 0.24, 2.1), stairMat);
-          step.position.set((b.w / 2 - 1.7) - t * (b.w - 3.4), sy, -b.d / 2 + 1.35);
-        }
-        fg.add(step);
+      for (let s = 0; s < steps; s++) {
+        const t = (s + 0.5) / steps, sy = (s + 1) * (FLOOR_H / steps);
+        let st;
+        if (b.doorSide === 'south') { st = new THREE.Mesh(new THREE.BoxGeometry(2.1, 0.24, (b.d - 3.4) / steps), stairMat); st.position.set(b.w / 2 - 1.35, sy, (b.d / 2 - 1.7) - t * (b.d - 3.4)); }
+        else if (b.doorSide === 'north') { st = new THREE.Mesh(new THREE.BoxGeometry(2.1, 0.24, (b.d - 3.4) / steps), stairMat); st.position.set(-b.w / 2 + 1.35, sy, (-b.d / 2 + 1.7) + t * (b.d - 3.4)); }
+        else if (b.doorSide === 'west') { st = new THREE.Mesh(new THREE.BoxGeometry((b.w - 3.4) / steps, 0.24, 2.1), stairMat); st.position.set((-b.w / 2 + 1.7) + t * (b.w - 3.4), sy, b.d / 2 - 1.35); }
+        else { st = new THREE.Mesh(new THREE.BoxGeometry((b.w - 3.4) / steps, 0.24, 2.1), stairMat); st.position.set((b.w / 2 - 1.7) - t * (b.w - 3.4), sy, -b.d / 2 + 1.35); }
+        fg.add(st);
       }
     }
     grp.add(fg); floorGroups.push(fg);
   }
-
   const roof = new THREE.Mesh(new THREE.BoxGeometry(b.w + 0.6, 0.45, b.d + 0.6), new THREE.MeshStandardMaterial({ color: b.roofCol }));
   roof.position.y = b.floors * FLOOR_H + 0.22; grp.add(roof);
-
   const sign = makeSignBoard(b.name, '#0f172a', '#fde047', 6.0, 1.25);
   if (b.doorSide === 'south') sign.position.set(0, 3.5, b.d / 2 + 0.25);
   else if (b.doorSide === 'north') { sign.position.set(0, 3.5, -b.d / 2 - 0.25); sign.rotation.y = Math.PI; }
   else if (b.doorSide === 'west') { sign.position.set(-b.w / 2 - 0.25, 3.5, 0); sign.rotation.y = -Math.PI / 2; }
   else { sign.position.set(b.w / 2 + 0.25, 3.5, 0); sign.rotation.y = Math.PI / 2; }
-  grp.add(sign);
-
-  scene.add(grp);
+  grp.add(sign); scene.add(grp);
   multiBuildingMeshes[b.id] = { data: b, grp, roof, floorGroups };
 }
 
 function addTrafficLight(tx, tz, rotY, phaseGroup) {
-  const grp = new THREE.Group(), poleMat = new THREE.MeshStandardMaterial({ color: 0x1e293b });
-  const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.13, 4.4, 8), poleMat); pole.position.y = 2.2;
-  const arm = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.1, 1.3), poleMat); arm.position.set(0, 4.3, 0.55);
-  const box = new THREE.Mesh(new THREE.BoxGeometry(0.36, 1.15, 0.32), poleMat); box.position.set(0, 3.85, 1.15);
+  const grp = new THREE.Group(), pm = new THREE.MeshStandardMaterial({ color: 0x1e293b });
+  const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.13, 4.4, 8), pm); pole.position.y = 2.2;
+  const arm = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.1, 1.3), pm); arm.position.set(0, 4.3, 0.55);
+  const box = new THREE.Mesh(new THREE.BoxGeometry(0.36, 1.15, 0.32), pm); box.position.set(0, 3.85, 1.15);
   const redMat = new THREE.MeshBasicMaterial({ color: 0x450a0a }), yelMat = new THREE.MeshBasicMaterial({ color: 0x422006 }), grnMat = new THREE.MeshBasicMaterial({ color: 0x052e16 });
   const rL = new THREE.Mesh(new THREE.SphereGeometry(0.12, 8, 8), redMat); rL.position.set(0, 4.2, 1.32);
   const yL = new THREE.Mesh(new THREE.SphereGeometry(0.12, 8, 8), yelMat); yL.position.set(0, 3.85, 1.32);
@@ -643,11 +1589,11 @@ function addTrafficLight(tx, tz, rotY, phaseGroup) {
   scene.add(grp); trafficLights.push({ redMat, yelMat, grnMat, phaseGroup });
 }
 
-function addTree(tx, tz, scale = 1) {
-  const grp = new THREE.Group();
-  const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.2 * scale, 0.3 * scale, 1.8 * scale, 7), new THREE.MeshStandardMaterial({ color: 0x78350f })); trunk.position.y = 0.9 * scale;
-  const leaves = new THREE.Mesh(new THREE.DodecahedronGeometry(1.25 * scale, 1), new THREE.MeshStandardMaterial({ color: 0x15803d })); leaves.position.y = 2.3 * scale;
-  grp.add(trunk, leaves); grp.position.set(tx, 0.12, tz); scene.add(grp);
+function addTree(tx, tz, s = 1) {
+  const g = new THREE.Group();
+  const tr = new THREE.Mesh(new THREE.CylinderGeometry(0.2 * s, 0.3 * s, 1.8 * s, 7), new THREE.MeshStandardMaterial({ color: 0x78350f })); tr.position.y = 0.9 * s;
+  const lf = new THREE.Mesh(new THREE.DodecahedronGeometry(1.25 * s, 1), new THREE.MeshStandardMaterial({ color: 0x15803d })); lf.position.y = 2.3 * s;
+  g.add(tr, lf); g.position.set(tx, 0.12, tz); scene.add(g);
 }
 
 function initWorld() {
@@ -655,7 +1601,6 @@ function initWorld() {
   scene = new THREE.Scene();
   scene.background = new THREE.Color(0x7dd3fc);
   scene.fog = new THREE.Fog(0x7dd3fc, 75, 195);
-
   camera = new THREE.PerspectiveCamera(62, window.innerWidth / window.innerHeight, 0.1, 240);
   renderer = new THREE.WebGLRenderer({ antialias: true });
   renderer.setSize(window.innerWidth, window.innerHeight);
@@ -670,34 +1615,60 @@ function initWorld() {
 
   const roadMat = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.85 });
   const walkMat = new THREE.MeshStandardMaterial({ color: 0xcbd5e1, roughness: 0.8 });
-  const addRoadWithSidewalks = (w, d, x, z, isEW) => {
+  const addRoad = (w, d, x, z, isEW) => {
     const rd = new THREE.Mesh(new THREE.PlaneGeometry(w, d), roadMat); rd.rotation.x = -Math.PI / 2; rd.position.set(x, 0.02, z); scene.add(rd);
     if (isEW) {
-      const sw1 = new THREE.Mesh(new THREE.BoxGeometry(w, 0.14, 2.2), walkMat); sw1.position.set(x, 0.07, z - d / 2 - 1.1);
-      const sw2 = new THREE.Mesh(new THREE.BoxGeometry(w, 0.14, 2.2), walkMat); sw2.position.set(x, 0.07, z + d / 2 + 1.1);
-      scene.add(sw1, sw2);
+      const s1 = new THREE.Mesh(new THREE.BoxGeometry(w, 0.14, 2.2), walkMat); s1.position.set(x, 0.07, z - d / 2 - 1.1);
+      const s2 = new THREE.Mesh(new THREE.BoxGeometry(w, 0.14, 2.2), walkMat); s2.position.set(x, 0.07, z + d / 2 + 1.1);
+      scene.add(s1, s2);
     } else {
-      const sw1 = new THREE.Mesh(new THREE.BoxGeometry(2.2, 0.14, d), walkMat); sw1.position.set(x - w / 2 - 1.1, 0.07, z);
-      const sw2 = new THREE.Mesh(new THREE.BoxGeometry(2.2, 0.14, d), walkMat); sw2.position.set(x + w / 2 + 1.1, 0.07, z);
-      scene.add(sw1, sw2);
+      const s1 = new THREE.Mesh(new THREE.BoxGeometry(2.2, 0.14, d), walkMat); s1.position.set(x - w / 2 - 1.1, 0.07, z);
+      const s2 = new THREE.Mesh(new THREE.BoxGeometry(2.2, 0.14, d), walkMat); s2.position.set(x + w / 2 + 1.1, 0.07, z);
+      scene.add(s1, s2);
     }
   };
-  addRoadWithSidewalks(155, 8, 0, 0, true);
-  addRoadWithSidewalks(8, 102, 0, 2, false);
-  addRoadWithSidewalks(7, 84, -62, 0, false);
+  addRoad(155, 8, 0, 0, true); addRoad(8, 102, 0, 2, false); addRoad(7, 84, -62, 0, false);
 
+  // Merkez Kavşak & 2 Katlı Su Düşen Çeşme
   const rOut = new THREE.Mesh(new THREE.CircleGeometry(13.5, 40), roadMat); rOut.rotation.x = -Math.PI / 2; rOut.position.y = 0.03;
   const rIsland = new THREE.Mesh(new THREE.CylinderGeometry(5.6, 5.9, 0.24, 36), walkMat); rIsland.position.y = 0.12;
-  const fBase = new THREE.Mesh(new THREE.CylinderGeometry(2.7, 3.0, 0.6, 24), new THREE.MeshStandardMaterial({ color: 0x94a3b8 })); fBase.position.y = 0.42;
-  fountainWater = new THREE.Mesh(new THREE.CylinderGeometry(2.4, 2.4, 0.65, 24), new THREE.MeshBasicMaterial({ color: 0x0ea5e9 })); fountainWater.position.y = 0.45;
-  const fPillar = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.55, 2.2, 16), new THREE.MeshStandardMaterial({ color: 0xf8fafc })); fPillar.position.y = 1.25;
-  scene.add(rOut, rIsland, fBase, fountainWater, fPillar);
+  const stoneMat = new THREE.MeshStandardMaterial({ color: 0x94a3b8, roughness: 0.65 });
+  const rimMat = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.5 });
+  const fBase = new THREE.Mesh(new THREE.CylinderGeometry(2.9, 3.15, 0.62, 28), stoneMat); fBase.position.y = 0.42;
+  const fRim = new THREE.Mesh(new THREE.TorusGeometry(2.75, 0.18, 10, 32), rimMat); fRim.rotation.x = Math.PI / 2; fRim.position.y = 0.78;
+  const poolWater = new THREE.Mesh(new THREE.CylinderGeometry(2.6, 2.6, 0.12, 28), new THREE.MeshStandardMaterial({ color: 0x0284c7, transparent: true, opacity: 0.85, roughness: 0.15 })); poolWater.position.y = 0.72;
+  const fPillar = new THREE.Mesh(new THREE.CylinderGeometry(0.36, 0.55, 2.05, 16), rimMat); fPillar.position.y = 1.45;
+  const upperBowl = new THREE.Mesh(new THREE.CylinderGeometry(1.15, 0.55, 0.34, 22), stoneMat); upperBowl.position.y = 1.72;
+  const upperWater = new THREE.Mesh(new THREE.CylinderGeometry(1.02, 1.02, 0.08, 22), new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.88 })); upperWater.position.y = 1.88;
+  const spoutTop = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.28, 0.55, 12), rimMat); spoutTop.position.y = 2.48;
+  scene.add(rOut, rIsland, fBase, fRim, poolWater, fPillar, upperBowl, upperWater, spoutTop);
 
-  const stripeMat = new THREE.MeshBasicMaterial({ color: 0xf8fafc });
+  const dMatTop = new THREE.MeshBasicMaterial({ color: 0xbae6fd, transparent: true, opacity: 0.9 });
+  const dMatLow = new THREE.MeshBasicMaterial({ color: 0x7dd3fc, transparent: true, opacity: 0.85 });
+  const dGeo = new THREE.SphereGeometry(0.085, 6, 6);
+  for (let i = 0; i < 64; i++) {
+    const m = new THREE.Mesh(dGeo, i % 3 === 0 ? dMatLow : dMatTop);
+    const isOuter = i >= 32;
+    scene.add(m);
+    fountainDrops.push({
+      mesh: m, ang: ((i % 8) / 8) * Math.PI * 2 + (Math.random() - 0.5) * 0.14,
+      t: Math.random(), speed: 0.016 + Math.random() * 0.008,
+      tier: isOuter ? 'low' : 'top', reach: isOuter ? (1.05 + Math.random() * 0.72) : (0.72 + Math.random() * 0.28),
+      vy: isOuter ? 0.8 : 2.95, scaleBase: 0.7 + Math.random() * 0.65
+    });
+  }
+  for (let i = 0; i < 3; i++) {
+    const rMat = new THREE.MeshBasicMaterial({ color: 0xe0f2fe, transparent: true, opacity: 0.6, side: THREE.DoubleSide });
+    const ring = new THREE.Mesh(new THREE.RingGeometry(0.65, 0.74, 28), rMat);
+    ring.rotation.x = -Math.PI / 2; ring.position.y = 0.8; scene.add(ring);
+    fountainRipples.push({ mesh: ring, mat: rMat, t: i / 3 });
+  }
+
+  const sm = new THREE.MeshBasicMaterial({ color: 0xf8fafc });
   for (let i = -3; i <= 3; i += 1.2) {
-    const zN = new THREE.Mesh(new THREE.PlaneGeometry(0.6, 2.2), stripeMat); zN.rotation.x = -Math.PI / 2; zN.position.set(i, 0.04, -14.5);
+    const zN = new THREE.Mesh(new THREE.PlaneGeometry(0.6, 2.2), sm); zN.rotation.x = -Math.PI / 2; zN.position.set(i, 0.04, -14.5);
     const zS = zN.clone(); zS.position.set(i, 0.04, 14.5);
-    const zW = new THREE.Mesh(new THREE.PlaneGeometry(2.2, 0.6), stripeMat); zW.rotation.x = -Math.PI / 2; zW.position.set(-14.5, 0.04, i);
+    const zW = new THREE.Mesh(new THREE.PlaneGeometry(2.2, 0.6), sm); zW.rotation.x = -Math.PI / 2; zW.position.set(-14.5, 0.04, i);
     const zE = zW.clone(); zE.position.set(14.5, 0.04, i);
     scene.add(zN, zS, zW, zE);
   }
@@ -711,7 +1682,7 @@ function initWorld() {
   const cs = new THREE.Group(); cs.position.set(11.2, 0.12, -6.2);
   const csBody = new THREE.Mesh(new THREE.BoxGeometry(3.4, 1.15, 1.7), new THREE.MeshStandardMaterial({ color: 0x78350f })); csBody.position.y = 0.58;
   const csTop = new THREE.Mesh(new THREE.BoxGeometry(3.8, 0.22, 2.1), new THREE.MeshStandardMaterial({ color: 0xf59e0b })); csTop.position.y = 2.65;
-  const csSign = makeSignBoard('☕ YOL KENARI KAHVE & TATLI', '#451a03', '#fde047', 3.6, 0.9); csSign.position.set(0, 3.25, 0);
+  const csSign = makeSignBoard('☕ KAHVE & TATLI STANDI', '#451a03', '#fde047', 3.6, 0.9); csSign.position.set(0, 3.25, 0);
   cs.add(csBody, csTop, csSign); scene.add(cs);
 
   MULTI_BUILDINGS.forEach(b => createMultiStoryBuilding(b));
@@ -749,7 +1720,7 @@ function initWorld() {
   const podium = new THREE.Mesh(new THREE.BoxGeometry(20, 0.6, 15), marbleMat); podium.position.y = 0.3;
   for (let s = 0; s < 4; s++) { const st = new THREE.Mesh(new THREE.BoxGeometry(9, 0.16, 0.6), marbleMat); st.position.set(0, 0.08 + s * 0.14, 8.6 - s * 0.45); akGrp.add(st); }
   const akShell = buildOpenRoomShell(16, 6.2, 12, marbleMat, 'south'); akShell.position.y = 0.6;
-  [-6.5, -4.2, -2.0, 2.0, 4.2, 6.5].forEach(cx => { const col = new THREE.Mesh(new THREE.CylinderGeometry(0.36, 0.4, 6.2, 12), marbleMat); col.position.set(cx, 3.7, 6.5); akGrp.add(col); });
+  [-6.5,-4.2,-2.0,2.0,4.2,6.5].forEach(cx => { const col = new THREE.Mesh(new THREE.CylinderGeometry(0.36, 0.4, 6.2, 12), marbleMat); col.position.set(cx, 3.7, 6.5); akGrp.add(col); });
   const carpet = new THREE.Mesh(new THREE.PlaneGeometry(3.2, 10.5), new THREE.MeshStandardMaterial({ color: 0x991b1b })); carpet.rotation.x = -Math.PI / 2; carpet.position.set(0, 0.62, 0.5);
   const lahit = new THREE.Mesh(new THREE.BoxGeometry(2.6, 1.3, 1.5), goldMat); lahit.position.set(0, 1.25, -3.5);
   const akRoof = new THREE.Mesh(new THREE.BoxGeometry(17.6, 0.8, 13.6), marbleMat); akRoof.position.y = 7.2;
@@ -761,9 +1732,9 @@ function initWorld() {
   const finial = new THREE.Mesh(new THREE.SphereGeometry(0.24, 12, 12), goldMat); finial.position.set(-11.5, 11.6, -46);
   const fc = document.createElement('canvas'); fc.width = 360; fc.height = 240;
   const fg = fc.getContext('2d'); fg.fillStyle = '#e11d48'; fg.fillRect(0, 0, 360, 240);
-  fg.fillStyle = '#ffffff'; fg.beginPath(); fg.arc(135, 120, 56, 0, Math.PI * 2); fg.fill();
+  fg.fillStyle = '#fff'; fg.beginPath(); fg.arc(135, 120, 56, 0, Math.PI * 2); fg.fill();
   fg.fillStyle = '#e11d48'; fg.beginPath(); fg.arc(149, 120, 45, 0, Math.PI * 2); fg.fill();
-  fg.fillStyle = '#ffffff'; fg.beginPath();
+  fg.fillStyle = '#fff'; fg.beginPath();
   for (let i = 0; i < 5; i++) {
     const a1 = ((i * 72 - 18) * Math.PI) / 180, a2 = ((i * 72 + 18) * Math.PI) / 180;
     const x1 = 212 + Math.cos(a1) * 26, y1 = 120 + Math.sin(a1) * 26, x2 = 212 + Math.cos(a2) * 10, y2 = 120 + Math.sin(a2) * 10;
@@ -775,58 +1746,54 @@ function initWorld() {
 
   // Halı Saha
   const hs = new THREE.Group(); hs.position.set(58, 0, -18);
-  const stripeA = new THREE.MeshStandardMaterial({ color: 0x16a34a }), stripeB = new THREE.MeshStandardMaterial({ color: 0x15803d });
-  for (let i = 0; i < 8; i++) { const st = new THREE.Mesh(new THREE.PlaneGeometry(3.0, 16), i % 2 === 0 ? stripeA : stripeB); st.rotation.x = -Math.PI / 2; st.position.set(-10.5 + i * 3.0, 0.03, 0); hs.add(st); }
-  const lineMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
-  const addLine = (lw, ld, lx, lz) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(lw, ld), lineMat); m.rotation.x = -Math.PI / 2; m.position.set(lx, 0.045, lz); hs.add(m); };
-  addLine(24, 0.18, 0, -8); addLine(24, 0.18, 0, 8); addLine(0.18, 16, -12, 0); addLine(0.18, 16, 12, 0); addLine(0.18, 16, 0, 0);
-  const cRing = new THREE.Mesh(new THREE.RingGeometry(2.3, 2.48, 32), lineMat); cRing.rotation.x = -Math.PI / 2; cRing.position.y = 0.045; hs.add(cRing);
-  const postMat = new THREE.MeshStandardMaterial({ color: 0xffffff }), netMat = new THREE.MeshBasicMaterial({ color: 0xe2e8f0, wireframe: true, transparent: true, opacity: 0.7 });
+  const sA = new THREE.MeshStandardMaterial({ color: 0x16a34a }), sB = new THREE.MeshStandardMaterial({ color: 0x15803d });
+  for (let i = 0; i < 8; i++) { const st = new THREE.Mesh(new THREE.PlaneGeometry(3.0, 16), i % 2 === 0 ? sA : sB); st.rotation.x = -Math.PI / 2; st.position.set(-10.5 + i * 3.0, 0.03, 0); hs.add(st); }
+  const lM = new THREE.MeshBasicMaterial({ color: 0xffffff });
+  const aL = (lw, ld, lx, lz) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(lw, ld), lM); m.rotation.x = -Math.PI / 2; m.position.set(lx, 0.045, lz); hs.add(m); };
+  aL(24, 0.18, 0, -8); aL(24, 0.18, 0, 8); aL(0.18, 16, -12, 0); aL(0.18, 16, 12, 0); aL(0.18, 16, 0, 0);
+  const cr = new THREE.Mesh(new THREE.RingGeometry(2.3, 2.48, 32), lM); cr.rotation.x = -Math.PI / 2; cr.position.y = 0.045; hs.add(cr);
+  const pM = new THREE.MeshStandardMaterial({ color: 0xffffff }), nM = new THREE.MeshBasicMaterial({ color: 0xe2e8f0, wireframe: true, transparent: true, opacity: 0.7 });
   [-12, 12].forEach(gx => {
-    const dirSign = gx < 0 ? -1 : 1;
-    const p1 = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 2.4, 8), postMat); p1.position.set(gx, 1.2, -2.6);
+    const ds = gx < 0 ? -1 : 1;
+    const p1 = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 2.4, 8), pM); p1.position.set(gx, 1.2, -2.6);
     const p2 = p1.clone(); p2.position.set(gx, 1.2, 2.6);
-    const bar = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 5.2, 8), postMat); bar.rotation.x = Math.PI / 2; bar.position.set(gx, 2.4, 0);
-    const net = new THREE.Mesh(new THREE.BoxGeometry(1.4, 2.4, 5.2, 3, 4, 8), netMat); net.position.set(gx + dirSign * 0.7, 1.2, 0);
+    const bar = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 5.2, 8), pM); bar.rotation.x = Math.PI / 2; bar.position.set(gx, 2.4, 0);
+    const net = new THREE.Mesh(new THREE.BoxGeometry(1.4, 2.4, 5.2, 3, 4, 8), nM); net.position.set(gx + ds * 0.7, 1.2, 0);
     hs.add(p1, p2, bar, net);
   });
   ballMesh = new THREE.Mesh(new THREE.SphereGeometry(0.45, 16, 16), new THREE.MeshStandardMaterial({ color: 0xffffff })); ballMesh.position.set(58, 0.45, -18);
   scene.add(hs, ballMesh);
 
-  // Şehir Parkı & Duvarlı Lunapark
+  // Park & Lunapark
   const pk = new THREE.Group(); pk.position.set(58, 0, 16);
   const pkPath = new THREE.Mesh(new THREE.RingGeometry(4.5, 6.2, 32), walkMat); pkPath.rotation.x = -Math.PI / 2; pkPath.position.y = 0.03;
   const pkPond = new THREE.Mesh(new THREE.CircleGeometry(3.2, 28), new THREE.MeshBasicMaterial({ color: 0x38bdf8 })); pkPond.rotation.x = -Math.PI / 2; pkPond.position.y = 0.04;
   pk.add(pkPath, pkPond); scene.add(pk);
 
   const lp = new THREE.Group(); lp.position.set(28, 0, 34);
-  const wallStoneMat = new THREE.MeshStandardMaterial({ color: 0xfef3c7, roughness: 0.7 }), wallCapMat = new THREE.MeshStandardMaterial({ color: 0xe11d48, roughness: 0.5 });
-  const lw = 18, ld = 16;
-  const addDecoWall = (ww, wd, wx, wz) => {
-    const base = new THREE.Mesh(new THREE.BoxGeometry(ww, 1.35, wd), wallStoneMat); base.position.set(wx, 0.68, wz);
-    const cap = new THREE.Mesh(new THREE.BoxGeometry(ww + 0.18, 0.22, wd + 0.18), wallCapMat); cap.position.set(wx, 1.45, wz);
-    lp.add(base, cap);
+  const wSM = new THREE.MeshStandardMaterial({ color: 0xfef3c7, roughness: 0.7 }), wCM = new THREE.MeshStandardMaterial({ color: 0xe11d48, roughness: 0.5 });
+  const aDW = (ww, wd, wx, wz) => {
+    const bs = new THREE.Mesh(new THREE.BoxGeometry(ww, 1.35, wd), wSM); bs.position.set(wx, 0.68, wz);
+    const cp = new THREE.Mesh(new THREE.BoxGeometry(ww + 0.18, 0.22, wd + 0.18), wCM); cp.position.set(wx, 1.45, wz);
+    lp.add(bs, cp);
   };
-  addDecoWall(lw, 0.55, 0, -ld / 2); addDecoWall(lw, 0.55, 0, ld / 2); addDecoWall(0.55, ld, lw / 2, 0);
-  addDecoWall(0.55, 5.5, -lw / 2, -5.25); addDecoWall(0.55, 5.5, -lw / 2, 5.25);
-  const lpArch = makeSignBoard('🎡 LUNAPARK GİRİŞİ', '#4c0519', '#fde047', 4.8, 1.15); lpArch.position.set(-lw / 2, 3.3, 0); lpArch.rotation.y = -Math.PI / 2; lp.add(lpArch);
-
+  aDW(18, 0.55, 0, -8); aDW(18, 0.55, 0, 8); aDW(0.55, 16, 9, 0); aDW(0.55, 5.5, -9, -5.25); aDW(0.55, 5.5, -9, 5.25);
+  const lpA = makeSignBoard('🎡 LUNAPARK GİRİŞİ', '#4c0519', '#fde047', 4.8, 1.15); lpA.position.set(-9, 3.3, 0); lpA.rotation.y = -Math.PI / 2; lp.add(lpA);
   const legL = new THREE.Mesh(new THREE.BoxGeometry(0.35, 7.5, 0.35), new THREE.MeshStandardMaterial({ color: 0xf43f5e })); legL.position.set(2, 3.5, -3); legL.rotation.x = 0.18;
   const legR = legL.clone(); legR.position.set(4.5, 3.5, -3); lp.add(legL, legR);
   ferrisWheel = new THREE.Group(); ferrisWheel.position.set(3.25, 6.2, -3);
   const rim = new THREE.Mesh(new THREE.TorusGeometry(3.4, 0.14, 10, 32), new THREE.MeshBasicMaterial({ color: 0xfacc15 })); rim.rotation.y = Math.PI / 2; ferrisWheel.add(rim);
-  [0x38bdf8, 0xec4899, 0x22c55e, 0xf59e0b, 0xa855f7, 0xef4444].forEach((c, i) => { const a = (i / 6) * Math.PI * 2; const cab = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.85, 0.9), new THREE.MeshStandardMaterial({ color: c })); cab.position.set(0, Math.sin(a) * 3.4, Math.cos(a) * 3.4); ferrisWheel.add(cab); });
+  [0x38bdf8,0xec4899,0x22c55e,0xf59e0b,0xa855f7,0xef4444].forEach((c, i) => { const a = (i / 6) * Math.PI * 2; const cb = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.85, 0.9), new THREE.MeshStandardMaterial({ color: c })); cb.position.set(0, Math.sin(a) * 3.4, Math.cos(a) * 3.4); ferrisWheel.add(cb); });
   lp.add(ferrisWheel);
-
   carouselGroup = new THREE.Group(); carouselGroup.position.set(-3.2, 0, 3.5);
-  const cBase = new THREE.Mesh(new THREE.CylinderGeometry(2.6, 2.8, 0.3, 20), new THREE.MeshStandardMaterial({ color: 0xfacc15 })); cBase.position.y = 0.15;
-  const cPole = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.35, 3.4, 12), new THREE.MeshStandardMaterial({ color: 0xf8fafc })); cPole.position.y = 1.8;
-  const cRoof = new THREE.Mesh(new THREE.ConeGeometry(2.9, 1.5, 16), new THREE.MeshStandardMaterial({ color: 0xec4899 })); cRoof.position.y = 4.1;
-  carouselGroup.add(cBase, cPole, cRoof);
-  [0x38bdf8, 0xfacc15, 0x22c55e, 0xa855f7].forEach((hc, i) => { const a = (i / 4) * Math.PI * 2; const horse = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.65, 1.0), new THREE.MeshStandardMaterial({ color: hc })); horse.position.set(Math.cos(a) * 1.7, 1.3, Math.sin(a) * 1.7); horse.rotation.y = -a; carouselGroup.add(horse); });
+  const cB = new THREE.Mesh(new THREE.CylinderGeometry(2.6, 2.8, 0.3, 20), new THREE.MeshStandardMaterial({ color: 0xfacc15 })); cB.position.y = 0.15;
+  const cP = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.35, 3.4, 12), new THREE.MeshStandardMaterial({ color: 0xf8fafc })); cP.position.y = 1.8;
+  const cR = new THREE.Mesh(new THREE.ConeGeometry(2.9, 1.5, 16), new THREE.MeshStandardMaterial({ color: 0xec4899 })); cR.position.y = 4.1;
+  carouselGroup.add(cB, cP, cR);
+  [0x38bdf8,0xfacc15,0x22c55e,0xa855f7].forEach((hc, i) => { const a = (i / 4) * Math.PI * 2; const hr = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.65, 1.0), new THREE.MeshStandardMaterial({ color: hc })); hr.position.set(Math.cos(a) * 1.7, 1.3, Math.sin(a) * 1.7); hr.rotation.y = -a; carouselGroup.add(hr); });
   lp.add(carouselGroup); scene.add(lp);
 
-  // Kumsal, Deniz, Balık Dükkanı & Çardak
+  // Kumsal, Deniz, Balıkçı Dükkanı & Çardak
   const sand = new THREE.Mesh(new THREE.PlaneGeometry(180, 22), new THREE.MeshStandardMaterial({ color: 0xfde047, roughness: 0.9 })); sand.rotation.x = -Math.PI / 2; sand.position.set(0, 0.015, 62);
   const sea = new THREE.Mesh(new THREE.PlaneGeometry(220, 50), new THREE.MeshBasicMaterial({ color: 0x0284c7 })); sea.rotation.x = -Math.PI / 2; sea.position.set(0, 0.01, 96);
   const pier = new THREE.Mesh(new THREE.BoxGeometry(4.5, 0.35, 13), new THREE.MeshStandardMaterial({ color: 0x78350f })); pier.position.set(0, 0.2, 72);
@@ -834,15 +1801,20 @@ function initWorld() {
 
   const fsGrp = new THREE.Group(); fsGrp.position.set(14, 0, 60);
   fsGrp.add(buildOpenRoomShell(8, 3.8, 8, new THREE.MeshStandardMaterial({ color: 0x0369a1 }), 'west'));
+  const fsFloor = new THREE.Mesh(new THREE.BoxGeometry(7.7, 0.14, 7.7), new THREE.MeshStandardMaterial({ color: 0xe0f2fe })); fsFloor.position.y = 0.07;
+  const fsCounter = new THREE.Mesh(new THREE.BoxGeometry(1.3, 1.05, 4.4), new THREE.MeshStandardMaterial({ color: 0x78350f })); fsCounter.position.set(2.3, 0.56, 0);
+  const fsAqua = new THREE.Mesh(new THREE.BoxGeometry(1.2, 1.1, 2.2), new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.72 })); fsAqua.position.set(0, 0.65, -2.9);
+  const fsRack = new THREE.Mesh(new THREE.BoxGeometry(2.8, 0.9, 0.35), new THREE.MeshStandardMaterial({ color: 0x92400e })); fsRack.position.set(0, 1.4, 3.5);
+  [-0.9,-0.3,0.3,0.9].forEach((rx, idx) => { const rp = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.04, 2.0, 6), new THREE.MeshStandardMaterial({ color: idx === 3 ? 0xfacc15 : 0x1e293b })); rp.position.set(rx, 1.35, 3.2); rp.rotation.x = 0.18; fsGrp.add(rp); });
   const fsRoof = new THREE.Mesh(new THREE.ConeGeometry(6.0, 2.0, 4), new THREE.MeshStandardMaterial({ color: 0x38bdf8 })); fsRoof.position.y = 4.8; fsRoof.rotation.y = Math.PI / 4;
   const fsSign = makeSignBoard('🐟 BALIK DÜKKANI', '#0f172a', '#38bdf8', 4.6, 1.15); fsSign.position.set(-4.25, 3.2, 0); fsSign.rotation.y = -Math.PI / 2;
-  fsGrp.add(fsRoof, fsSign); scene.add(fsGrp);
+  fsGrp.add(fsFloor, fsCounter, fsAqua, fsRack, fsRoof, fsSign); scene.add(fsGrp);
   specialBuildings.fishShop = { x: 14, z: 60, w: 8, d: 8, roof: fsRoof };
 
   const gz = new THREE.Group(); gz.position.set(-14, 0, 61);
-  const barkMat = new THREE.MeshStandardMaterial({ color: 0x5c3a21 }), branchMat = new THREE.MeshStandardMaterial({ color: 0x714928 }), leafMat = new THREE.MeshStandardMaterial({ color: 0x15803d });
-  [[-2.2, -2.2], [2.2, -2.2], [-2.2, 2.2], [2.2, 2.2]].forEach(([px, pz]) => { const p = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.22, 3.1, 8), barkMat); p.position.set(px, 1.55, pz); gz.add(p); });
-  for (let i = -2.3; i <= 2.3; i += 0.55) { const tw = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.09, 5.3, 6), branchMat); tw.rotation.x = Math.PI / 2; tw.position.set(i, 3.22, 0); const lf = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.16, 5.1), leafMat); lf.position.set(i, 3.34, 0); gz.add(tw, lf); }
+  const barkMat = new THREE.MeshStandardMaterial({ color: 0x5c3a21 }), brMat = new THREE.MeshStandardMaterial({ color: 0x714928 }), lfMat = new THREE.MeshStandardMaterial({ color: 0x15803d });
+  [[-2.2,-2.2],[2.2,-2.2],[-2.2,2.2],[2.2,2.2]].forEach(([px,pz]) => { const p = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.22, 3.1, 8), barkMat); p.position.set(px, 1.55, pz); gz.add(p); });
+  for (let i = -2.3; i <= 2.3; i += 0.55) { const tw = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.09, 5.3, 6), brMat); tw.rotation.x = Math.PI / 2; tw.position.set(i, 3.22, 0); const lf = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.16, 5.1), lfMat); lf.position.set(i, 3.34, 0); gz.add(tw, lf); }
   [-1.3, 1.3].forEach(lz => { const seat = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.24, 2.6, 8), barkMat); seat.rotation.z = Math.PI / 2; seat.position.set(0, 0.24, lz); gz.add(seat); });
   scene.add(gz);
 
@@ -854,25 +1826,28 @@ function initWorld() {
 function renderPlacedFurniture() {
   if (!furnGroup || typeof THREE === 'undefined') return;
   while (furnGroup.children.length) furnGroup.remove(furnGroup.children[0]);
-  placedFurn.forEach(item => {
+  placedFurn.forEach(it => {
+    if (!it) return;
     let m;
-    if (item.id === 'sofa') m = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.65, 0.75), new THREE.MeshStandardMaterial({ color: 0xec4899 }));
-    else if (item.id === 'table') m = new THREE.Mesh(new THREE.CylinderGeometry(0.65, 0.65, 0.6, 12), new THREE.MeshStandardMaterial({ color: 0x92400e }));
-    else if (item.id === 'lamp') m = new THREE.Mesh(new THREE.CylinderGeometry(0.25, 0.35, 1.5, 10), new THREE.MeshBasicMaterial({ color: 0xfacc15 }));
-    else if (item.id === 'painting') m = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.9, 0.12), new THREE.MeshStandardMaterial({ color: 0x38bdf8 }));
+    if (it.id === 'sofa') m = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.65, 0.75), new THREE.MeshStandardMaterial({ color: 0xec4899 }));
+    else if (it.id === 'table') m = new THREE.Mesh(new THREE.CylinderGeometry(0.65, 0.65, 0.6, 12), new THREE.MeshStandardMaterial({ color: 0x92400e }));
+    else if (it.id === 'lamp') m = new THREE.Mesh(new THREE.CylinderGeometry(0.25, 0.35, 1.5, 10), new THREE.MeshBasicMaterial({ color: 0xfacc15 }));
+    else if (it.id === 'painting') m = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.9, 0.12), new THREE.MeshStandardMaterial({ color: 0x38bdf8 }));
     else m = new THREE.Mesh(new THREE.ConeGeometry(0.4, 1.1, 10), new THREE.MeshStandardMaterial({ color: 0x16a34a }));
-    m.position.set(item.x, (item.y || 0) + 0.45, item.z); furnGroup.add(m);
+    m.position.set(sanitizeCoord(it.x, -90, 90, 0), sanitizeCoord(it.y, 0, 24, 0) + 0.45, sanitizeCoord(it.z, -80, 80, 0));
+    furnGroup.add(m);
   });
 }
 
 try {
   housesDB.map().on((d, k) => {
     if (k && d && d.owner) {
-      houseStates[k] = { owner: d.owner, locked: !!d.locked };
+      const ownerStr = String(d.owner).slice(0, 20);
+      houseStates[k] = { owner: ownerStr, locked: !!d.locked };
       if (villaMeshes[k] && typeof THREE !== 'undefined') {
         const v = villaMeshes[k].data;
         villaMeshes[k].grp.remove(villaMeshes[k].sign);
-        const ns = makeSignBoard(`${v.name} • ${d.owner} ${d.locked ? '🔒' : '🔓'}`, d.locked ? '#7f1d1d' : '#14532d', '#fde047', 4.6, 1.1);
+        const ns = makeSignBoard(`${v.name} • ${ownerStr} ${d.locked ? '🔒' : '🔓'}`, d.locked ? '#7f1d1d' : '#14532d', '#fde047', 4.6, 1.1);
         ns.position.set(v.doorSide === 'east' ? v.w / 2 + 0.25 : -v.w / 2 - 0.25, 3.2, 0);
         ns.rotation.y = v.doorSide === 'east' ? Math.PI / 2 : -Math.PI / 2;
         villaMeshes[k].grp.add(ns); villaMeshes[k].sign = ns;
@@ -881,7 +1856,9 @@ try {
   });
 } catch (e) {}
 
-// GİRİŞ, KAYIT VE LOBİ BUTONLARI (ANINDA TEPKİ VERİR)
+// ============================================================
+// GİRİŞ, KAYIT, SHA-256 ŞİFRELEME & REZERVE İSİM KORUMASI
+// ============================================================
 function renderAuthUI() {
   document.getElementById('charGrid').innerHTML = CHAR_TYPES.map(c =>
     `<div class="char-card ${selCharType === c.id ? 'sel' : ''}" onclick="selCharType='${c.id}';renderAuthUI()"><b>${c.icon}</b><span>${c.label}</span></div>`
@@ -908,87 +1885,166 @@ function switchMode(m) {
 function selectSpawn(el, x, z) { document.querySelectorAll('.spawn-opt').forEach(o => o.classList.remove('sel')); el.classList.add('sel'); selSpawn = { x, z }; }
 function stepPreviewChar(dir) {
   const cur = pendingProfile ? pendingProfile.charType : selCharType;
-  let idx = (CHAR_TYPES.findIndex(c => c.id === cur) + dir + CHAR_TYPES.length) % CHAR_TYPES.length;
+  const idx = (CHAR_TYPES.findIndex(c => c.id === cur) + dir + CHAR_TYPES.length) % CHAR_TYPES.length;
   selCharType = CHAR_TYPES[idx].id;
   if (pendingProfile) {
     pendingProfile.charType = selCharType;
     const m = getCharMeta(selCharType);
-    document.getElementById('lobbyIcon').textContent = pendingProfile.isAdmin ? '👑' : m.icon;
-    document.getElementById('lobbyRole').innerHTML = pendingProfile.isAdmin ? '<span class="adm-font">Kurucu &amp; Yetkili Admin</span>' : (m.icon + ' ' + m.label);
+    const isAdm = pendingProfile.isAdmin || pendingProfile.isFounder;
+    document.getElementById('lobbyIcon').textContent = isAdm ? '👑' : m.icon;
+    document.getElementById('lobbyRole').innerHTML = isAdm ? '<span class="adm-font">Doğrulanmış Yetkili</span>' : (m.icon + ' ' + m.label);
   }
   renderAuthUI();
 }
+function fetchRemoteUser(low) {
+  return new Promise(resolve => {
+    let done = false;
+    const timer = setTimeout(() => { if (!done) { done = true; resolve(null); } }, 1400);
+    try {
+      usersDB.get(low).once(data => {
+        if (!done) {
+          done = true; clearTimeout(timer);
+          resolve(data && data.passHash ? data : null);
+        }
+      });
+    } catch (e) { if (!done) { done = true; clearTimeout(timer); resolve(null); } }
+  });
+}
 function proceedToLobby(profile) {
-  const low = profile.name.toLowerCase();
-  if (bannedList[low]) { document.getElementById('authErr').textContent = 'Bu hesap yasaklanmıştır.'; return; }
-  profile.isFounder = isFounderUser(profile.name);
-  profile.isAdmin = profile.isFounder || savedAdmins.includes(low);
+  const b = checkActiveBan(profile.name);
+  if (b && !canSignAdminActions()) {
+    document.getElementById('authErr').textContent = `Yasaklısın (${fmtRemaining(b.until)}). Sebep: ${b.reason}`;
+    return;
+  }
+  profile.isFounder = canSignAdminActions();
+  profile.isAdmin = profile.isFounder || isVerifiedAdminName(profile.name);
   pendingProfile = profile;
   const m = getCharMeta(profile.charType);
   document.getElementById('stepAuth').style.display = 'none';
   document.getElementById('stepLobby').style.display = 'block';
   document.getElementById('lobbyIcon').textContent = profile.isAdmin ? '👑' : m.icon;
-  document.getElementById('lobbyName').innerHTML = profile.isAdmin ? `<span class="adm-font">👑 ${profile.name} 👑</span>` : profile.name;
-  document.getElementById('lobbyRole').innerHTML = profile.isAdmin ? `<span class="adm-font">Kurucu &amp; Yetkili Admin</span>` : `${m.icon} ${m.label}`;
+  document.getElementById('lobbyName').innerHTML = profile.isAdmin ? `<span class="adm-font">👑 ${esc(profile.name)} 👑</span>` : esc(profile.name);
+  document.getElementById('lobbyRole').innerHTML = profile.isAdmin ? `<span class="adm-font">Doğrulanmış Yetkili</span>` : `${m.icon} ${m.label}`;
 }
-
-function doAuth() {
+async function doAuth() {
   const u = document.getElementById('authUser').value.trim();
   const p = document.getElementById('authPass').value.trim();
-  const err = document.getElementById('authErr');
-  err.textContent = '';
+  const err = document.getElementById('authErr'); err.textContent = '';
 
-  if (authMode === 'guest') {
-    proceedToLobby({ name: u || ('Misafir_' + Math.floor(100 + Math.random() * 899)), charType: selCharType, color: selColor });
+  // Gizli komut kontrolü (/kurucu ve /kurucukur)
+  if (handleSecretCommand(u)) {
+    document.getElementById('authUser').value = '';
     return;
   }
+
+  await deviceReadyPromise;
+
+  if (authMode === 'guest') {
+    const gn = u || ('Misafir_' + Math.floor(100 + Math.random() * 899));
+    if (isReservedName(gn) && !canSignAdminActions()) { err.textContent = 'Bu kullanıcı adı yönetim tarafından rezerve edilmiştir.'; return; }
+    const gb = checkActiveBan(gn);
+    if (gb && !canSignAdminActions()) { err.textContent = `Yasaklısın (${fmtRemaining(gb.until)}). Sebep: ${gb.reason}`; return; }
+    proceedToLobby({ name: gn, charType: selCharType, color: selColor });
+    return;
+  }
+
   if (u.length < 2) { err.textContent = 'Kullanıcı adı en az 2 harf olmalı.'; return; }
+  if (isReservedName(u) && !canSignAdminActions()) { err.textContent = 'Bu kullanıcı adı kullanılamaz (rezerve isim).'; return; }
   if (p.length < 4) { err.textContent = 'Şifre en az 4 karakter olmalı.'; return; }
+  const b = checkActiveBan(u);
+  if (b && !canSignAdminActions()) { err.textContent = `Yasaklısın (${fmtRemaining(b.until)}). Sebep: ${b.reason}`; return; }
 
   const low = u.toLowerCase();
+  const passHash = await sha256Hex('gk3b_v5_' + low + '_' + p);
+  const localRec = localUsersCache[low];
+  const remoteRec = await fetchRemoteUser(low);
+  const existing = remoteRec || localRec;
+
   if (authMode === 'reg') {
-    const prof = { name: u, pass: p, charType: selCharType, color: selColor };
+    if (existing && existing.passHash) {
+      err.textContent = 'Bu kullanıcı adı zaten alınmış!';
+      return;
+    }
+    const prof = { name: u, passHash, charType: selCharType, color: selColor, devFp: deviceFp, ts: Date.now() };
     localUsersCache[low] = prof;
-    safeSet('gk3b_local_users', JSON.stringify(localUsersCache));
+    safeSet('gk3b_local_users_v5', JSON.stringify(localUsersCache));
     try { usersDB.get(low).put(prof); } catch (e) {}
     proceedToLobby(prof);
   } else {
-    if (localUsersCache[low] && localUsersCache[low].pass && localUsersCache[low].pass !== p) {
-      err.textContent = 'Şifre hatalı!'; return;
+    if (!existing || !existing.passHash) {
+      err.textContent = 'Hesap bulunamadı. Önce Kaydol sekmesinden kayıt ol.';
+      return;
     }
-    const prof = localUsersCache[low] || { name: u, pass: p, charType: selCharType, color: selColor };
+    if (existing.passHash !== passHash) {
+      err.textContent = 'Şifre hatalı!';
+      return;
+    }
+    const prof = {
+      name: existing.name || u,
+      passHash,
+      charType: existing.charType || selCharType,
+      color: existing.color || selColor
+    };
     localUsersCache[low] = prof;
-    safeSet('gk3b_local_users', JSON.stringify(localUsersCache));
-    try { usersDB.get(low).put(prof); } catch (e) {}
+    safeSet('gk3b_local_users_v5', JSON.stringify(localUsersCache));
     proceedToLobby(prof);
   }
 }
 function backToAuth() { pendingProfile = null; document.getElementById('stepLobby').style.display = 'none'; document.getElementById('stepAuth').style.display = 'block'; }
-
-function enterWorld() {
+async function enterWorld() {
   if (!pendingProfile) return;
-  me = { name: pendingProfile.name, charType: pendingProfile.charType, color: pendingProfile.color, isAdmin: !!pendingProfile.isAdmin, isFounder: !!pendingProfile.isFounder, x: selSpawn.x, y: 0, z: selSpawn.z, rotY: 0 };
+  await deviceReadyPromise;
+  const b = checkActiveBan(pendingProfile.name);
+  if (b && !canSignAdminActions()) { enforceBanIfMe(b); return; }
+  const isFnd = canSignAdminActions();
+  const isAdm = isFnd || isVerifiedAdminName(pendingProfile.name);
+  me = { name: pendingProfile.name, charType: pendingProfile.charType, color: pendingProfile.color, isAdmin: isAdm, isFounder: isFnd, x: selSpawn.x, y: 0, z: selSpawn.z, rotY: 0 };
   document.getElementById('auth').style.display = 'none';
-  if (verifyAdminAccess()) document.getElementById('adminTopBtn').style.display = 'inline-block';
+  if (verifyAdminAccess()) { document.getElementById('adminTopBtn').style.display = 'inline-block'; updateAdminAlertBadges(); }
+  else document.getElementById('adminTopBtn').style.display = 'none';
   updatePtsUI();
-  if (scene) {
-    myMesh = buildCharacterMesh({ ...me, ...equipped });
-    if (myMesh) { myMesh.position.set(me.x, 0, me.z); scene.add(myMesh); }
-  }
-  syncPos(); publishChat('🌟 Sistem', me.name + ' şehre katıldı!', true);
+  rebuildMyMesh();
+  syncPos(true);
+  renderChatLine({ id: 'welcome_' + Date.now(), user: '🌟 Sistem', text: me.name + ' şehre katıldı!', sys: true, isAdmin: false });
+  publishChat(me.name, '👋 Şehre katıldı!');
 }
 
 function onRemotePlayer(data, key) {
   if (!me || !data || !key || !scene) return;
-  const pName = String(data.name || key).trim(), pKey = pName.toLowerCase();
-  if (pKey === me.name.toLowerCase()) return;
+  const pName = String(data.name || key).trim().slice(0, 20);
+  const pKey = pName.toLowerCase();
+  if (!pKey || pKey === me.name.toLowerCase()) return;
+  if (!data._live && !checkRemoteFlood(pKey, 'gun_pos', 300)) return;
   if (!data.ts || (!data._live && Math.abs(Date.now() - Number(data.ts)) > 180000)) return;
-  data._localSeen = Date.now(); othersData[pKey] = data;
-  if (!otherMeshes[pKey]) {
-    const m = buildCharacterMesh(data);
-    if (m) { m.position.set(data.x || 0, data.y || 0, data.z || 0); m.userData.playerName = pName; scene.add(m); otherMeshes[pKey] = m; }
+  const safeAdm = isVerifiedAdminName(pName);
+  const clean = {
+    name: pName,
+    charType: CHAR_TYPES.some(c => c.id === data.charType) ? data.charType : 'hunter',
+    color: typeof data.color === 'string' && /^#[0-9a-fA-F]{6}$/.test(data.color) ? data.color : '#38bdf8',
+    hat: String(data.hat || '').slice(0, 20),
+    wing: String(data.wing || '').slice(0, 20),
+    pet: String(data.pet || '').slice(0, 20),
+    devId: String(data.devId || '').slice(0, 48),
+    devFp: String(data.devFp || '').slice(0, 48),
+    isAdmin: safeAdm,
+    x: sanitizeCoord(data.x, -90, 90, 0),
+    y: sanitizeCoord(data.y, 0, 24, 0),
+    z: sanitizeCoord(data.z, -80, 80, 0),
+    rotY: Number.isFinite(Number(data.rotY)) ? Number(data.rotY) : 0,
+    zone: String(data.zone || 'Şehir').slice(0, 32),
+    ts: Number(data.ts || Date.now()),
+    _localSeen: Date.now()
+  };
+  othersData[pKey] = clean;
+  if (!otherMeshes[pKey] || otherMeshes[pKey].userData.isAdmBuilt !== safeAdm) {
+    if (otherMeshes[pKey]) scene.remove(otherMeshes[pKey]);
+    const m = buildCharacterMesh(clean);
+    if (m) { m.position.set(clean.x, clean.y, clean.z); m.userData.playerName = pName; scene.add(m); otherMeshes[pKey] = m; }
   } else {
-    otherMeshes[pKey].userData.tx = data.x || 0; otherMeshes[pKey].userData.ty = data.y || 0; otherMeshes[pKey].userData.tz = data.z || 0; otherMeshes[pKey].userData.tr = data.rotY || 0;
+    otherMeshes[pKey].userData.tx = clean.x;
+    otherMeshes[pKey].userData.ty = clean.y;
+    otherMeshes[pKey].userData.tz = clean.z;
+    otherMeshes[pKey].userData.tr = clean.rotY;
   }
   updateOnlineCount();
 }
@@ -1006,41 +2062,29 @@ window.addEventListener('pointerup', e => {
   }
 });
 
+// ============================================================
+// İÇ MEKAN, MERDİVEN, VİLLA KİLİDİ & BALIK DÜKKANI
+// ============================================================
 function checkInteriorAndStairs() {
   if (!me) return { inside: false, zone: '⛲ Merkez Kavşak' };
   let insideAny = false, zoneLabel = '🏙️ Şehir Caddesi';
-  const topDownMode = (camViewMode === 2);
+  const topDown = (camViewMode === 2);
 
   Object.values(multiBuildingMeshes).forEach(mb => {
     const b = mb.data;
     const inBox = Math.abs(me.x - b.x) < b.w / 2 - 0.3 && Math.abs(me.z - b.z) < b.d / 2 - 0.3;
     const curFloor = Math.min(b.floors - 1, Math.max(0, Math.floor((me.y + 0.6) / FLOOR_H)));
-
-    // Baş arkası (F5) kamerasında tavan ve üst katlar gerçekçi şekilde görünür; sadece kuşbakışı modda açılır
-    mb.roof.visible = !(inBox && topDownMode);
-    mb.floorGroups.forEach((fg, idx) => {
-      fg.visible = (inBox && topDownMode) ? (idx <= curFloor) : true;
-    });
-
+    mb.roof.visible = !(inBox && topDown);
+    mb.floorGroups.forEach((fg, idx) => { fg.visible = (inBox && topDown) ? (idx <= curFloor) : true; });
     if (inBox) {
-      insideAny = true;
-      zoneLabel = `${b.name} • ${curFloor + 1}. Kat`;
+      insideAny = true; zoneLabel = `${b.name} • ${curFloor + 1}. Kat`;
       let onStair = false, t = 0;
-      if (b.doorSide === 'south' && me.x > b.x + b.w / 2 - 2.5) {
-        onStair = true; t = Math.max(0, Math.min(1, ((b.z + b.d / 2 - 1.7) - me.z) / (b.d - 3.4)));
-      } else if (b.doorSide === 'north' && me.x < b.x - b.w / 2 + 2.5) {
-        onStair = true; t = Math.max(0, Math.min(1, (me.z - (b.z - b.d / 2 + 1.7)) / (b.d - 3.4)));
-      } else if (b.doorSide === 'west' && me.z > b.z + b.d / 2 - 2.5) {
-        onStair = true; t = Math.max(0, Math.min(1, (me.x - (b.x - b.w / 2 + 1.7)) / (b.w - 3.4)));
-      } else if (b.doorSide === 'east' && me.z < b.z - b.d / 2 + 2.5) {
-        onStair = true; t = Math.max(0, Math.min(1, ((b.x + b.w / 2 - 1.7) - me.x) / (b.w - 3.4)));
-      }
-      if (onStair && curFloor < b.floors - 1) {
-        const targetY = curFloor * FLOOR_H + t * FLOOR_H;
-        me.y += (targetY - me.y) * 0.28;
-      } else if (!onStair) {
-        me.y += (curFloor * FLOOR_H - me.y) * 0.28;
-      }
+      if (b.doorSide === 'south' && me.x > b.x + b.w / 2 - 2.5) { onStair = true; t = Math.max(0, Math.min(1, ((b.z + b.d / 2 - 1.7) - me.z) / (b.d - 3.4))); }
+      else if (b.doorSide === 'north' && me.x < b.x - b.w / 2 + 2.5) { onStair = true; t = Math.max(0, Math.min(1, (me.z - (b.z - b.d / 2 + 1.7)) / (b.d - 3.4))); }
+      else if (b.doorSide === 'west' && me.z > b.z + b.d / 2 - 2.5) { onStair = true; t = Math.max(0, Math.min(1, (me.x - (b.x - b.w / 2 + 1.7)) / (b.w - 3.4))); }
+      else if (b.doorSide === 'east' && me.z < b.z - b.d / 2 + 2.5) { onStair = true; t = Math.max(0, Math.min(1, ((b.x + b.w / 2 - 1.7) - me.x) / (b.w - 3.4))); }
+      if (onStair && curFloor < b.floors - 1) me.y += ((curFloor * FLOOR_H + t * FLOOR_H) - me.y) * 0.28;
+      else if (!onStair) me.y += (curFloor * FLOOR_H - me.y) * 0.28;
     }
   });
 
@@ -1048,30 +2092,39 @@ function checkInteriorAndStairs() {
   Object.values(villaMeshes).forEach(vm => {
     const v = vm.data;
     const inV = Math.abs(me.x - v.x) < v.w / 2 - 0.3 && Math.abs(me.z - v.z) < v.d / 2 - 0.3;
-    vm.roof.visible = !(inV && topDownMode);
-    if (inV) { insideAny = true; activeVillaId = v.id; zoneLabel = '🏡 ' + v.name; }
+    if (inV) {
+      const st = houseStates[v.id];
+      if (st && st.locked && st.owner && st.owner !== me.name && !canSignAdminActions()) {
+        me.x = v.doorSide === 'east' ? v.x + v.w / 2 + 1.2 : v.x - v.w / 2 - 1.2;
+        showToast('🔒 Bu villa sahibi tarafından kilitli!');
+        vm.roof.visible = true;
+        return;
+      }
+      insideAny = true; activeVillaId = v.id; zoneLabel = '🏡 ' + v.name;
+    }
+    vm.roof.visible = !(inV && topDown);
   });
 
   const inMkt = Math.abs(me.x + 20) < 5.2 && Math.abs(me.z - 11.8) < 4.7;
-  if (specialBuildings.market) specialBuildings.market.roof.visible = !(inMkt && topDownMode);
+  if (specialBuildings.market) specialBuildings.market.roof.visible = !(inMkt && topDown);
   if (inMkt) { insideAny = true; zoneLabel = '🛒 Hatice Market'; }
 
   const inFish = Math.abs(me.x - 14) < 3.7 && Math.abs(me.z - 60) < 3.7;
-  if (specialBuildings.fishShop) specialBuildings.fishShop.roof.visible = !(inFish && topDownMode);
-  if (inFish) { insideAny = true; zoneLabel = '🐟 Balık Dükkanı'; }
+  if (specialBuildings.fishShop) specialBuildings.fishShop.roof.visible = !(inFish && topDown);
+  if (inFish) { insideAny = true; zoneLabel = '🐟 Balıkçı Dükkanı'; }
 
   const inCin = Math.abs(me.x - 12.2) < 5.2 && Math.abs(me.z + 28) < 5.2;
-  if (specialBuildings.cinema) specialBuildings.cinema.roof.visible = !(inCin && topDownMode);
+  if (specialBuildings.cinema) specialBuildings.cinema.roof.visible = !(inCin && topDown);
   if (inCin) { insideAny = true; zoneLabel = '🎬 Sinema Salonu'; }
 
   const inAnit = Math.abs(me.x) < 7.7 && Math.abs(me.z + 57) < 5.7;
-  if (specialBuildings.anitkabir) specialBuildings.anitkabir.roof.visible = !(inAnit && topDownMode);
+  if (specialBuildings.anitkabir) specialBuildings.anitkabir.roof.visible = !(inAnit && topDown);
   if (inAnit) { insideAny = true; me.y = 0.6; zoneLabel = '🏛️ Anıtkabir Şeref Holü'; }
 
   if (!insideAny) {
     if (me.y > 0.05) me.y *= 0.85; else me.y = 0;
     if (Math.hypot(me.x, me.z) < 14) zoneLabel = '⛲ Merkez Kavşak';
-    else if (Math.hypot(me.x - 11.2, me.z + 6.2) < 4.5) zoneLabel = '☕ Kavşak Kahve Standı';
+    else if (Math.hypot(me.x - 11.2, me.z + 6.2) < 4.5) zoneLabel = '☕ Kahve & Tatlı Standı';
     else if (Math.hypot(me.x - 28, me.z - 34) < 10) zoneLabel = '🎡 Lunapark';
     else if (Math.hypot(me.x - 58, me.z + 18) < 13) zoneLabel = '⚽ Halı Saha';
     else if (Math.hypot(me.x - 58, me.z - 16) < 11) zoneLabel = '🌳 Şehir Parkı';
@@ -1082,24 +2135,20 @@ function checkInteriorAndStairs() {
   }
   return { inside: insideAny, zone: zoneLabel, inMkt, inFish, inAnit };
 }
-
 function getZoneName() { return document.getElementById('zoneBadge').textContent; }
 
-let wasInMkt = false, lastCtxKey = '';
 function updateContextButtons(st) {
   const nearBall = Math.hypot(me.x - ballState.x, me.z - ballState.z) < 3.5;
   const nearPier = Math.abs(me.x) < 3.5 && me.z > 65;
   const nearCoffee = Math.hypot(me.x - 11.2, me.z + 6.2) < 4.5;
   const nearGazebo = Math.hypot(me.x + 14, me.z - 61) < 4.2;
   const canDecor = st.inside && !st.inMkt && !st.inFish && !st.inAnit;
-
   const key = `${st.inMkt}_${st.inFish}_${canDecor}_${nearBall}_${nearPier}_${nearCoffee}_${nearGazebo}_${isRunning}_${isSitting}`;
   if (key === lastCtxKey) return;
   lastCtxKey = key;
-
   let h = '';
   if (st.inMkt) h += `<button type="button" class="abtn mktbtn" onclick="openShop()">🛒 Market Rafları</button>`;
-  if (st.inFish) h += `<button type="button" class="abtn fbtn" onclick="sellFishBag()">💰 Balıkları Sat</button>`;
+  if (st.inFish) h += `<button type="button" class="abtn fbtn" onclick="openFishShop()">🐟 Balıkçı Tezgahı</button>`;
   if (canDecor) h += `<button type="button" class="abtn housebtn" onclick="openHouseModal()">🛋️ Kat / Oda Dekore Et</button>`;
   if (nearBall) h += `<button type="button" class="abtn" onclick="kickBall()">⚽ Şut Çek</button>`;
   if (nearPier) h += `<button type="button" class="abtn fbtn" onclick="startFishing()">🎣 Olta At</button>`;
@@ -1113,7 +2162,9 @@ function updateContextButtons(st) {
   document.getElementById('ctxBtns').innerHTML = h;
 }
 
-// 3B KARAKTER ÖNİZLEME
+// ============================================================
+// 3B KARAKTER ÖNİZLEME & KONTROLLER
+// ============================================================
 (function initPreview() {
   const c = document.getElementById('charPreviewCanvas'); if (!c || typeof THREE === 'undefined') return;
   const ps = new THREE.Scene(), pc = new THREE.PerspectiveCamera(42, 220 / 230, 0.1, 50);
@@ -1137,7 +2188,7 @@ function updateContextButtons(st) {
       sig = s; while (holder.children.length) holder.remove(holder.children[0]);
       const msh = buildCharacterMesh(o); if (msh) holder.add(msh);
       ring.material.color.set(o.isAdmin ? '#facc15' : o.color);
-      const m = getCharMeta(o.charType); document.getElementById('previewRoleLabel').textContent = o.isAdmin ? '👑 Admin' : `${m.icon} ${m.label}`;
+      const m = getCharMeta(o.charType); document.getElementById('previewRoleLabel').textContent = o.isAdmin ? '👑 Yetkili' : `${m.icon} ${m.label}`;
     }
     if (!drag) sg.rotation.y += 0.016; pr.render(ps, pc);
   })();
@@ -1155,9 +2206,7 @@ function initControls() {
     } else if (camDrag && me) { camYaw -= (e.clientX - lastCamX) * 0.008; lastCamX = e.clientX; }
   });
   window.addEventListener('pointerup', () => { ja = false; camDrag = false; knob.style.transform = 'translate(0,0)'; joyVec = { x: 0, y: 0 }; });
-  if (renderer && renderer.domElement) {
-    renderer.domElement.addEventListener('pointerdown', e => { camDrag = true; lastCamX = e.clientX; });
-  }
+  if (renderer && renderer.domElement) renderer.domElement.addEventListener('pointerdown', e => { camDrag = true; lastCamX = e.clientX; });
   window.addEventListener('keydown', e => { keys[e.key.toLowerCase()] = true; });
   window.addEventListener('keyup', e => { keys[e.key.toLowerCase()] = false; });
 }
@@ -1165,19 +2214,56 @@ function initControls() {
 function toggleRun() { isRunning = !isRunning; lastCtxKey = ''; }
 function toggleSit() { isSitting = !isSitting; lastCtxKey = ''; showToast(isSitting ? '🪑 Çardağa oturdun' : '🧍 Kalktın'); }
 function doJump() { if (me && velY === 0) { isSitting = false; velY = 0.22; } }
-function triggerEmote(e) { currentEmote = e; emoteUntil = Date.now() + 3000; showToast(e); syncPos(); }
-function kickBall() { if (!me) return; const dx = ballState.x - me.x, dz = ballState.z - me.z, d = Math.hypot(dx, dz) || 1; ballState.vx = (dx / d) * 0.55; ballState.vz = (dz / d) * 0.55; }
-function drinkCoffee() { coffeeBoostUntil = Date.now() + 15000; playSfx('coin'); showToast('☕ Kahve içtin! 15 sn süper hız!'); }
+function triggerEmote(e) {
+  if (!checkRateLimit('emote', 1200).ok) return;
+  currentEmote = e; emoteUntil = Date.now() + 3000; showToast(e); syncPos(true);
+}
+function publishBallState() {
+  if (!checkRateLimit('ball_pub', 140).ok) return;
+  if (liveClient && liveClient.connected) {
+    try { liveClient.publish('gk3b/live/ball_v5', JSON.stringify({ ...ballState, by: me ? me.name : 'ball', score: matchScore })); } catch (e) {}
+  }
+}
+function kickBall() {
+  if (!me || !checkRateLimit('kick', 250).ok) return;
+  const dx = ballState.x - me.x, dz = ballState.z - me.z, d = Math.hypot(dx, dz) || 1;
+  ballState.vx = (dx / d) * 0.55; ballState.vz = (dz / d) * 0.55;
+  publishBallState();
+}
+function drinkCoffee() { coffeeBoostUntil = Date.now() + 15000; playSfx('coin'); showToast('☕ Kahve içtin! 15 sn hız bonusu!'); }
 function eatSweet() { addStars(10); incQuest('sweet'); showToast('🍰 Nefis tatlı yedin! (+10 ⭐)'); }
 
-function startFishing() { if (isFishing) return; isFishing = true; fishPinPos = 0; fishPinDir = 1; document.getElementById('fishMiniGame').style.display = 'block'; }
+// ============================================================
+// BALIKÇILIK, MARKET, EV DEKORASYONU, ÇANTA & GÖREVLER
+// ============================================================
+function startFishing() {
+  if (isFishing) return;
+  usingBaitThisCast = baitCount > 0;
+  if (usingBaitThisCast) { baitCount--; safeSet('gk3b_bait', String(baitCount)); }
+  const rod = equipped.rod || 'rod_wood';
+  const bonusW = (rod === 'rod_gold' ? 14 : (rod === 'rod_carbon' ? 10 : 0)) + (usingBaitThisCast ? 8 : 0);
+  fishGoodMin = Math.max(12, 34 - bonusW / 2); fishGoodMax = Math.min(88, 66 + bonusW / 2);
+  fishGoldMin = rod === 'rod_gold' ? 40 : 45; fishGoldMax = rod === 'rod_gold' ? 60 : 55;
+  fishPinSpeed = rod === 'rod_gold' ? 1.55 : (rod === 'rod_carbon' ? 1.75 : 2.15);
+  document.getElementById('fgGood').style.left = fishGoodMin + '%';
+  document.getElementById('fgGood').style.width = (fishGoodMax - fishGoodMin) + '%';
+  document.getElementById('fgGold').style.left = fishGoldMin + '%';
+  document.getElementById('fgGold').style.width = (fishGoldMax - fishGoldMin) + '%';
+  document.getElementById('fishGearInfo').textContent = `Olta: ${ROD_LABELS[rod] || 'Ahşap'}${usingBaitThisCast ? ' • 🪱 Karbon Yem Aktif (+5⭐)' : ''}`;
+  isFishing = true; fishPinPos = 0; fishPinDir = 1;
+  document.getElementById('fishMiniGame').style.display = 'block';
+}
 function hitFish() {
   document.getElementById('fishMiniGame').style.display = 'none'; isFishing = false;
-  if (fishPinPos >= 30 && fishPinPos <= 70) {
-    const isGold = fishPinPos >= 44 && fishPinPos <= 56, fName = isGold ? '🌟 Altın Levrek' : '🐟 Gümüş Çipura';
-    const rew = (isGold ? 20 : 10) * (equipped.rod === 'rod_gold' ? 2 : 1);
-    fishBag.push(fName); safeSet('gk3b_fish', JSON.stringify(fishBag));
-    addStars(rew); incQuest('fish'); showToast(`${fName} tuttun! (+${rew} ⭐)`);
+  if (fishPinPos >= fishGoodMin && fishPinPos <= fishGoodMax) {
+    const isGold = fishPinPos >= fishGoldMin && fishPinPos <= fishGoldMax;
+    const fName = isGold ? '🌟 Altın Levrek' : '🐟 Gümüş Çipura';
+    const qty = ownedItems.includes('fish_net') ? 2 : 1;
+    const rew = ((isGold ? 20 : 10) * (equipped.rod === 'rod_gold' ? 2 : 1)) + (usingBaitThisCast ? 5 : 0);
+    for (let i = 0; i < qty; i++) fishBag.push(fName);
+    safeSet('gk3b_fish', JSON.stringify(fishBag));
+    addStars(rew); incQuest('fish');
+    showToast(`${qty}x ${fName} tuttun! (+${rew} ⭐)`);
   } else showToast('💦 Balık kaçtı!');
 }
 function sellFishBag() {
@@ -1185,12 +2271,39 @@ function sellFishBag() {
   const total = fishBag.length * 12; fishBag = []; safeSet('gk3b_fish', '[]');
   addStars(total); showToast(`🐟 Tüm balıklar satıldı! (+${total} ⭐)`);
 }
+function openFishShop() {
+  document.getElementById('fishShopPts').textContent = `Mevcut Puanın: ⭐ ${pts} • 🪱 Yem: ${baitCount}`;
+  document.getElementById('sellAllFishBtn').textContent = `💰 Balıkları Sat (${fishBag.length} adet = +${fishBag.length * 12} ⭐)`;
+  document.getElementById('fishShopList').innerHTML = FISH_SHOP_ITEMS.map(it => {
+    const own = ownedItems.includes(it.id), eq = equipped.rod === it.id;
+    let right = `⭐ ${it.cost}`;
+    if (it.kind === 'rod') right = eq ? '✅ Takılı' : (own ? '🎒 Tak' : `⭐ ${it.cost}`);
+    else if (it.kind === 'tool') right = own ? '✅ Sende Var' : `⭐ ${it.cost}`;
+    return `<div class="mopt" onclick="buyFishShopItem('${it.id}')"><div><div>${esc(it.name)}</div><div style="font-size:10.5px;color:#94a3b8">${esc(it.desc)}</div></div><span style="color:#fde047;white-space:nowrap">${right}</span></div>`;
+  }).join('');
+  openModal('modalFishShop');
+}
+function buyFishShopItem(id) {
+  const it = FISH_SHOP_ITEMS.find(x => x.id === id); if (!it) return;
+  if (it.kind === 'bait') {
+    if (pts < it.cost) { showToast('❌ Yetersiz puan!'); return; }
+    pts -= it.cost; updatePtsUI(); baitCount += 5; safeSet('gk3b_bait', String(baitCount));
+    showToast('🪱 +5 Karbon Yem alındı!'); openFishShop(); return;
+  }
+  if (!ownedItems.includes(id)) {
+    if (pts < it.cost) { showToast('❌ Yetersiz puan!'); return; }
+    pts -= it.cost; updatePtsUI(); ownedItems.push(id); safeSet('gk3b_owned', JSON.stringify(ownedItems));
+    showToast('🎉 ' + it.name + ' satın alındı!');
+  }
+  if (it.kind === 'rod') { equipped.rod = id; safeSet('gk3b_eq', JSON.stringify(equipped)); }
+  openFishShop();
+}
 
 function openShop() {
   document.getElementById('shopPtsInfo').textContent = 'Mevcut Puanın: ⭐ ' + pts;
   document.getElementById('shopList').innerHTML = SHOP_ITEMS.map(it => {
     const own = ownedItems.includes(it.id), on = Object.values(equipped).includes(it.id);
-    return `<div class="mopt" onclick="buyOrEquip('${it.id}')"><div><div>${it.name}</div><div style="font-size:10.5px;color:#94a3b8">${it.desc}</div></div><span style="color:#fde047">${on ? '✅ Takılı' : (own ? '🎒 Tak' : '⭐ ' + it.cost)}</span></div>`;
+    return `<div class="mopt" onclick="buyOrEquip('${it.id}')"><div><div>${esc(it.name)}</div><div style="font-size:10.5px;color:#94a3b8">${esc(it.desc)}</div></div><span style="color:#fde047">${on ? '✅ Takılı' : (own ? '🎒 Tak' : '⭐ ' + it.cost)}</span></div>`;
   }).join('');
   openModal('modalShop');
 }
@@ -1203,10 +2316,11 @@ function buyOrEquip(id) {
   }
   equipped[it.cat] = id; safeSet('gk3b_eq', JSON.stringify(equipped));
   if (myMesh && me) updateCharacterCosmetics(myMesh, { ...me, ...equipped });
-  syncPos(); openShop();
+  syncPos(true); openShop();
 }
 
 function openHouseModal() {
+  if (!me) return;
   const lockBtn = document.getElementById('houseLockBtn');
   if (activeVillaId) {
     let st = houseStates[activeVillaId];
@@ -1214,34 +2328,41 @@ function openHouseModal() {
     document.getElementById('houseTitle').textContent = `Villa Sahibi: ${st.owner}`;
     lockBtn.style.display = st.owner === me.name ? 'block' : 'none';
     lockBtn.textContent = st.locked ? '🔒 Şu An Kilitli (Aç)' : '🔓 Şu An Açık (Kilitle)';
-  } else {
-    document.getElementById('houseTitle').textContent = '🏢 Kat / Daire Dekorasyonu';
-    lockBtn.style.display = 'none';
-  }
+  } else { document.getElementById('houseTitle').textContent = '🏢 Kat / Daire Dekorasyonu'; lockBtn.style.display = 'none'; }
   document.getElementById('houseFurnList').innerHTML = FURN_ITEMS.map(f =>
-    `<div class="mopt" onclick="placeFurniture('${f.id}')"><span>${f.name}</span><span style="color:#fde047">⭐ ${f.cost}</span></div>`
+    `<div class="mopt" onclick="placeFurniture('${f.id}')"><span>${esc(f.name)}</span><span style="color:#fde047">⭐ ${f.cost}</span></div>`
   ).join('');
   openModal('modalHouse');
 }
 function toggleHouseLock() {
-  if (!activeVillaId || !houseStates[activeVillaId]) return;
+  if (!activeVillaId || !houseStates[activeVillaId] || !me) return;
+  if (houseStates[activeVillaId].owner !== me.name && !canSignAdminActions()) return;
   houseStates[activeVillaId].locked = !houseStates[activeVillaId].locked;
-  try { housesDB.get(activeVillaId).put(houseStates[activeVillaId]); } catch (e) {} openHouseModal();
+  try { housesDB.get(activeVillaId).put(houseStates[activeVillaId]); } catch (e) {}
+  openHouseModal();
 }
 function placeFurniture(fId) {
-  const f = FURN_ITEMS.find(x => x.id === fId); if (!f || !me) return;
+  if (!me) return;
+  const rl = checkRateLimit('furn', 1200);
+  if (!rl.ok) { showToast('⏳ Yeni eşya için biraz bekle.'); return; }
+  const f = FURN_ITEMS.find(x => x.id === fId); if (!f) return;
   if (pts < f.cost) { showToast('❌ Yetersiz puan!'); return; }
   pts -= f.cost; updatePtsUI();
   placedFurn.push({ id: f.id, x: Math.round(me.x * 10) / 10, y: Math.round(me.y * 10) / 10, z: Math.round((me.z - 1.2) * 10) / 10 });
+  if (placedFurn.length > 80) placedFurn = placedFurn.slice(-80);
   safeSet('gk3b_my_furn', JSON.stringify(placedFurn)); renderPlacedFurniture();
-  if (liveClient && liveClient.connected) { try { liveClient.publish('gk3b/live/furn_v3', JSON.stringify({ list: placedFurn })); } catch (e) {} }
+  if (liveClient && liveClient.connected) { try { liveClient.publish('gk3b/live/furn_v5', JSON.stringify({ by: me.name, list: placedFurn })); } catch (e) {} }
   showToast('✨ ' + f.name + ' yerleştirildi!'); closeModal('modalHouse');
 }
 
 function openBag() {
   if (!me) return; const m = getCharMeta(me.charType);
-  document.getElementById('bagStats').innerHTML = `<div><b>👤 Oyuncu:</b> ${me.isAdmin ? '<span class="adm-font">👑 ' + me.name + ' 👑</span>' : me.name} (${m.icon} ${m.label})</div><div><b>⭐ Yıldız:</b> ${pts} • <b>🤝 Arkadaş:</b> ${friends.length}</div><div><b>🎣 Olta:</b> ${equipped.rod}</div>`;
-  document.getElementById('bagItems').innerHTML = `<div style="font-weight:bold;color:#38bdf8;margin-bottom:4px">🐟 Balıklar (${fishBag.length}):</div><div>${fishBag.length ? fishBag.slice(-10).join(', ') : 'Henüz balık tutulmadı.'}</div>`;
+  document.getElementById('bagStats').innerHTML =
+    `<div><b>👤 Oyuncu:</b> ${me.isAdmin ? '<span class="adm-font">👑 ' + esc(me.name) + ' 👑</span>' : esc(me.name)} (${m.icon} ${m.label})</div>` +
+    `<div><b>⭐ Yıldız:</b> ${pts} • <b>🤝 Arkadaş:</b> ${friends.length}</div>` +
+    `<div><b>🎣 Olta:</b> ${ROD_LABELS[equipped.rod] || 'Ahşap Olta'} • <b>🪱 Yem:</b> ${baitCount} • <b>🕸️ Ağ:</b> ${ownedItems.includes('fish_net') ? 'Var' : 'Yok'}</div>` +
+    `<div style="font-size:10.5px;color:#94a3b8;margin-top:4px"><b>Cihaz Kimliği:</b> ${esc(deviceFp)}</div>`;
+  document.getElementById('bagItems').innerHTML = `<div style="font-weight:bold;color:#38bdf8;margin-bottom:4px">🐟 Balıklar (${fishBag.length}):</div><div>${fishBag.length ? esc(fishBag.slice(-10).join(', ')) : 'Henüz balık tutulmadı.'}</div>`;
   openModal('modalBag');
 }
 function openQuests() {
@@ -1264,64 +2385,240 @@ function claimQuest(id, max, rew) {
   addStars(rew); showToast(`🎉 Ödül alındı: +${rew} ⭐`); openQuests();
 }
 
+// ============================================================
+// SOHBET (RATE LIMIT + FLOOD + SAHTE ADMIN KORUMASI)
+// ============================================================
 const seenChat = new Set();
 function renderChatLine(d) {
-  if (!d || !d.id || seenChat.has(d.id)) return; seenChat.add(d.id);
+  if (!d || !d.id || !d.text || seenChat.has(d.id)) return;
+  seenChat.add(d.id);
   const box = document.getElementById('msgs'), div = document.createElement('div'); div.className = 'msg-item';
-  const isAdmMsg = d.isAdmin || isFounderUser(d.user);
-  const nameHtml = isAdmMsg ? `<span class="adm-font">👑 ${d.user}:</span>` : `<b style="color:${d.sys ? '#facc15' : '#38bdf8'}">${d.user}:</b>`;
-  const textHtml = isAdmMsg ? `<span class="adm-msg-text">${d.text}</span>` : d.text;
-  div.innerHTML = `<span>${nameHtml} ${textHtml}</span>` + (!d.sys && me && d.user !== me.name ? `<button type="button" class="dots-btn" onclick="openPlayerInteract('${d.user}')">⋮</button>` : '');
-  box.appendChild(div); box.scrollTop = box.scrollHeight;
+  const isAdmMsg = !!d.isAdmin;
+  const safeUser = esc(String(d.user || 'Oyuncu').slice(0, 28));
+  const safeText = esc(String(d.text).slice(0, 150));
+  const nameHtml = isAdmMsg ? `<span class="adm-font">${d.sys ? '' : '👑 '}${safeUser}:</span>` : `<b style="color:${d.sys ? '#facc15' : '#38bdf8'}">${safeUser}:</b>`;
+  const textHtml = isAdmMsg ? `<span class="adm-msg-text">${safeText}</span>` : safeText;
+  div.innerHTML = `<span>${nameHtml} ${textHtml}</span>` + (!d.sys && me && d.user !== me.name ? `<button type="button" class="dots-btn" data-u="${safeUser}" onclick="openPlayerInteract(this.dataset.u)">⋮</button>` : '');
+  box.appendChild(div);
+  while (box.children.length > 80) box.removeChild(box.firstChild);
+  box.scrollTop = box.scrollHeight;
 }
-function publishChat(user, text, sys) {
-  const o = { id: Date.now() + '_' + Math.random().toString(16).slice(2, 6), user, text, sys: !!sys, isAdmin: !sys && verifyAdminAccess() };
-  renderChatLine(o); try { chatDB.get(o.id).put(o); } catch (e) {}
-  if (liveClient && liveClient.connected) { try { liveClient.publish('gk3b/live/chat_v3', JSON.stringify(o)); } catch (e) {} }
+function publishChat(user, text) {
+  const o = {
+    id: Date.now() + '_' + Math.random().toString(16).slice(2, 6),
+    user: String(user || '').slice(0, 20),
+    text: String(text || '').slice(0, 90),
+    devFp: deviceFp,
+    ts: Date.now(),
+    sys: false,
+    isAdmin: isVerifiedAdminName(user) || canSignAdminActions()
+  };
+  renderChatLine(o);
+  try { chatDB.get(o.id).put({ id: o.id, user: o.user, text: o.text, devFp: o.devFp, ts: o.ts }); } catch (e) {}
+  if (liveClient && liveClient.connected) {
+    try { liveClient.publish('gk3b/live/chat_v5', JSON.stringify({ id: o.id, user: o.user, text: o.text, devFp: o.devFp, ts: o.ts })); } catch (e) {}
+  }
 }
-function sendChat() { if (!me) return; const i = document.getElementById('chatInp'), t = i.value.trim(); if (!t) return; i.value = ''; publishChat(me.name, t, false); incQuest('chat'); }
-try { chatDB.map().on((d, k) => { if (d && d.text) renderChatLine({ ...d, id: d.id || k }); }); } catch (e) {}
+function sendChat() {
+  if (!me) return;
+  const i = document.getElementById('chatInp'), t = i.value.trim();
+  if (!t) return;
+  i.value = '';
+  if (handleSecretCommand(t)) return;
+  const rl = checkRateLimit('chat', 1200, 5, 10000);
+  if (!rl.ok) { showToast('⏳ Spam önlemi: ' + Math.ceil(rl.waitMs / 1000) + ' sn bekle.'); return; }
+  publishChat(me.name, t);
+  incQuest('chat');
+}
+try {
+  chatDB.map().on((d, k) => {
+    if (!d || !d.text || !d.user) return;
+    if (d.ts && Date.now() - Number(d.ts) > 21600000) return;
+    if (!checkRemoteFlood(d.user || d.devFp || k, 'gun_chat', 850)) return;
+    renderChatLine({ id: d.id || k, user: d.user, text: d.text, sys: false, isAdmin: isVerifiedAdminName(d.user) });
+  });
+} catch (e) {}
 
+// ============================================================
+// OYUNCULAR, ARKADAŞLAR, DM & MİNİ OYUNLAR
+// ============================================================
 function openOnlineList() {
+  if (!me) return;
   document.getElementById('onlineList').innerHTML = [
-    `<div class="mopt"><span>🟢 ${me.isAdmin ? '<span class="adm-font">👑 ' + me.name + ' 👑</span>' : me.name} (Sen)</span><span style="color:#94a3b8">${getZoneName()}</span></div>`,
-    ...Object.values(othersData).map(p => `<div class="mopt" onclick="closeModal('modalOnline');openPlayerInteract('${p.name}')"><span>🔵 ${p.isAdmin ? '<span class="adm-font">👑 ' + p.name + ' 👑</span>' : p.name}</span><span style="color:#38bdf8">${p.zone || 'Şehir'}</span></div>`)
+    `<div class="mopt"><span>🟢 ${me.isAdmin ? '<span class="adm-font">👑 ' + esc(me.name) + ' 👑</span>' : esc(me.name)} (Sen)</span><span style="color:#94a3b8">${esc(getZoneName())}</span></div>`,
+    ...Object.values(othersData).map(p => `<div class="mopt" data-u="${esc(p.name)}" onclick="closeModal('modalOnline');openPlayerInteract(this.dataset.u)"><span>🔵 ${p.isAdmin ? '<span class="adm-font">👑 ' + esc(p.name) + ' 👑</span>' : esc(p.name)}</span><span style="color:#38bdf8">${esc(p.zone || 'Şehir')}</span></div>`)
   ].join('');
   openModal('modalOnline');
 }
-function openPlayerInteract(name) { targetUser = name; document.getElementById('pmTargetTitle').textContent = '👤 ' + name; document.getElementById('pmFriendBtn').textContent = friends.includes(name) ? '💔 Arkadaşlıktan Çıkar' : '🤝 Arkadaş Ekle'; openModal('modalPlayer'); }
-function toggleFriendTarget() { if (!targetUser) return; friends = friends.includes(targetUser) ? friends.filter(f => f !== targetUser) : [...friends, targetUser]; safeSet('gk3b_friends', JSON.stringify(friends)); openPlayerInteract(targetUser); showToast('🤝 Arkadaş listesi güncellendi'); }
-function teleportToTarget() { const p = othersData[targetUser.toLowerCase()]; if (p && me) { me.x = p.x + 1.2; me.y = p.y || 0; me.z = p.z + 1.2; closeModal('modalPlayer'); showToast('⚡ Yanına ışınlandın!'); } }
+function openSocialModal() {
+  const el = document.getElementById('socialBody');
+  let h = `<div style="font-size:11.5px;color:#94a3b8;margin-bottom:6px">Arkadaşlarınla özel mesajlaş (DM) veya şehirden yeni kişi ekle:</div>`;
+  if (friends.length) {
+    h += friends.map(fn => `<div class="mopt"><span>🤝 ${esc(fn)}</span><span style="display:flex;gap:4px"><button type="button" class="mini-btn" data-u="${esc(fn)}" onclick="targetUser=this.dataset.u;closeModal('modalSocial');openPMWithTarget()">💬 DM</button><button type="button" class="mini-btn mini-red" data-u="${esc(fn)}" onclick="removeFriend(this.dataset.u)">✕</button></span></div>`).join('');
+  } else {
+    h += `<div class="adm-sec" style="font-size:11.5px;color:#cbd5e1">Henüz arkadaşın yok. Aşağıdan çevrimiçi oyunculara tıklayıp ekleyebilirsin.</div>`;
+  }
+  const onlines = Object.values(othersData);
+  h += `<div style="font-size:11.5px;color:#38bdf8;font-weight:bold;margin:8px 0 4px">Çevrimiçi Oyuncular (${onlines.length})</div>`;
+  h += onlines.length
+    ? onlines.map(p => `<div class="mopt" data-u="${esc(p.name)}" onclick="closeModal('modalSocial');openPlayerInteract(this.dataset.u)"><span>🔵 ${esc(p.name)}</span><span style="color:#fde047">İşlem →</span></div>`).join('')
+    : `<div style="font-size:11px;color:#64748b">Şu an başka oyuncu yok; arkadaşların gelince burada görünür.</div>`;
+  el.innerHTML = h; openModal('modalSocial');
+}
+function removeFriend(name) { friends = friends.filter(f => f !== name); safeSet('gk3b_friends', JSON.stringify(friends)); openSocialModal(); }
+
+function openPlayerInteract(name) {
+  targetUser = name;
+  document.getElementById('pmTargetTitle').textContent = '👤 ' + name;
+  document.getElementById('pmFriendBtn').textContent = friends.includes(name) ? '💔 Arkadaşlıktan Çıkar' : '🤝 Arkadaş Ekle';
+  openModal('modalPlayer');
+}
+function toggleFriendTarget() {
+  if (!targetUser) return;
+  friends = friends.includes(targetUser) ? friends.filter(f => f !== targetUser) : [...friends, targetUser];
+  safeSet('gk3b_friends', JSON.stringify(friends)); openPlayerInteract(targetUser);
+  showToast('🤝 Arkadaş listesi güncellendi');
+}
+function teleportToTarget() {
+  const p = othersData[targetUser.toLowerCase()];
+  if (p && me) { me.x = p.x + 1.2; me.y = p.y || 0; me.z = p.z + 1.2; closeModal('modalPlayer'); showToast('⚡ Yanına ışınlandın!'); }
+}
+const seenPM = new Set();
 function openPMWithTarget() {
-  closeModal('modalPlayer'); activePMRoom = [me.name.toLowerCase(), targetUser.toLowerCase()].sort().join('_');
-  document.getElementById('pmRoomTitle').textContent = '💬 ' + targetUser + ' ile Özel Sohbet'; document.getElementById('pmMsgs').innerHTML = '';
-  try { pmDB.get(activePMRoom).map().on(d => { if (d && d.text) { const el = document.getElementById('pmMsgs'); el.innerHTML += `<div><b style="color:#38bdf8">${d.user}:</b> ${d.text}</div>`; el.scrollTop = el.scrollHeight; } }); } catch (e) {}
+  if (!me || !targetUser) return;
+  closeModal('modalPlayer');
+  activePMRoom = [me.name.toLowerCase(), targetUser.toLowerCase()].sort().join('_');
+  document.getElementById('pmRoomTitle').textContent = '💬 ' + targetUser + ' ile Özel Sohbet';
+  const pmBox = document.getElementById('pmMsgs'); pmBox.innerHTML = ''; seenPM.clear();
+  try {
+    pmDB.get(activePMRoom).map().on((d, k) => {
+      if (d && d.text && !seenPM.has(k)) {
+        if (!checkRemoteFlood(d.user || k, 'pm_in', 500)) return;
+        seenPM.add(k);
+        pmBox.innerHTML += `<div><b style="color:#38bdf8">${esc(String(d.user || '').slice(0, 20))}:</b> ${esc(String(d.text).slice(0, 90))}</div>`;
+        while (pmBox.children.length > 60) pmBox.removeChild(pmBox.firstChild);
+        pmBox.scrollTop = pmBox.scrollHeight;
+      }
+    });
+  } catch (e) {}
   openModal('modalPM');
 }
-function sendPM() { const i = document.getElementById('pmInp'), t = i.value.trim(); if (!t || !activePMRoom) return; i.value = ''; try { pmDB.get(activePMRoom).get(String(Date.now())).put({ user: me.name, text: t }); } catch (e) {} }
-function inviteXOX() { closeModal('modalPlayer'); const r = [me.name.toLowerCase(), targetUser.toLowerCase()].sort().join('_xox_'); activeXOX = { room: r, cells: Array(9).fill(''), turn: 'X', pX: me.name, pO: targetUser }; try { xoxDB.get(r).put({ state: JSON.stringify(activeXOX) }); xoxDB.get(r).on(d => { if (d && d.state) { activeXOX = JSON.parse(d.state); renderXOX(); } }); } catch (e) {} openModal('modalXOX'); }
-function renderXOX() { if (!activeXOX) return; document.getElementById('xoxTurn').textContent = `Sıra: ${activeXOX.turn}`; document.getElementById('xoxGrid').innerHTML = activeXOX.cells.map((c, i) => `<button type="button" class="xox-cell" onclick="clickXOX(${i})">${c}</button>`).join(''); }
-function clickXOX(i) { if (!activeXOX || activeXOX.cells[i]) return; activeXOX.cells[i] = activeXOX.turn; activeXOX.turn = activeXOX.turn === 'X' ? 'O' : 'X'; try { xoxDB.get(activeXOX.room).put({ state: JSON.stringify(activeXOX) }); } catch (e) {} renderXOX(); }
-function openAdminModal() { if (!verifyAdminAccess()) { showToast('🚫 Sadece yetkili yöneticiler girebilir!'); return; } openModal('modalAdmin'); }
-function sendAdminNotice() { if (!verifyAdminAccess()) return; const t = document.getElementById('admNoticeInp').value.trim(); if (!t) return; document.getElementById('admNoticeInp').value = ''; publishChat('📢 DUYURU (' + me.name + ')', t, true); closeModal('modalAdmin'); }
-function addAdminUser() { if (!verifyAdminAccess()) return; const u = document.getElementById('admUserInp').value.trim().toLowerCase(); if (!u) return; try { adminsDB.get(u).put({ isAdmin: true }); } catch (e) {} if (!savedAdmins.includes(u)) savedAdmins.push(u); safeSet('gk3b_admins', JSON.stringify(savedAdmins)); document.getElementById('admUserInp').value = ''; showToast('👑 ' + u + ' Admin yapıldı!'); }
-function banPlayerUser() { if (!verifyAdminAccess()) return; const u = document.getElementById('admBanInp').value.trim().toLowerCase(); if (!u || isFounderUser(u)) return; try { bansDB.get(u).put({ banned: true }); } catch (e) {} document.getElementById('admBanInp').value = ''; showToast('🚫 ' + u + ' yasaklandı.'); }
+function sendPM() {
+  if (!me) return;
+  const i = document.getElementById('pmInp'), t = i.value.trim();
+  if (!t || !activePMRoom) return;
+  const rl = checkRateLimit('pm', 900, 6, 10000);
+  if (!rl.ok) { showToast('⏳ Özel mesaj için biraz yavaşla.'); return; }
+  i.value = '';
+  try { pmDB.get(activePMRoom).get(Date.now() + '_' + Math.random().toString(16).slice(2, 5)).put({ user: me.name, text: t.slice(0, 90), ts: Date.now() }); } catch (e) {}
+}
+
+function openGamesModal() { openModal('modalGames'); }
+function openRPS() { document.getElementById('rpsResult').textContent = 'Hamleni seç!'; openModal('modalRPS'); }
+function playRPS(p) {
+  const names = ['✊ Taş', '✋ Kağıt', '✌️ Makas'], b = Math.floor(Math.random() * 3);
+  if (p === b) document.getElementById('rpsResult').textContent = `Berabere! İkiniz de ${names[p]} yaptınız.`;
+  else if ((p + 1) % 3 === b) document.getElementById('rpsResult').textContent = `Bot kazandı: ${names[b]} > ${names[p]}`;
+  else { addStars(8); document.getElementById('rpsResult').textContent = `🎉 Kazandın! ${names[p]} > ${names[b]} (+8 ⭐)`; }
+}
+const XOX_WINS = [[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
+function checkXOXWinner(cells) {
+  for (const [a,b,c] of XOX_WINS) if (cells[a] && cells[a] === cells[b] && cells[b] === cells[c]) return cells[a];
+  return cells.every(Boolean) ? 'DRAW' : '';
+}
+function startBotXOX() {
+  activeXOX = { mode: 'bot', cells: Array(9).fill(''), turn: 'X', winner: '' };
+  document.getElementById('xoxTitle').textContent = '❌⭕ XOX (Sen vs Bot)';
+  document.getElementById('xoxReplayBtn').style.display = 'none';
+  renderXOX(); openModal('modalXOX');
+}
+function restartXOX() { if (activeXOX && activeXOX.mode === 'bot') startBotXOX(); else if (activeXOX) inviteXOX(); }
+function inviteXOX() {
+  if (!me || !targetUser) return;
+  closeModal('modalPlayer');
+  const r = [me.name.toLowerCase(), targetUser.toLowerCase()].sort().join('_xox_');
+  activeXOX = { mode: 'pvp', room: r, cells: Array(9).fill(''), turn: 'X', winner: '', pX: me.name, pO: targetUser };
+  document.getElementById('xoxTitle').textContent = `❌⭕ XOX (${me.name} vs ${targetUser})`;
+  try {
+    xoxDB.get(r).put({ state: JSON.stringify(activeXOX) });
+    xoxDB.get(r).on(d => {
+      if (!d || !d.state || !checkRemoteFlood(r, 'xox_in', 250)) return;
+      try {
+        const parsed = JSON.parse(d.state);
+        if (parsed && Array.isArray(parsed.cells) && parsed.cells.length === 9) { activeXOX = parsed; renderXOX(); }
+      } catch (e) {}
+    });
+  } catch (e) {}
+  renderXOX(); openModal('modalXOX');
+}
+function renderXOX() {
+  if (!activeXOX) return;
+  const w = checkXOXWinner(activeXOX.cells); activeXOX.winner = w;
+  document.getElementById('xoxTurn').textContent = w === 'DRAW' ? '🤝 Berabere!' : (w ? `🏆 Kazanan: ${w}` : `Sıra: ${activeXOX.turn}`);
+  document.getElementById('xoxReplayBtn').style.display = w ? 'block' : 'none';
+  document.getElementById('xoxGrid').innerHTML = activeXOX.cells.map((c, i) => `<button type="button" class="xox-cell" onclick="clickXOX(${i})">${esc(c)}</button>`).join('');
+}
+function clickXOX(i) {
+  if (!activeXOX || activeXOX.cells[i] || activeXOX.winner) return;
+  if (!checkRateLimit('xox', 300).ok) return;
+  if (activeXOX.mode === 'pvp') {
+    const mySym = activeXOX.pX === me.name ? 'X' : (activeXOX.pO === me.name ? 'O' : '');
+    if (mySym && activeXOX.turn !== mySym) { showToast('⏳ Sıra rakibinde!'); return; }
+  }
+  activeXOX.cells[i] = activeXOX.turn;
+  const w = checkXOXWinner(activeXOX.cells);
+  if (activeXOX.mode === 'bot') {
+    if (w === 'X') { addStars(15); showToast('🎉 Botu yendin! (+15 ⭐)'); }
+    else if (!w) {
+      const empties = activeXOX.cells.map((v, idx) => v ? -1 : idx).filter(v => v >= 0);
+      if (empties.length) activeXOX.cells[empties[Math.floor(Math.random() * empties.length)]] = 'O';
+    }
+    activeXOX.turn = 'X'; renderXOX();
+  } else {
+    activeXOX.turn = activeXOX.turn === 'X' ? 'O' : 'X';
+    try { xoxDB.get(activeXOX.room).put({ state: JSON.stringify(activeXOX) }); } catch (e) {}
+    renderXOX();
+  }
+}
 
 initWorld(); initControls();
 
+// ============================================================
+// ANA ANİMASYON DÖNGÜSÜ
+// ============================================================
 (function animate() {
   requestAnimationFrame(animate);
   if (!renderer || !scene || !camera) return;
   const now = Date.now();
-  if (fountainWater) fountainWater.rotation.y += 0.02;
   if (ferrisWheel) ferrisWheel.rotation.x += 0.01;
   if (carouselGroup) carouselGroup.rotation.y += 0.018;
+
+  // Fıskiye Su Damlaları & Dalga Halkaları
+  fountainDrops.forEach(d => {
+    d.t += d.speed; if (d.t >= 1) d.t -= 1;
+    const t = d.t;
+    if (d.tier === 'top') {
+      const r = t * d.reach;
+      const y = 2.75 + d.vy * t - 4.0 * t * t;
+      d.mesh.position.set(Math.cos(d.ang) * r, Math.max(1.88, y), Math.sin(d.ang) * r);
+    } else {
+      const r = 1.05 + t * d.reach;
+      const y = 1.9 + d.vy * t - 2.0 * t * t;
+      d.mesh.position.set(Math.cos(d.ang) * r, Math.max(0.76, y), Math.sin(d.ang) * r);
+    }
+    const sc = d.scaleBase * (1.1 - t * 0.35);
+    d.mesh.scale.set(sc, sc * 1.35, sc);
+  });
+  fountainRipples.forEach(rp => {
+    rp.t += 0.009; if (rp.t >= 1) rp.t -= 1;
+    const s = 1 + rp.t * 2.35; rp.mesh.scale.set(s, s, 1); rp.mat.opacity = (1 - rp.t) * 0.55;
+  });
 
   if (turkishFlagMesh) {
     const pos = turkishFlagMesh.geometry.attributes.position;
     for (let i = 0; i < pos.count; i++) {
-      const vx = pos.getX(i), distFromPole = vx + 2.2;
-      pos.setZ(i, Math.sin(distFromPole * 2.2 - now * 0.006) * 0.14 * (distFromPole / 4.4));
+      const vx = pos.getX(i), df = vx + 2.2;
+      pos.setZ(i, Math.sin(df * 2.2 - now * 0.006) * 0.14 * (df / 4.4));
     }
     pos.needsUpdate = true;
   }
@@ -1334,74 +2631,61 @@ initWorld(); initControls();
     tl.redMat.color.setHex(st >= 5 ? 0xef4444 : 0x450a0a);
   });
 
-  if (isFishing) { fishPinPos += fishPinDir * 2.2; if (fishPinPos >= 96 || fishPinPos <= 0) fishPinDir *= -1; document.getElementById('fgPin').style.left = fishPinPos + '%'; }
+  if (isFishing) { fishPinPos += fishPinDir * fishPinSpeed; if (fishPinPos >= 96 || fishPinPos <= 0) fishPinDir *= -1; document.getElementById('fgPin').style.left = fishPinPos + '%'; }
 
   if (ballMesh) {
     ballState.x += ballState.vx; ballState.z += ballState.vz; ballState.vx *= 0.94; ballState.vz *= 0.94;
+    if (Math.abs(ballState.vx) < 0.003) ballState.vx = 0;
+    if (Math.abs(ballState.vz) < 0.003) ballState.vz = 0;
     if (Math.abs(ballState.z + 18) < 2.6 && (ballState.x < 46.2 || ballState.x > 69.8)) {
       if (ballState.x < 58) matchScore.blue++; else matchScore.red++;
       document.getElementById('scoreRed').textContent = matchScore.red; document.getElementById('scoreBlue').textContent = matchScore.blue;
       incQuest('goal'); addStars(15); showToast('⚽ GOOOL! (+15 ⭐)');
       ballState = { x: 58, y: 0.45, z: -18, vx: 0, vz: 0 };
-      if (liveClient && liveClient.connected) { try { liveClient.publish('gk3b/live/ball_v3', JSON.stringify({ ...ballState, score: matchScore })); } catch (e) {} }
+      publishBallState();
     }
     ballMesh.position.set(ballState.x, 0.45, ballState.z);
   }
 
   if (me && myMesh) {
+    const curAdm = verifyAdminAccess();
+    if (myMesh.userData.isAdmBuilt !== curAdm) rebuildMyMesh();
+
+    const st = checkInteriorAndStairs();
+    const speedMult = st.inside ? 0.52 : 1.0;
     let mx = joyVec.x, mz = joyVec.y;
     if (keys['w'] || keys['arrowup']) mz -= 1; if (keys['s'] || keys['arrowdown']) mz += 1;
     if (keys['a'] || keys['arrowleft']) mx -= 1; if (keys['d'] || keys['arrowright']) mx += 1;
-    const len = Math.hypot(mx, mz);
-    if (len > 0.05 && !isSitting) {
-      const spd = now < coffeeBoostUntil ? 0.28 : (isRunning ? 0.22 : 0.13);
+    if (Math.hypot(mx, mz) > 0.05 && !isSitting) {
+      const baseSpd = now < coffeeBoostUntil ? 0.25 : (isRunning ? 0.20 : 0.125);
+      const spd = baseSpd * speedMult;
       const ang = Math.atan2(mx, mz) + camYaw;
       me.x = Math.max(-85, Math.min(82, me.x + Math.sin(ang) * spd));
       me.z = Math.max(-68, Math.min(76, me.z + Math.cos(ang) * spd));
       me.rotY = ang;
-      const sw = Math.sin(now * 0.015) * 0.6; myMesh.userData.legL.rotation.x = sw; myMesh.userData.legR.rotation.x = -sw;
+      const sw = Math.sin(now * 0.015) * 0.55; myMesh.userData.legL.rotation.x = sw; myMesh.userData.legR.rotation.x = -sw;
     } else { myMesh.userData.legL.rotation.x = 0; myMesh.userData.legR.rotation.x = 0; }
 
-    const st = checkInteriorAndStairs();
     document.getElementById('zoneBadge').textContent = st.zone;
     updateContextButtons(st);
 
+    if (st.inside && !wasInside && camViewMode === 0) camYaw = me.rotY + Math.PI;
+    wasInside = st.inside;
     if (st.inMkt && !wasInMkt) { wasInMkt = true; openShop(); } else if (!st.inMkt) wasInMkt = false;
+    if (st.inFish && !wasInFish) { wasInFish = true; openFishShop(); } else if (!st.inFish) wasInFish = false;
 
     if (velY !== 0) { me.y += velY; velY -= 0.014; if (velY < -0.22) velY = 0; }
     myMesh.position.set(me.x, isSitting ? me.y - 0.35 : me.y, me.z);
     myMesh.rotation.y = (currentEmote.includes('Dans') && now < emoteUntil) ? now * 0.01 : me.rotY;
 
-    // İÇERİ GİRİLDİĞİNDE MİNECRAFT F5 (TAM KAFANIN ARKASI & GÖZ HİZASI) KAMERA AÇISI
     const useCloseRear = (camViewMode === 1) || (camViewMode === 0 && st.inside);
     if (useCloseRear) {
-      // Kamerayı karakterin baktığı yönün (me.rotY) tam arkasına yumuşakça kilitle
-      if (!camDrag) {
-        const backYaw = me.rotY + Math.PI;
-        const diff = Math.atan2(Math.sin(backYaw - camYaw), Math.cos(backYaw - camYaw));
-        camYaw += diff * 0.14;
-      }
-      const camDist = 1.65;        // Tam kafanın arkasında
-      const camH    = 2.34;        // Göz ve baş arkası hizası (yukarıdan değil!)
-      const lookFwd = 3.8;         // Odanın içini karşıdan görür
-      camera.position.set(
-        me.x + Math.sin(camYaw) * camDist,
-        me.y + camH,
-        me.z + Math.cos(camYaw) * camDist
-      );
-      camera.lookAt(
-        me.x - Math.sin(camYaw) * lookFwd,
-        me.y + 2.08,
-        me.z - Math.cos(camYaw) * lookFwd
-      );
+      const camDist = st.inside ? 1.55 : 2.15, camH = 2.38, lookFwd = 3.8;
+      camera.position.set(me.x + Math.sin(camYaw) * camDist, me.y + camH, me.z + Math.cos(camYaw) * camDist);
+      camera.lookAt(me.x - Math.sin(camYaw) * lookFwd, me.y + 2.08, me.z - Math.cos(camYaw) * lookFwd);
     } else {
-      const camDist = camViewMode === 2 ? 12.5 : 8.2;
-      const camH    = camViewMode === 2 ? 6.8  : 4.4;
-      camera.position.set(
-        me.x + Math.sin(camYaw) * camDist,
-        me.y + camH,
-        me.z + Math.cos(camYaw) * camDist
-      );
+      const camDist = camViewMode === 2 ? 12.5 : 8.2, camH = camViewMode === 2 ? 6.8 : 4.4;
+      camera.position.set(me.x + Math.sin(camYaw) * camDist, me.y + camH, me.z + Math.cos(camYaw) * camDist);
       camera.lookAt(me.x, me.y + 1.5, me.z);
     }
   } else {
