@@ -470,7 +470,7 @@ async function sha256Hex(str) {
 // /kurucukur ile ürettiğin AÇIK anahtarı buraya yapıştır!
 // Örnek: const FOUNDER_PUBLIC_JWK = {"kty":"EC","crv":"P-256","x":"...","y":"..."};
 // ============================================================
-const FOUNDER_PUBLIC_JWK = {"kty":"EC","crv":"P-256","x":"mnRmxemXRX1vR5Sd2d4omrUXegiBr6DtjbBiztYdO58","y":"H2MasZxsfIOnnSjY7A8d1bMNkn2x-2LujV-mskCacYA"};
+const FOUNDER_PUBLIC_JWK = {"kty":"EC","crv":"P-256","x":"CrfhGuiHW09mWvTg15R9LYByTH5ALmLWB39qSepVF3I","y":"z0WQfiSDqfAir6GG0GiDLzd1PCsgmSnTJffLAuGpNis"};
 
 // Kimsenin kayıt/misafir/giriş ile taklit edemeyeceği korunan isimler
 const RESERVED_NAMES = [
@@ -2702,389 +2702,720 @@ initWorld(); initControls();
   });
   renderer.render(scene, camera);
 })();
-<script>
-// === SAHİL PAKETİ: ŞEZLONG, BÜYÜK ŞEMSİYE, SİMİTÇİ VE DALGALAR ===
+</script>
+  <script>
+// === GEL KONUŞALIM 3B: BÜYÜK GÜNCELLEME PAKETİ ===
 (function () {
   if (typeof THREE === 'undefined' || typeof scene === 'undefined' || !scene) return;
 
-  // 1) Eski düz denizi gizle (dalgalı denizle çakışmasın)
-  scene.children.forEach(function (obj) {
-    if (
-      obj.isMesh &&
-      obj.geometry &&
-      obj.geometry.parameters &&
-      obj.geometry.parameters.width === 220 &&
-      obj.geometry.parameters.height === 50
-    ) {
-      obj.visible = false;
+  // --- YARDIMCILAR ---
+  function getMe() {
+    if (typeof me !== 'undefined' && me && typeof me.x === 'number' && typeof me.z === 'number') {
+      return {
+        x: me.x,
+        y: typeof me.y === 'number' ? me.y : 0,
+        z: me.z,
+        rot: typeof me.rot === 'number' ? me.rot : (typeof me.ry === 'number' ? me.ry : 0),
+        name: me.name || 'Oyuncu'
+      };
     }
-  });
-
-  // 2) Canlı 3B dalgalı deniz
-  var seaGeo = new THREE.PlaneGeometry(220, 52, 36, 14);
-  var seaMat = new THREE.MeshStandardMaterial({
-    color: 0x0284c7,
-    roughness: 0.2,
-    metalness: 0.08,
-    transparent: true,
-    opacity: 0.9,
-    side: THREE.DoubleSide
-  });
-  var animSea = new THREE.Mesh(seaGeo, seaMat);
-  animSea.rotation.x = -Math.PI / 2;
-  animSea.position.set(0, 0.16, 97);
-  scene.add(animSea);
-
-  // 3) Kumsala vuran beyaz köpük şeritleri
-  function createFoamTexture() {
-    var c = document.createElement('canvas');
-    c.width = 512;
-    c.height = 64;
-    var ctx = c.getContext('2d');
-    var grad = ctx.createLinearGradient(0, 0, 0, 64);
-    grad.addColorStop(0, 'rgba(255,255,255,0)');
-    grad.addColorStop(0.28, 'rgba(240,249,255,0.88)');
-    grad.addColorStop(0.45, 'rgba(255,255,255,0.96)');
-    grad.addColorStop(0.68, 'rgba(186,230,253,0.45)');
-    grad.addColorStop(1, 'rgba(186,230,253,0)');
-    ctx.fillStyle = grad;
-    ctx.beginPath();
-    ctx.moveTo(0, 64);
-    for (var x = 0; x <= 512; x += 8) {
-      var y = 18 + Math.sin(x * 0.05) * 6 + Math.cos(x * 0.12) * 3;
-      ctx.lineTo(x, y);
-    }
-    ctx.lineTo(512, 64);
-    ctx.closePath();
-    ctx.fill();
-    var tex = new THREE.CanvasTexture(c);
-    tex.wrapS = THREE.RepeatWrapping;
-    tex.repeat.set(16, 1);
-    return tex;
+    return null;
   }
-
-  var foamTex = createFoamTexture();
-  var shoreFoams = [];
-  for (var fi = 0; fi < 3; fi++) {
-    var fmMat = new THREE.MeshBasicMaterial({
-      map: foamTex,
-      transparent: true,
-      opacity: 0.7,
-      depthWrite: false,
-      side: THREE.DoubleSide
-    });
-    var fm = new THREE.Mesh(new THREE.PlaneGeometry(210, 3.4), fmMat);
-    fm.rotation.x = -Math.PI / 2;
-    fm.position.set(0, 0.04, 72);
-    scene.add(fm);
-    shoreFoams.push({ mesh: fm, mat: fmMat, phase: fi / 3 });
+  function notify(txt) {
+    if (typeof showToast === 'function') showToast(txt);
   }
-
-  var offshoreFoams = [];
-  for (var oi = 0; oi < 2; oi++) {
-    var ofMat = new THREE.MeshBasicMaterial({
-      map: foamTex,
-      transparent: true,
-      opacity: 0.4,
-      depthWrite: false,
-      side: THREE.DoubleSide
-    });
-    var ofMesh = new THREE.Mesh(new THREE.PlaneGeometry(200, 2.2), ofMat);
-    ofMesh.rotation.x = -Math.PI / 2;
-    ofMesh.position.set(0, 0.2, 82 + oi * 10);
-    scene.add(ofMesh);
-    offshoreFoams.push({ mesh: ofMesh, mat: ofMat, phase: oi * 0.5 });
-  }
-
-  // 4) Şezlong, sehpa ve büyük çizgili şemsiye
-  var woodMat = new THREE.MeshStandardMaterial({ color: 0xb45309, roughness: 0.7 });
-  var whiteCloth = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.65 });
-  var poleMat = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, metalness: 0.3, roughness: 0.4 });
-  var standMat = new THREE.MeshStandardMaterial({ color: 0x475569, roughness: 0.6 });
-
-  function createUmbrellaTexture(c1, c2) {
-    var c = document.createElement('canvas');
-    c.width = 512;
-    c.height = 128;
-    var ctx = c.getContext('2d');
-    var stripes = 8;
-    var sw = 512 / stripes;
-    for (var i = 0; i < stripes; i++) {
-      ctx.fillStyle = i % 2 === 0 ? c1 : c2;
-      ctx.fillRect(i * sw, 0, sw, 128);
-    }
-    return new THREE.CanvasTexture(c);
-  }
-
-  function addBeachUmbrella(x, z, c1, c2, tilt) {
-    var grp = new THREE.Group();
-    grp.position.set(x, 0.015, z);
-    var stand = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.34, 0.16, 12), standMat);
-    stand.position.y = 0.08;
-    var pole = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.068, 3.15, 10), poleMat);
-    pole.position.y = 1.57;
-    var canopyMat = new THREE.MeshStandardMaterial({
-      map: createUmbrellaTexture(c1, c2),
-      roughness: 0.6,
-      side: THREE.DoubleSide
-    });
-    var canopy = new THREE.Mesh(new THREE.ConeGeometry(2.45, 0.82, 16, 1, true), canopyMat);
-    canopy.position.y = 3.05;
-    var topKnob = new THREE.Mesh(new THREE.SphereGeometry(0.11, 10, 10), new THREE.MeshStandardMaterial({ color: c1 }));
-    topKnob.position.y = 3.5;
-    grp.add(stand, pole, canopy, topKnob);
-    grp.rotation.z = tilt || 0;
-    scene.add(grp);
-  }
-
-  function addLounger(x, z, towelHex) {
-    var grp = new THREE.Group();
-    grp.position.set(x, 0.015, z);
-    var frame = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.09, 2.25), woodMat);
-    frame.position.y = 0.3;
-    grp.add(frame);
-
-    var legCoords = [[-0.38, -0.88], [0.38, -0.88], [-0.38, 0.88], [0.38, 0.88]];
-    legCoords.forEach(function (lc) {
-      var leg = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.28, 6), woodMat);
-      leg.position.set(lc[0], 0.14, lc[1]);
-      grp.add(leg);
-    });
-
-    var towelMat = new THREE.MeshStandardMaterial({ color: towelHex, roughness: 0.65 });
-    var seat = new THREE.Mesh(new THREE.BoxGeometry(0.84, 0.08, 1.38), towelMat);
-    seat.position.set(0, 0.38, 0.42);
-    grp.add(seat);
-
-    var backPivot = new THREE.Group();
-    backPivot.position.set(0, 0.34, -0.25);
-    var backFrame = new THREE.Mesh(new THREE.BoxGeometry(0.92, 0.08, 0.92), woodMat);
-    backFrame.position.set(0, 0.02, -0.46);
-    var backCushion = new THREE.Mesh(new THREE.BoxGeometry(0.84, 0.08, 0.88), towelMat);
-    backCushion.position.set(0, 0.07, -0.46);
-    var pillow = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.12, 0.24), whiteCloth);
-    pillow.position.set(0, 0.14, -0.72);
-    backPivot.add(backFrame, backCushion, pillow);
-    backPivot.rotation.x = 0.56;
-    grp.add(backPivot);
-
-    scene.add(grp);
-  }
-
-  function addSideTable(x, z, cupColor) {
-    var grp = new THREE.Group();
-    grp.position.set(x, 0.015, z);
-    var top = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.3, 0.07, 12), whiteCloth);
-    top.position.y = 0.48;
-    var stem = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.08, 0.46, 8), woodMat);
-    stem.position.y = 0.24;
-    var base = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.24, 0.05, 10), woodMat);
-    base.position.y = 0.025;
-    var cup = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.06, 0.045, 0.15, 8),
-      new THREE.MeshStandardMaterial({ color: cupColor, roughness: 0.2 })
-    );
-    cup.position.set(0.06, 0.58, 0.02);
-    grp.add(top, stem, base, cup);
-    scene.add(grp);
-  }
-
-  var beachPairs = [
-    { x: 9.5, c1: '#ef4444', c2: '#ffffff', cup: 0x38bdf8, tilt: 0.07 },
-    { x: 17.5, c1: '#0284c7', c2: '#ffffff', cup: 0xfacc15, tilt: -0.06 },
-    { x: 25.5, c1: '#f59e0b', c2: '#fffbeb', cup: 0xec4899, tilt: 0.08 },
-    { x: 33.5, c1: '#10b981', c2: '#ffffff', cup: 0xf97316, tilt: -0.05 },
-    { x: -9.5, c1: '#0ea5e9', c2: '#fef08a', cup: 0xef4444, tilt: -0.07 },
-    { x: -17.5, c1: '#ec4899', c2: '#ffffff', cup: 0x22c55e, tilt: 0.06 },
-    { x: -25.5, c1: '#dc2626', c2: '#fde047', cup: 0x38bdf8, tilt: -0.08 },
-    { x: -33.5, c1: '#7c3aed', c2: '#ffffff', cup: 0xfacc15, tilt: 0.05 }
-  ];
-
-  beachPairs.forEach(function (bp) {
-    addBeachUmbrella(bp.x, 66.2, bp.c1, bp.c2, bp.tilt);
-    addLounger(bp.x - 1.6, 66.9, bp.c1);
-    addLounger(bp.x + 1.6, 66.9, bp.c1);
-    addSideTable(bp.x, 66.8, bp.cup);
-  });
-
-  // 5) Simitçi Arabası ve Simitçi Amca
-  var SIMIT_X = -6.5;
-  var SIMIT_Z = 57.0;
-  var simitGrp = new THREE.Group();
-  simitGrp.position.set(SIMIT_X, 0.015, SIMIT_Z);
-  simitGrp.rotation.y = 0.35;
-
-  var redPaint = new THREE.MeshStandardMaterial({ color: 0xdc2626, roughness: 0.45 });
-  var goldTrim = new THREE.MeshStandardMaterial({ color: 0xfacc15, metalness: 0.4, roughness: 0.35 });
-  var tireMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.85 });
-  var glassMat = new THREE.MeshBasicMaterial({ color: 0xe0f2fe, transparent: true, opacity: 0.28 });
-  var simitDough = new THREE.MeshStandardMaterial({ color: 0xd97706, roughness: 0.75 });
-
-  var cartBody = new THREE.Mesh(new THREE.BoxGeometry(1.75, 0.85, 0.95), redPaint);
-  cartBody.position.y = 0.82;
-  var cartRim = new THREE.Mesh(new THREE.BoxGeometry(1.86, 0.08, 1.04), goldTrim);
-  cartRim.position.y = 1.26;
-  var glassCase = new THREE.Mesh(new THREE.BoxGeometry(1.66, 0.62, 0.86), glassMat);
-  glassCase.position.y = 1.6;
-  simitGrp.add(cartBody, cartRim, glassCase);
-
-  [[-0.82, -0.42], [0.82, -0.42], [-0.82, 0.42], [0.82, 0.42]].forEach(function (pc) {
-    var post = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.032, 1.22, 6), redPaint);
-    post.position.set(pc[0], 1.88, pc[1]);
-    simitGrp.add(post);
-  });
-
-  var awning = new THREE.Mesh(
-    new THREE.BoxGeometry(2.08, 0.14, 1.28),
-    new THREE.MeshStandardMaterial({ map: createUmbrellaTexture('#dc2626', '#ffffff'), roughness: 0.6 })
-  );
-  awning.position.y = 2.5;
-  simitGrp.add(awning);
-
-  if (typeof makeSignBoard === 'function') {
-    var sSign = makeSignBoard('🥨 TAZE SİMİTÇİ', '#991b1b', '#fde047', 2.4, 0.6);
-    sSign.position.set(0, 2.9, 0.04);
-    simitGrp.add(sSign);
-  }
-
-  // Büyük tekerlekler, ön ayaklar ve itme kolu
-  [-0.52, 0.52].forEach(function (wz) {
-    var wheel = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.42, 0.1, 16), tireMat);
-    wheel.rotation.x = Math.PI / 2;
-    wheel.position.set(-0.45, 0.42, wz);
-    var hub = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.16, 0.12, 10), goldTrim);
-    hub.rotation.x = Math.PI / 2;
-    hub.position.set(-0.45, 0.42, wz);
-    simitGrp.add(wheel, hub);
-  });
-  [-0.36, 0.36].forEach(function (lz) {
-    var leg = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 0.42, 6), woodMat);
-    leg.position.set(0.68, 0.21, lz);
-    simitGrp.add(leg);
-  });
-  var handleBar = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 0.9, 8), goldTrim);
-  handleBar.rotation.x = Math.PI / 2;
-  handleBar.position.set(1.12, 1.05, 0);
-  simitGrp.add(handleBar);
-
-  // Camlı vitrin içindeki çıtır simit kuleleri
-  var sGeo = new THREE.TorusGeometry(0.11, 0.036, 7, 14);
-  [-0.54, -0.18, 0.18, 0.54].forEach(function (sx) {
-    [-0.18, 0.18].forEach(function (sz) {
-      for (var st = 0; st < 5; st++) {
-        var sm = new THREE.Mesh(sGeo, simitDough);
-        sm.rotation.x = Math.PI / 2;
-        sm.position.set(sx, 1.35 + st * 0.068, sz);
-        simitGrp.add(sm);
-      }
-    });
-  });
-
-  // Simitçi Amca karakteri
-  var npc = new THREE.Group();
-  npc.position.set(0, 0, -0.96);
-  var skinMat = new THREE.MeshStandardMaterial({ color: 0xfde68a, roughness: 0.55 });
-  var shirtMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.5 });
-  var pantsMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.7 });
-  var hairMat = new THREE.MeshStandardMaterial({ color: 0x292524, roughness: 0.7 });
-
-  var nLegL = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.76, 0.3), pantsMat);
-  nLegL.position.set(-0.2, 0.38, 0);
-  var nLegR = nLegL.clone();
-  nLegR.position.x = 0.2;
-  var nTorso = new THREE.Mesh(new THREE.BoxGeometry(0.82, 0.96, 0.44), shirtMat);
-  nTorso.position.y = 1.24;
-  var nApron = new THREE.Mesh(new THREE.BoxGeometry(0.74, 0.85, 0.06), redPaint);
-  nApron.position.set(0, 1.15, 0.24);
-  var nHead = new THREE.Mesh(new THREE.BoxGeometry(0.58, 0.58, 0.58), skinMat);
-  nHead.position.y = 2.06;
-  var nCap = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.34, 0.18, 12), whiteCloth);
-  nCap.position.y = 2.4;
-  var nBrim = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.06, 0.26), whiteCloth);
-  nBrim.position.set(0, 2.34, 0.26);
-  var nEyeL = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.08, 0.05), pantsMat);
-  nEyeL.position.set(-0.13, 2.12, 0.3);
-  var nEyeR = nEyeL.clone();
-  nEyeR.position.x = 0.13;
-  var nMustache = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.08, 0.06), hairMat);
-  nMustache.position.set(0, 1.93, 0.3);
-  var nArmL = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.74, 0.24), shirtMat);
-  nArmL.position.set(-0.54, 1.26, 0);
-  var nArmR = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.74, 0.24), shirtMat);
-  nArmR.position.set(0.54, 1.48, 0.18);
-  npc.add(nLegL, nLegR, nTorso, nApron, nHead, nCap, nBrim, nEyeL, nEyeR, nMustache, nArmL, nArmR);
-  simitGrp.add(npc);
-  scene.add(simitGrp);
-
-  // 6) Simitçiye yaklaşınca çıkan buton
-  var simitCooldownUntil = 0;
-  var simitBtn = document.createElement('button');
-  simitBtn.type = 'button';
-  simitBtn.id = 'simitBuyBtn';
-  simitBtn.textContent = '🥨 Sıcak Simit Ye (+8 ⭐)';
-  simitBtn.style.cssText =
-    'position:fixed;top:126px;left:50%;transform:translateX(-50%);z-index:45;' +
-    'display:none;padding:9px 15px;border-radius:14px;border:2px solid #fde047;' +
-    'background:linear-gradient(90deg,#b45309,#d97706);color:#fff;font-weight:bold;' +
-    'font-size:12px;box-shadow:0 6px 16px rgba(0,0,0,.45);cursor:pointer;';
-  simitBtn.onclick = function () {
-    var now = Date.now();
-    if (now < simitCooldownUntil) {
-      var left = Math.ceil((simitCooldownUntil - now) / 1000);
-      if (typeof showToast === 'function') showToast('⏳ Yeni simitler fırından çıkıyor (' + left + ' sn)');
-      return;
-    }
-    simitCooldownUntil = now + 10000;
-    if (typeof addStars === 'function') addStars(8);
+  function playCoin() {
     if (typeof playSfx === 'function') playSfx('coin');
-    if (typeof showToast === 'function') showToast('🥨 Çıtır çıtır sıcak simit yedin! (+8 ⭐)');
-  };
-  document.body.appendChild(simitBtn);
+  }
 
-  // 7) Dalgalar ve simitçi animasyon döngüsü
-  function animateBeach() {
-    requestAnimationFrame(animateBeach);
+  // Yerel kayıt (aksesuar, evcil hayvan, araç, skor)
+  var SAVE_KEY = 'gk3b_mega_v1';
+  var store = { pet: 'none', vehicle: 'none', acc: 'none', score: 0, board: [] };
+  try {
+    var rawS = localStorage.getItem(SAVE_KEY);
+    if (rawS) {
+      var parsed = JSON.parse(rawS);
+      if (parsed && typeof parsed === 'object') Object.assign(store, parsed);
+    }
+  } catch (e) {}
+  function saveStore() {
+    try { localStorage.setItem(SAVE_KEY, JSON.stringify(store)); } catch (e) {}
+  }
+
+  function giveReward(n, msg) {
+    if (typeof addStars === 'function') addStars(n);
+    playCoin();
+    if (msg) notify(msg);
+    store.score = (store.score || 0) + n;
+    var p = getMe();
+    var pname = p ? p.name : 'Oyuncu';
+    var found = false;
+    store.board.forEach(function (r) {
+      if (r.name === pname) { r.pts = Math.max(r.pts, store.score); found = true; }
+    });
+    if (!found) store.board.push({ name: pname, pts: store.score });
+    store.board.sort(function (a, b) { return b.pts - a.pts; });
+    store.board = store.board.slice(0, 6);
+    saveStore();
+    drawBoard();
+  }
+
+  // --- 1) OTOMATİK KÜFÜR & SPAM FİLTRESİ ---
+  var lastChatAt = 0;
+  var lastChatTxt = '';
+  // İstersen kendi filtrelemek istediğin kelimeleri küçük harfle ekleyebilirsin
+  var BAD_WORDS = ['aptal', 'salak', 'gerizekali', 'gerizekalı', 'ahmak', 'enayi', 'ezik', 'hiyar', 'hıyar'];
+  function cleanText(t) {
+    var out = String(t || '');
+    for (var i = 0; i < BAD_WORDS.length; i++) {
+      var w = BAD_WORDS[i];
+      var re = new RegExp('(^|[^a-zA-ZçğıöşüÇĞİÖŞÜ])(' + w + ')(?=$|[^a-zA-ZçğıöşüÇĞİÖŞÜ])', 'gi');
+      out = out.replace(re, '$1***');
+    }
+    return out;
+  }
+  function gateOutgoingChat(e) {
+    var inp = document.getElementById('chatInp');
+    if (!inp) return true;
+    var txt = inp.value.trim();
+    if (!txt || txt.charAt(0) === '/') return true; // /kurucu komutlarına dokunma
+    var now = Date.now();
+    if (now - lastChatAt < 2000) {
+      if (e) { e.stopPropagation(); e.preventDefault(); }
+      notify('⏳ Çok hızlı yazıyorsun, 2 saniye bekle.');
+      return false;
+    }
+    if (txt.toLowerCase() === lastChatTxt.toLowerCase() && now - lastChatAt < 10000) {
+      if (e) { e.stopPropagation(); e.preventDefault(); }
+      notify('🔁 Aynı mesajı art arda gönderemezsin.');
+      return false;
+    }
+    inp.value = cleanText(txt);
+    lastChatAt = now;
+    lastChatTxt = txt;
+    return true;
+  }
+  var cInp = document.getElementById('chatInp');
+  if (cInp) {
+    cInp.addEventListener('keydown', function (e) {
+      if (e.key === 'Enter') gateOutgoingChat(e);
+    }, true);
+  }
+  var cBtn = document.querySelector('.crow button');
+  if (cBtn) {
+    cBtn.addEventListener('click', function (e) { gateOutgoingChat(e); }, true);
+  }
+  var msgsBox = document.getElementById('msgs');
+  if (msgsBox && typeof MutationObserver !== 'undefined') {
+    var mo = new MutationObserver(function (muts) {
+      muts.forEach(function (m) {
+        m.addedNodes.forEach(function (nd) {
+          if (nd && nd.nodeType === 1) {
+            var tw = document.createTreeWalker(nd, NodeFilter.SHOW_TEXT, null, false);
+            var tn;
+            while ((tn = tw.nextNode())) {
+              var cl = cleanText(tn.nodeValue);
+              if (cl !== tn.nodeValue) tn.nodeValue = cl;
+            }
+          }
+        });
+      });
+    });
+    mo.observe(msgsBox, { childList: true, subtree: true });
+  }
+
+  // --- 2) GECE / GÜNDÜZ, SOKAK LAMBALARI & YAĞMUR / KAR ---
+  var skyMode = 'auto'; // auto | day | night
+  var weatherMode = 'clear'; // clear | rain
+  var seasonMode = 'normal'; // normal | winter | festival
+
+  var sceneAmb = null, sceneDir = null;
+  var baseAmbI = 0.7, baseDirI = 0.9;
+  scene.children.forEach(function (o) {
+    if (o.isAmbientLight && !sceneAmb) { sceneAmb = o; baseAmbI = o.intensity; }
+    if (o.isDirectionalLight && !sceneDir) { sceneDir = o; baseDirI = o.intensity; }
+  });
+  var origBgHex = (scene.background && scene.background.isColor) ? scene.background.getHex() : 0x38bdf8;
+  var skyDayCol = new THREE.Color(origBgHex);
+  var skySunsetCol = new THREE.Color(0xfb923c);
+  var skyNightCol = new THREE.Color(0x0f172a);
+  var workSkyCol = new THREE.Color();
+
+  // 6 Sokak lambası
+  var lampBulbs = [];
+  var poleMat = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.6, metalness: 0.4 });
+  var lampPos = [[8, 12], [-8, 12], [8, 30], [-8, 30], [8, -8], [-8, -8]];
+  lampPos.forEach(function (lp, idx) {
+    var lg = new THREE.Group();
+    lg.position.set(lp[0], 0, lp[1]);
+    var post = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.14, 4.6, 8), poleMat);
+    post.position.y = 2.3;
+    var arm = new THREE.Mesh(new THREE.BoxGeometry(0.8, 0.1, 0.1), poleMat);
+    arm.position.set(lp[0] > 0 ? -0.35 : 0.35, 4.5, 0);
+    var bulbMat = new THREE.MeshStandardMaterial({ color: 0xfef08a, emissive: 0xfacc15, emissiveIntensity: 0 });
+    var bulb = new THREE.Mesh(new THREE.SphereGeometry(0.24, 10, 10), bulbMat);
+    bulb.position.set(lp[0] > 0 ? -0.7 : 0.7, 4.35, 0);
+    lg.add(post, arm, bulb);
+    var ptLight = null;
+    if (idx < 2) { // Mobil performans için 2 gerçek nokta ışık
+      ptLight = new THREE.PointLight(0xfde047, 0, 26);
+      ptLight.position.set(lp[0] > 0 ? -0.7 : 0.7, 4.1, 0);
+      lg.add(ptLight);
+    }
+    scene.add(lg);
+    lampBulbs.push({ mat: bulbMat, light: ptLight });
+  });
+
+  // Yağmur / Kar parçacıkları
+  var DROP_N = 450;
+  var dropPos = new Float32Array(DROP_N * 3);
+  for (var di = 0; di < DROP_N; di++) {
+    dropPos[di * 3] = (Math.random() - 0.5) * 95;
+    dropPos[di * 3 + 1] = Math.random() * 26;
+    dropPos[di * 3 + 2] = (Math.random() - 0.5) * 95;
+  }
+  var dropGeo = new THREE.BufferGeometry();
+  dropGeo.setAttribute('position', new THREE.BufferAttribute(dropPos, 3));
+  var dropMat = new THREE.PointsMaterial({ color: 0xbae6fd, size: 0.25, transparent: true, opacity: 0.75 });
+  var weatherPts = new THREE.Points(dropGeo, dropMat);
+  weatherPts.visible = false;
+  scene.add(weatherPts);
+
+  // --- 3) SEZONLUK SÜSLEMELER ---
+  var winterGrp = new THREE.Group();
+  var treeTrunk = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.55, 2, 8), new THREE.MeshStandardMaterial({ color: 0x78350f }));
+  treeTrunk.position.y = 1;
+  var pine1 = new THREE.Mesh(new THREE.ConeGeometry(2.6, 3.2, 10), new THREE.MeshStandardMaterial({ color: 0x15803d }));
+  pine1.position.y = 3.2;
+  var pine2 = new THREE.Mesh(new THREE.ConeGeometry(1.9, 2.8, 10), new THREE.MeshStandardMaterial({ color: 0x16a34a }));
+  pine2.position.y = 5.0;
+  var starTop = new THREE.Mesh(new THREE.SphereGeometry(0.35, 8, 8), new THREE.MeshBasicMaterial({ color: 0xfde047 }));
+  starTop.position.y = 6.7;
+  winterGrp.add(treeTrunk, pine1, pine2, starTop);
+  for (var bi = 0; bi < 10; bi++) {
+    var ang = bi * (Math.PI * 2 / 10);
+    var orn = new THREE.Mesh(new THREE.SphereGeometry(0.18, 6, 6), new THREE.MeshBasicMaterial({ color: bi % 2 === 0 ? 0xef4444 : 0x38bdf8 }));
+    orn.position.set(Math.cos(ang) * 1.9, 2.8 + (bi % 2) * 1.4, Math.sin(ang) * 1.9);
+    winterGrp.add(orn);
+  }
+  winterGrp.position.set(-10, 0, -6);
+  winterGrp.visible = false;
+  scene.add(winterGrp);
+
+  var festGrp = new THREE.Group();
+  var festCols = [0xef4444, 0xfacc15, 0x22c55e, 0x38bdf8, 0xec4899];
+  for (var fi = -6; fi <= 6; fi++) {
+    var lantern = new THREE.Mesh(
+      new THREE.SphereGeometry(0.3, 8, 8),
+      new THREE.MeshBasicMaterial({ color: festCols[Math.abs(fi) % festCols.length] })
+    );
+    lantern.position.set(fi * 1.4, 5.8 - Math.abs(fi) * 0.14, 4);
+    festGrp.add(lantern);
+  }
+  festGrp.visible = false;
+  scene.add(festGrp);
+
+  function applySeason(mode) {
+    seasonMode = mode;
+    winterGrp.visible = (mode === 'winter');
+    festGrp.visible = (mode === 'festival');
+    if (mode === 'winter') {
+      dropMat.color.setHex(0xffffff);
+      dropMat.size = 0.42;
+      weatherPts.visible = true;
+    } else if (weatherMode === 'rain') {
+      dropMat.color.setHex(0xbae6fd);
+      dropMat.size = 0.25;
+      weatherPts.visible = true;
+    } else {
+      weatherPts.visible = false;
+    }
+  }
+
+  // --- 4) MEYDANDA 3B LİDERLİK PANOSU ---
+  var bCanvas = document.createElement('canvas');
+  bCanvas.width = 512; bCanvas.height = 320;
+  var bCtx = bCanvas.getContext('2d');
+  var bTex = new THREE.CanvasTexture(bCanvas);
+
+  function drawBoard() {
+    bCtx.fillStyle = '#0f172a';
+    bCtx.fillRect(0, 0, 512, 320);
+    bCtx.strokeStyle = '#facc15';
+    bCtx.lineWidth = 8;
+    bCtx.strokeRect(8, 8, 496, 304);
+    bCtx.fillStyle = '#fde047';
+    bCtx.font = 'bold 28px sans-serif';
+    bCtx.textAlign = 'center';
+    bCtx.fillText('🏆 LİDERLİK TABLOSU', 256, 52);
+    bCtx.fillStyle = '#94a3b8';
+    bCtx.font = '15px sans-serif';
+    bCtx.fillText('(Yerel Görev & Etkinlik Puanları)', 256, 78);
+    bCtx.textAlign = 'left';
+    var list = store.board.length ? store.board : [{ name: 'Sen (Görev Yap!)', pts: store.score || 0 }];
+    list.slice(0, 6).forEach(function (row, i) {
+      bCtx.fillStyle = i === 0 ? '#fde047' : '#f8fafc';
+      bCtx.font = 'bold 22px sans-serif';
+      bCtx.fillText((i + 1) + '. ' + row.name, 48, 122 + i * 32);
+      bCtx.textAlign = 'right';
+      bCtx.fillStyle = '#4ade80';
+      bCtx.fillText(row.pts + ' ⭐', 464, 122 + i * 32);
+      bCtx.textAlign = 'left';
+    });
+    bTex.needsUpdate = true;
+  }
+  drawBoard();
+
+  var boardGrp = new THREE.Group();
+  var bPostL = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.15, 3.6, 8), poleMat);
+  bPostL.position.set(-2.4, 1.8, 0);
+  var bPostR = bPostL.clone(); bPostR.position.x = 2.4;
+  var bScreen = new THREE.Mesh(new THREE.BoxGeometry(5.4, 3.4, 0.25), [
+    poleMat, poleMat, poleMat, poleMat,
+    new THREE.MeshBasicMaterial({ map: bTex }),
+    poleMat
+  ]);
+  bScreen.position.y = 3.8;
+  boardGrp.add(bPostL, bPostR, bScreen);
+  boardGrp.position.set(11, 0, -14);
+  boardGrp.rotation.y = -0.35;
+  scene.add(boardGrp);
+
+  // --- 5) AÇIK HAVA KONSER / SİNEMA PERDESİ & MÜZİK ---
+  var sCanvas = document.createElement('canvas');
+  sCanvas.width = 512; sCanvas.height = 256;
+  var sCtx = sCanvas.getContext('2d');
+  var sTex = new THREE.CanvasTexture(sCanvas);
+  var stageGrp = new THREE.Group();
+  var sBase = new THREE.Mesh(new THREE.BoxGeometry(8, 0.5, 4.5), new THREE.MeshStandardMaterial({ color: 0x1e293b }));
+  sBase.position.y = 0.25;
+  var sScr = new THREE.Mesh(new THREE.PlaneGeometry(7.2, 3.6), new THREE.MeshBasicMaterial({ map: sTex, side: THREE.DoubleSide }));
+  sScr.position.set(0, 2.7, -1.6);
+  stageGrp.add(sBase, sScr);
+  stageGrp.position.set(-18, 0, -14);
+  stageGrp.rotation.y = 0.45;
+  scene.add(stageGrp);
+
+  var musicOn = false, musicTimer = null, audioCtx = null;
+  function toggleCafeMusic() {
+    musicOn = !musicOn;
+    if (musicOn) {
+      try {
+        var AC = window.AudioContext || window.webkitAudioContext;
+        if (!audioCtx && AC) audioCtx = new AC();
+        if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+        var notes = [261.6, 293.7, 329.6, 392.0, 440.0, 523.3];
+        var step = 0;
+        musicTimer = setInterval(function () {
+          if (!musicOn || !audioCtx) return;
+          var osc = audioCtx.createOscillator();
+          var g = audioCtx.createGain();
+          osc.type = 'sine';
+          osc.frequency.value = notes[(step * 2 + (step % 3)) % notes.length];
+          g.gain.setValueAtTime(0.05, audioCtx.currentTime);
+          g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.45);
+          osc.connect(g); g.connect(audioCtx.destination);
+          osc.start(); osc.stop(audioCtx.currentTime + 0.46);
+          step++;
+        }, 520);
+        notify('🎵 Sahne / kafe müziği açıldı');
+      } catch (e) { notify('Tarayıcı sesi engelledi.'); musicOn = false; }
+    } else {
+      if (musicTimer) { clearInterval(musicTimer); musicTimer = null; }
+      notify('🔇 Müzik kapatıldı');
+    }
+  }
+
+  // --- 6) EVCİL HAYVAN (KÖPEK / KEDİ) ---
+  var petGrp = new THREE.Group();
+  var petLegs = [];
+  var petTail = null;
+  var petPos = { x: 2, z: 2 };
+  function buildPet(type) {
+    while (petGrp.children.length) petGrp.remove(petGrp.children[0]);
+    petLegs = []; petTail = null;
+    if (type === 'none') { petGrp.visible = false; return; }
+    var bodyCol = type === 'dog' ? 0xb45309 : 0xf97316;
+    var mat = new THREE.MeshStandardMaterial({ color: bodyCol, roughness: 0.65 });
+    var noseMat = new THREE.MeshBasicMaterial({ color: 0x0f172a });
+    var body = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.45, 0.9), mat);
+    body.position.y = 0.5;
+    var head = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.44, 0.46), mat);
+    head.position.set(0, 0.78, 0.5);
+    var earL = new THREE.Mesh(type === 'dog' ? new THREE.BoxGeometry(0.14, 0.3, 0.14) : new THREE.ConeGeometry(0.11, 0.24, 4), mat);
+    earL.position.set(-0.22, type === 'dog' ? 0.8 : 1.08, 0.45);
+    var earR = earL.clone(); earR.position.x = 0.22;
+    var nose = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.08, 0.08), noseMat);
+    nose.position.set(0, 0.72, 0.75);
+    petTail = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.1, 0.42), mat);
+    petTail.position.set(0, 0.68, -0.58);
+    petGrp.add(body, head, earL, earR, nose, petTail);
+    [[-0.18, 0.28], [0.18, 0.28], [-0.18, -0.28], [0.18, -0.28]].forEach(function (lc) {
+      var lg = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.34, 0.14), mat);
+      lg.position.set(lc[0], 0.17, lc[1]);
+      petGrp.add(lg);
+      petLegs.push(lg);
+    });
+    petGrp.visible = true;
+  }
+  scene.add(petGrp);
+  buildPet(store.pet);
+
+  // --- 7) ARAÇ (KAYKAY / BİSİKLET) ---
+  var vehGrp = new THREE.Group();
+  var vehDist = 0, lastPx = null, lastPz = null, vehYaw = 0;
+  function buildVehicle(type) {
+    while (vehGrp.children.length) vehGrp.remove(vehGrp.children[0]);
+    if (type === 'none') { vehGrp.visible = false; return; }
+    var dark = new THREE.MeshStandardMaterial({ color: 0x0f172a });
+    if (type === 'skate') {
+      var deck = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.08, 1.55), new THREE.MeshStandardMaterial({ color: 0xec4899 }));
+      deck.position.y = 0.16;
+      vehGrp.add(deck);
+      [[-0.22, -0.5], [0.22, -0.5], [-0.22, 0.5], [0.22, 0.5]].forEach(function (wc) {
+        var wh = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.1, 0.08, 10), new THREE.MeshStandardMaterial({ color: 0x38bdf8 }));
+        wh.rotation.z = Math.PI / 2;
+        wh.position.set(wc[0], 0.1, wc[1]);
+        vehGrp.add(wh);
+      });
+    } else if (type === 'bike') {
+      var frame = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.5, 1.4), new THREE.MeshStandardMaterial({ color: 0x22c55e }));
+      frame.position.y = 0.55;
+      var hbar = new THREE.Mesh(new THREE.BoxGeometry(0.85, 0.08, 0.08), dark);
+      hbar.position.set(0, 0.92, 0.65);
+      vehGrp.add(frame, hbar);
+      [-0.65, 0.65].forEach(function (wz) {
+        var bw = new THREE.Mesh(new THREE.TorusGeometry(0.32, 0.06, 8, 14), dark);
+        bw.rotation.y = Math.PI / 2;
+        bw.position.set(0, 0.34, wz);
+        vehGrp.add(bw);
+      });
+    }
+    vehGrp.visible = true;
+  }
+  scene.add(vehGrp);
+  buildVehicle(store.vehicle);
+
+  // --- 8) AKSESUAR EDİTÖRÜ ---
+  var accGrp = new THREE.Group();
+  function buildAcc(type) {
+    while (accGrp.children.length) accGrp.remove(accGrp.children[0]);
+    if (type === 'none') { accGrp.visible = false; return; }
+    if (type === 'hat') {
+      var brim = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.55, 0.07, 14), new THREE.MeshStandardMaterial({ color: 0x1e293b }));
+      var top = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.36, 0.38, 14), new THREE.MeshStandardMaterial({ color: 0x334155 }));
+      top.position.y = 0.2;
+      accGrp.add(brim, top);
+    } else if (type === 'cap') {
+      var dome = new THREE.Mesh(new THREE.SphereGeometry(0.36, 12, 8, 0, Math.PI * 2, 0, Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0xef4444 }));
+      var visor = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.05, 0.32), new THREE.MeshStandardMaterial({ color: 0xef4444 }));
+      visor.position.set(0, 0.03, 0.34);
+      accGrp.add(dome, visor);
+    } else if (type === 'crown') {
+      var ring = new THREE.Mesh(new THREE.CylinderGeometry(0.36, 0.32, 0.28, 6), new THREE.MeshStandardMaterial({ color: 0xfacc15, metalness: 0.6, roughness: 0.2 }));
+      ring.position.y = 0.14;
+      accGrp.add(ring);
+    } else if (type === 'glasses') {
+      var gMat = new THREE.MeshBasicMaterial({ color: 0x020617 });
+      var l1 = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.11, 0.05), gMat); l1.position.set(-0.14, -0.24, 0.32);
+      var l2 = l1.clone(); l2.position.x = 0.14;
+      var br = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.03, 0.05), gMat); br.position.set(0, -0.22, 0.32);
+      accGrp.add(l1, l2, br);
+    }
+    accGrp.visible = true;
+  }
+  scene.add(accGrp);
+  buildAcc(store.acc);
+
+  // --- 9) MESLEKLER: TEMİZLİK, MADENCİLİK, KURYELİK ---
+  var jobs = [];
+  var trashSpots = [[12, 16], [-12, 18], [16, -6], [-15, 8]];
+  trashSpots.forEach(function (sp) {
+    var m = new THREE.Mesh(new THREE.DodecahedronGeometry(0.42), new THREE.MeshStandardMaterial({ color: 0x22c55e, emissive: 0x16a34a, emissiveIntensity: 0.4 }));
+    m.position.set(sp[0], 0.42, sp[1]);
+    scene.add(m);
+    jobs.push({ mesh: m, x: sp[0], z: sp[1], label: '🧹 Çöpü Topla (+6 ⭐)', pts: 6, msg: '🧹 Şehir temizlendi! +6 ⭐', cd: 0, resp: 20000 });
+  });
+  var oreSpots = [[-22, 22], [-26, 15], [24, 24]];
+  oreSpots.forEach(function (sp) {
+    var m = new THREE.Mesh(new THREE.OctahedronGeometry(0.58), new THREE.MeshStandardMaterial({ color: 0x38bdf8, emissive: 0x0284c7, emissiveIntensity: 0.6 }));
+    m.position.set(sp[0], 0.62, sp[1]);
+    scene.add(m);
+    jobs.push({ mesh: m, x: sp[0], z: sp[1], label: '⛏️ Maden Kaz (+10 ⭐)', pts: 10, msg: '💎 Parlak kristal çıkardın! +10 ⭐', cd: 0, resp: 25000 });
+  });
+  var courierSpots = [[10, 32], [-14, 34], [22, -16], [-20, -18]];
+  var courierIdx = 0;
+  var courierBeacon = new THREE.Mesh(
+    new THREE.TorusGeometry(0.8, 0.14, 8, 18),
+    new THREE.MeshBasicMaterial({ color: 0xfacc15 })
+  );
+  courierBeacon.rotation.x = Math.PI / 2;
+  courierBeacon.position.set(courierSpots[0][0], 0.35, courierSpots[0][1]);
+  scene.add(courierBeacon);
+
+  var actionBtn = document.createElement('button');
+  actionBtn.type = 'button';
+  actionBtn.id = 'megaActionBtn';
+  actionBtn.style.cssText =
+    'position:fixed;top:172px;left:50%;transform:translateX(-50%);z-index:46;display:none;' +
+    'padding:8px 14px;border-radius:14px;border:2px solid #fde047;background:#0f172a;color:#fde047;' +
+    'font-weight:bold;font-size:12px;box-shadow:0 6px 16px rgba(0,0,0,.5);';
+  var activeJobFn = null;
+  actionBtn.onclick = function () { if (activeJobFn) activeJobFn(); };
+  document.body.appendChild(actionBtn);
+
+  // --- 10) TEK VE DÜZENLİ MENÜ (✨ PAKETLER) ---
+  var dock = document.querySelector('.quick-dock');
+  var megaBtn = document.createElement('button');
+  megaBtn.type = 'button';
+  megaBtn.className = 'qbtn qbtn-hi';
+  megaBtn.textContent = '✨ Paketler';
+  megaBtn.style.borderColor = '#facc15';
+  megaBtn.onclick = function () { openMegaTab('world'); modalEl.style.display = 'flex'; };
+  if (dock) dock.insertBefore(megaBtn, dock.firstChild);
+
+  var modalEl = document.createElement('div');
+  modalEl.id = 'megaModal';
+  modalEl.style.cssText = 'position:fixed;inset:0;z-index:225;background:rgba(0,0,0,.78);display:none;justify-content:center;align-items:center;padding:14px;';
+  modalEl.onclick = function (e) { if (e.target === modalEl) modalEl.style.display = 'none'; };
+  modalEl.innerHTML =
+    '<div class="mcard">' +
+      '<h3 style="color:#fde047">✨ Ekstra Özellik Paketleri</h3>' +
+      '<div class="adm-tabs" style="flex-wrap:wrap">' +
+        '<button type="button" class="adm-tab active" data-mt="world">🌤️ Dünya</button>' +
+        '<button type="button" class="adm-tab" data-mt="style">🎩 Stil</button>' +
+        '<button type="button" class="adm-tab" data-mt="emote">🎭 İfade</button>' +
+        '<button type="button" class="adm-tab" data-mt="trade">🔄 Takas</button>' +
+      '</div>' +
+      '<div id="megaBody" style="text-align:left;font-size:12px"></div>' +
+      '<button type="button" class="btn" style="background:#334155;margin-top:8px" onclick="document.getElementById(\'megaModal\').style.display=\'none\'">Kapat</button>' +
+    '</div>';
+  document.body.appendChild(modalEl);
+
+  var bodyEl = document.getElementById('megaBody');
+  modalEl.querySelectorAll('[data-mt]').forEach(function (tb) {
+    tb.onclick = function () {
+      modalEl.querySelectorAll('[data-mt]').forEach(function (b) { b.classList.remove('active'); });
+      tb.classList.add('active');
+      openMegaTab(tb.getAttribute('data-mt'));
+    };
+  });
+
+  function mkBtn(label, cb) {
+    var b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'mopt';
+    b.textContent = label;
+    b.onclick = cb;
+    return b;
+  }
+
+  function openMegaTab(tab) {
+    bodyEl.innerHTML = '';
+    if (tab === 'world') {
+      bodyEl.appendChild(mkBtn('⏱️ Saat: Otomatik Gece/Gündüz', function () { skyMode = 'auto'; notify('Otomatik döngü aktif'); }));
+      bodyEl.appendChild(mkBtn('☀️ Saat: Sabit Gündüz', function () { skyMode = 'day'; notify('Sabit gündüz'); }));
+      bodyEl.appendChild(mkBtn('🌙 Saat: Sabit Gece', function () { skyMode = 'night'; notify('Sabit gece'); }));
+      bodyEl.appendChild(mkBtn(weatherMode === 'rain' ? '🌧️ Yağmur: Açık (Kapat)' : '🌧️ Yağmur: Kapalı (Aç)', function () {
+        weatherMode = (weatherMode === 'rain' ? 'clear' : 'rain');
+        applySeason(seasonMode);
+        openMegaTab('world');
+      }));
+      bodyEl.appendChild(mkBtn('🎵 Konser / Kafe Müziği Aç-Kapat', toggleCafeMusic));
+      bodyEl.appendChild(mkBtn('🎄 Sezon: Kış Festivali', function () { applySeason('winter'); notify('❄️ Kış festivali başladı'); }));
+      bodyEl.appendChild(mkBtn('🏮 Sezon: Şenlik / Bayram', function () { applySeason('festival'); notify('🏮 Şenlik süsleri açıldı'); }));
+      bodyEl.appendChild(mkBtn('🌼 Sezon: Normal Şehir', function () { applySeason('normal'); notify('Normal şehir görünümü'); }));
+      var info = document.createElement('div');
+      info.style.cssText = 'color:#94a3b8;font-size:11px;margin-top:6px';
+      info.textContent = 'Görev yerleri: Yeşil taş=Çöp (+6⭐), Mavi kristal=Maden (+10⭐), Sarı halka=Kurye (+12⭐).';
+      bodyEl.appendChild(info);
+    } else if (tab === 'style') {
+      bodyEl.appendChild(mkBtn('🐶 Evcil Hayvan: Köpek', function () { store.pet = 'dog'; saveStore(); buildPet('dog'); notify('Köpek yanında!'); }));
+      bodyEl.appendChild(mkBtn('🐱 Evcil Hayvan: Kedi', function () { store.pet = 'cat'; saveStore(); buildPet('cat'); notify('Kedi yanında!'); }));
+      bodyEl.appendChild(mkBtn('❌ Evcil Hayvanı Kapat', function () { store.pet = 'none'; saveStore(); buildPet('none'); }));
+      bodyEl.appendChild(mkBtn('🛹 Araç: Kaykay', function () { store.vehicle = 'skate'; saveStore(); buildVehicle('skate'); notify('Kaykay hazır!'); }));
+      bodyEl.appendChild(mkBtn('🚲 Araç: Bisiklet', function () { store.vehicle = 'bike'; saveStore(); buildVehicle('bike'); notify('Bisiklet hazır!'); }));
+      bodyEl.appendChild(mkBtn('❌ Aracı İndir', function () { store.vehicle = 'none'; saveStore(); buildVehicle('none'); }));
+      bodyEl.appendChild(mkBtn('🎩 Aksesuar: Şapka', function () { store.acc = 'hat'; saveStore(); buildAcc('hat'); }));
+      bodyEl.appendChild(mkBtn('🧢 Aksesuar: Kırmızı Kep', function () { store.acc = 'cap'; saveStore(); buildAcc('cap'); }));
+      bodyEl.appendChild(mkBtn('👑 Aksesuar: Altın Taç', function () { store.acc = 'crown'; saveStore(); buildAcc('crown'); }));
+      bodyEl.appendChild(mkBtn('🕶️ Aksesuar: Gözlük', function () { store.acc = 'glasses'; saveStore(); buildAcc('glasses'); }));
+      bodyEl.appendChild(mkBtn('❌ Aksesuarı Çıkar', function () { store.acc = 'none'; saveStore(); buildAcc('none'); }));
+    } else if (tab === 'emote') {
+      var ems = ['🪑 Oturuyor...', '👏 Alkışlıyor!', '😂 Gülüyor!', '😢 Üzüldü...', '👋 Selam!', '💃 Dans ediyor!'];
+      ems.forEach(function (em) {
+        bodyEl.appendChild(mkBtn(em, function () {
+          if (typeof triggerEmote === 'function') triggerEmote(em);
+          else notify(em);
+          modalEl.style.display = 'none';
+        }));
+      });
+    } else if (tab === 'trade') {
+      var note = document.createElement('div');
+      note.style.cssText = 'color:#fca5a5;font-size:11px;margin-bottom:8px;line-height:1.4';
+      note.textContent = 'Bu ekran ön yüz (demo) arayüzüdür. Güvenli gerçek takas için ileride sunucu taraflı doğrulama bağlanmalıdır.';
+      var tUser = document.createElement('input');
+      tUser.className = 'inp'; tUser.placeholder = 'Oyuncu adı...';
+      var tSel = document.createElement('select');
+      tSel.className = 'inp';
+      ['🐟 Nadir Balık', '💎 Kristal Parçası', '⭐ 10 Yıldız'].forEach(function (it) {
+        var o = document.createElement('option'); o.value = it; o.textContent = it; tSel.appendChild(o);
+      });
+      var sendT = document.createElement('button');
+      sendT.type = 'button'; sendT.className = 'btn btn-join';
+      sendT.textContent = 'Teklif Oluştur';
+      sendT.onclick = function () {
+        var u = tUser.value.trim();
+        if (!u) { notify('Önce oyuncu adı yaz.'); return; }
+        notify('🔄 ' + u + ' için "' + tSel.value + '" takas teklifi hazırlandı (demo).');
+      };
+      bodyEl.appendChild(note);
+      bodyEl.appendChild(tUser);
+      bodyEl.appendChild(tSel);
+      bodyEl.appendChild(sendT);
+    }
+  }
+
+  // --- 11) ANA ANİMASYON DÖNGÜSÜ ---
+  var frameN = 0;
+  function loop() {
+    requestAnimationFrame(loop);
+    frameN++;
     var t = Date.now() * 0.001;
 
-    var pos = seaGeo.attributes.position;
-    for (var i = 0; i < pos.count; i++) {
-      var vx = pos.getX(i);
-      var vy = pos.getY(i);
-      var worldZ = 97 - vy;
-      var dist = Math.max(0, worldZ - 71);
-      var fade = Math.min(1, dist / 5.0);
-      var wave = (Math.sin(worldZ * 0.42 + t * 2.3) * 0.075 + Math.cos(vx * 0.16 + t * 1.3) * 0.035) * fade;
-      pos.setZ(i, -0.15 * (1 - fade) + wave);
+    // Gece/gündüz hesabı
+    var dayVal = 1; // 1 = gündüz, 0 = gece
+    if (skyMode === 'day') dayVal = 1;
+    else if (skyMode === 'night') dayVal = 0;
+    else dayVal = (Math.sin(t * (Math.PI * 2 / 120)) + 1) * 0.5;
+
+    if (dayVal > 0.5) {
+      workSkyCol.copy(skySunsetCol).lerp(skyDayCol, (dayVal - 0.5) * 2);
+    } else {
+      workSkyCol.copy(skyNightCol).lerp(skySunsetCol, dayVal * 2);
     }
-    pos.needsUpdate = true;
-    seaGeo.computeVertexNormals();
+    scene.background = workSkyCol;
+    if (sceneAmb) sceneAmb.intensity = baseAmbI * (0.35 + dayVal * 0.65);
+    if (sceneDir) sceneDir.intensity = baseDirI * (0.2 + dayVal * 0.8);
 
-    shoreFoams.forEach(function (sf) {
-      var p = (t * 0.24 + sf.phase) % 1;
-      var fZ = 74.0 - p * 5.2;
-      var fY = fZ > 71 ? 0.045 + Math.min(1, (fZ - 71) / 5.0) * 0.13 : 0.032;
-      sf.mesh.position.set(Math.sin(t * 0.6 + sf.phase * 6) * 0.8, fY, fZ);
-      sf.mat.opacity = Math.sin(p * Math.PI) * 0.85;
+    var lampPower = dayVal < 0.42 ? 1.2 : 0;
+    lampBulbs.forEach(function (lb) {
+      lb.mat.emissiveIntensity = lampPower;
+      if (lb.light) lb.light.intensity = lampPower ? 1.1 : 0;
     });
 
-    offshoreFoams.forEach(function (of) {
-      var p = (t * 0.16 + of.phase) % 1;
-      var oZ = 96.0 - p * 20.0;
-      var oY = 0.18 + Math.sin(oZ * 0.42 + t * 2.3) * 0.075;
-      of.mesh.position.set(Math.cos(t * 0.4 + of.phase * 6) * 1.2, oY, oZ);
-      of.mat.opacity = Math.sin(p * Math.PI) * 0.42;
-    });
+    // Yağmur / Kar animasyonu
+    if (weatherPts.visible) {
+      var arr = dropGeo.attributes.position.array;
+      var spd = seasonMode === 'winter' ? 0.09 : 0.48;
+      for (var i = 0; i < DROP_N; i++) {
+        arr[i * 3 + 1] -= spd;
+        if (seasonMode === 'winter') arr[i * 3] += Math.sin(t + i) * 0.015;
+        if (arr[i * 3 + 1] < 0) arr[i * 3 + 1] = 26;
+      }
+      dropGeo.attributes.position.needsUpdate = true;
+    }
 
-    // Simitçi amca el sallasın
-    nArmR.rotation.x = -0.7 + Math.sin(t * 3.0) * 0.28;
-    nArmR.rotation.z = 0.2 + Math.cos(t * 3.0) * 0.18;
+    // Konser ekranı animasyonu (her 4 karede 1 güncellenir -> performans dostu)
+    if (frameN % 4 === 0) {
+      sCtx.fillStyle = '#020617';
+      sCtx.fillRect(0, 0, 512, 256);
+      sCtx.fillStyle = '#f8fafc';
+      sCtx.font = 'bold 24px sans-serif';
+      sCtx.textAlign = 'center';
+      sCtx.fillText(musicOn ? '🎵 CANLI KONSER & KAFE SAHNESİ' : '🎬 AÇIK HAVA SAHNESİ', 256, 44);
+      for (var bi = 0; bi < 16; bi++) {
+        var h = 24 + Math.abs(Math.sin(t * (musicOn ? 4.5 : 1.3) + bi * 0.55)) * 145;
+        sCtx.fillStyle = bi % 3 === 0 ? '#38bdf8' : (bi % 3 === 1 ? '#a855f7' : '#f472b6');
+        sCtx.fillRect(28 + bi * 29, 232 - h, 20, h);
+      }
+      sTex.needsUpdate = true;
+    }
 
-    // Yakınlık kontrolü: Simit butonu
-    var near = typeof me !== 'undefined' && me && Math.hypot(me.x - SIMIT_X, me.z - SIMIT_Z) < 4.5;
-    simitBtn.style.display = near ? 'block' : 'none';
+    // Oyuncuyu takip eden sistemler
+    var p = getMe();
+    var authVisible = (function () {
+      var el = document.getElementById('auth');
+      return el && el.style.display !== 'none';
+    })();
+
+    if (p) {
+      if (lastPx !== null && lastPz !== null) {
+        var mvx = p.x - lastPx, mvz = p.z - lastPz;
+        var mvD = Math.hypot(mvx, mvz);
+        if (mvD > 0.01) {
+          vehYaw = Math.atan2(mvx, mvz);
+          if (store.vehicle !== 'none') {
+            vehDist += mvD;
+            if (vehDist > 40) { vehDist = 0; giveReward(1, '🛴 Sürüş bonusu! +1 ⭐'); }
+          }
+        }
+      }
+      lastPx = p.x; lastPz = p.z;
+
+      if (vehGrp.visible) {
+        vehGrp.position.set(p.x, p.y, p.z);
+        vehGrp.rotation.y = vehYaw;
+      }
+      if (accGrp.visible) {
+        accGrp.position.set(p.x, p.y + 2.38, p.z);
+        accGrp.rotation.y = vehYaw;
+      }
+      if (petGrp.visible) {
+        var tx = p.x - Math.sin(vehYaw) * 2.1;
+        var tz = p.z - Math.cos(vehYaw) * 2.1;
+        petPos.x += (tx - petPos.x) * 0.08;
+        petPos.z += (tz - petPos.z) * 0.08;
+        petGrp.position.set(petPos.x, 0, petPos.z);
+        petGrp.lookAt(p.x, 0, p.z);
+        var moving = Math.hypot(tx - petPos.x, tz - petPos.z) > 0.2;
+        petLegs.forEach(function (lg, idx) {
+          lg.rotation.x = moving ? Math.sin(t * 11 + (idx % 2) * Math.PI) * 0.5 : 0;
+        });
+        if (petTail) petTail.rotation.y = Math.sin(t * 8) * 0.45;
+      }
+
+      // Meslek noktaları yakınlık kontrolü
+      var nowMs = Date.now();
+      var foundJob = null;
+      jobs.forEach(function (jb) {
+        if (jb.cd > nowMs) { jb.mesh.visible = false; return; }
+        jb.mesh.visible = true;
+        jb.mesh.rotation.y = t * 1.6;
+        if (!foundJob && Math.hypot(p.x - jb.x, p.z - jb.z) < 2.8) {
+          foundJob = {
+            label: jb.label,
+            run: function () { jb.cd = Date.now() + jb.resp; giveReward(jb.pts, jb.msg); }
+          };
+        }
+      });
+
+      var cs = courierSpots[courierIdx];
+      courierBeacon.rotation.z = t * 2;
+      if (!foundJob && Math.hypot(p.x - cs[0], p.z - cs[1]) < 3.0) {
+        foundJob = {
+          label: '📦 Paketi Teslim Et (+12 ⭐)',
+          run: function () {
+            courierIdx = (courierIdx + 1) % courierSpots.length;
+            var nx = courierSpots[courierIdx];
+            courierBeacon.position.set(nx[0], 0.35, nx[1]);
+            giveReward(12, '📦 Teslimat tamamlandı! Yeni nokta haritada.');
+          }
+        };
+      }
+
+      if (foundJob && !authVisible) {
+        activeJobFn = foundJob.run;
+        actionBtn.textContent = foundJob.label;
+        actionBtn.style.display = 'block';
+      } else {
+        activeJobFn = null;
+        actionBtn.style.display = 'none';
+      }
+    }
   }
-  animateBeach();
+  loop();
 })();
-</script>
+        </script>
 </body>
-  </html>
+</html>
