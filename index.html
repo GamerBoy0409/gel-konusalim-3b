@@ -4015,5 +4015,1435 @@ initWorld(); initControls();
   tickLoungers();
 })();
   </script>
+  <script>
+// === GEL KONUŞALIM 3B: TEK PARÇA TAM PAKET (ORMAN + MESLEKLER + NPC + BOT SINIRI + PC/MOBİL) ===
+(function () {
+  // =========================================================================
+  // BÖLÜM A: BOT OYUNLARI GÜNLÜK SINIRI (XOX: 5/GÜN, TAŞ-KAĞIT-MAKAS: 10/GÜN)
+  // =========================================================================
+  if (!window.__gkBotLimitAdded) {
+    window.__gkBotLimitAdded = true;
+
+    var MAX_BOT_XOX = 5;
+    var MAX_BOT_RPS = 10;
+    var LIMIT_KEY = 'gk3b_bot_limit_v1';
+
+    function getTodayStr() {
+      var d = new Date();
+      var m = d.getMonth() + 1;
+      var day = d.getDate();
+      return d.getFullYear() + '-' + (m < 10 ? '0' : '') + m + '-' + (day < 10 ? '0' : '') + day;
+    }
+
+    function getResetText() {
+      var now = new Date();
+      var next = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1, 0, 0, 0);
+      var mins = Math.max(1, Math.ceil((next.getTime() - now.getTime()) / 60000));
+      var h = Math.floor(mins / 60);
+      var m = mins % 60;
+      return h > 0 ? h + ' sa ' + m + ' dk' : m + ' dk';
+    }
+
+    function loadLimit() {
+      var today = getTodayStr();
+      var data = { date: today, xox: 0, rps: 0 };
+      try {
+        var raw = localStorage.getItem(LIMIT_KEY);
+        if (raw) {
+          var p = JSON.parse(raw);
+          if (p && p.date === today) {
+            data.xox = typeof p.xox === 'number' ? p.xox : 0;
+            data.rps = typeof p.rps === 'number' ? p.rps : 0;
+          }
+        }
+      } catch (e) {}
+      return data;
+    }
+
+    function saveLimit(data) {
+      try { localStorage.setItem(LIMIT_KEY, JSON.stringify(data)); } catch (e) {}
+    }
+
+    function getRemaining(kind) {
+      var d = loadLimit();
+      var max = kind === 'xox' ? MAX_BOT_XOX : MAX_BOT_RPS;
+      return Math.max(0, max - (d[kind] || 0));
+    }
+
+    function consumePlay(kind) {
+      var d = loadLimit();
+      var max = kind === 'xox' ? MAX_BOT_XOX : MAX_BOT_RPS;
+      if ((d[kind] || 0) >= max) return false;
+      d[kind] = (d[kind] || 0) + 1;
+      saveLimit(d);
+      return true;
+    }
+
+    function limitNotify(msg) {
+      if (typeof showToast === 'function') showToast(msg);
+      else alert(msg);
+    }
+
+    window.__gkBotLimitStatus = function () {
+      return {
+        xoxLeft: getRemaining('xox'),
+        xoxMax: MAX_BOT_XOX,
+        rpsLeft: getRemaining('rps'),
+        rpsMax: MAX_BOT_RPS,
+        reset: getResetText()
+      };
+    };
+
+    var isBotXox = false;
+
+    function ensureNote(parent, id, css) {
+      if (!parent) return null;
+      var el = document.getElementById(id);
+      if (!el) {
+        el = document.createElement('div');
+        el.id = id;
+        el.style.cssText = css;
+        parent.appendChild(el);
+      }
+      return el;
+    }
+
+    function updateLimitUI() {
+      var xRem = getRemaining('xox');
+      var rRem = getRemaining('rps');
+      var waitTxt = getResetText();
+
+      var xBtn = document.querySelector('#modalGames button[onclick*="startBotXOX"]');
+      if (xBtn && xBtn.firstElementChild) {
+        var xn = ensureNote(xBtn.firstElementChild, 'botXoxLimNote', 'font-size:10px;margin-top:2px;font-weight:bold;');
+        if (xn) {
+          xn.style.color = xRem > 0 ? '#4ade80' : '#f87171';
+          xn.textContent = xRem > 0 ? 'Bugün kalan: ' + xRem + '/' + MAX_BOT_XOX : 'Günlük sınır doldu • Yenilenme: ' + waitTxt;
+        }
+      }
+
+      var rBtn = document.querySelector('#modalGames button[onclick*="openRPS"]');
+      if (rBtn && rBtn.firstElementChild) {
+        var rn = ensureNote(rBtn.firstElementChild, 'botRpsLimNote', 'font-size:10px;margin-top:2px;font-weight:bold;');
+        if (rn) {
+          rn.style.color = rRem > 0 ? '#4ade80' : '#f87171';
+          rn.textContent = rRem > 0 ? 'Bugün kalan: ' + rRem + '/' + MAX_BOT_RPS : 'Günlük sınır doldu • Yenilenme: ' + waitTxt;
+        }
+      }
+
+      var rpsRes = document.getElementById('rpsResult');
+      if (rpsRes && rpsRes.parentElement) {
+        var ri = ensureNote(rpsRes.parentElement, 'rpsLimitInfo', 'font-size:11px;margin-top:4px;font-weight:bold;');
+        if (ri && ri.previousSibling !== rpsRes) rpsRes.parentElement.insertBefore(ri, rpsRes.nextSibling);
+        if (ri) {
+          ri.style.color = rRem > 0 ? '#38bdf8' : '#f87171';
+          ri.textContent = rRem > 0 ? '📅 Günlük kalan hak: ' + rRem + '/' + MAX_BOT_RPS : '🚫 Günlük sınır doldu! (' + waitTxt + ' sonra yenilenir)';
+        }
+        document.querySelectorAll('#modalRPS .rps-btn').forEach(function (b) {
+          b.style.opacity = rRem > 0 ? '1' : '0.45';
+        });
+      }
+
+      var xoxTurn = document.getElementById('xoxTurn');
+      if (xoxTurn && xoxTurn.parentElement) {
+        var xi = ensureNote(xoxTurn.parentElement, 'xoxLimitInfo', 'font-size:11px;margin-top:4px;font-weight:bold;');
+        if (xi && xi.previousSibling !== xoxTurn) xoxTurn.parentElement.insertBefore(xi, xoxTurn.nextSibling);
+        if (xi) {
+          if (!isBotXox) {
+            xi.style.display = 'none';
+          } else {
+            xi.style.display = 'block';
+            xi.style.color = xRem > 0 ? '#38bdf8' : '#f87171';
+            xi.textContent = xRem > 0 ? '📅 Bota karşı kalan hak: ' + xRem + '/' + MAX_BOT_XOX : '🚫 Bota karşı günlük sınır doldu! (' + waitTxt + ' sonra yenilenir)';
+          }
+        }
+      }
+    }
+
+    function wrapFn(name, builder) {
+      var orig = window[name];
+      if (typeof orig !== 'function' || orig.__gkWrapped) return false;
+      var wrapped = builder(orig);
+      wrapped.__gkWrapped = true;
+      window[name] = wrapped;
+      return true;
+    }
+
+    function installLimitHooks() {
+      wrapFn('openGamesModal', function (orig) {
+        return function () {
+          var res = orig.apply(this, arguments);
+          updateLimitUI();
+          return res;
+        };
+      });
+
+      wrapFn('startBotXOX', function (orig) {
+        return function () {
+          if (!consumePlay('xox')) {
+            limitNotify('🚫 Bota karşı günlük XOX sınırına ulaştın (' + MAX_BOT_XOX + '/' + MAX_BOT_XOX + '). ' + getResetText() + ' sonra yenilenir.');
+            updateLimitUI();
+            return;
+          }
+          isBotXox = true;
+          var res = orig.apply(this, arguments);
+          updateLimitUI();
+          return res;
+        };
+      });
+
+      wrapFn('inviteXOX', function (orig) {
+        return function () {
+          isBotXox = false;
+          var res = orig.apply(this, arguments);
+          updateLimitUI();
+          return res;
+        };
+      });
+
+      wrapFn('restartXOX', function (orig) {
+        return function () {
+          var titleEl = document.getElementById('xoxTitle');
+          var botByTitle = titleEl && /bot/i.test(titleEl.textContent || '');
+          if (isBotXox || botByTitle) {
+            if (!consumePlay('xox')) {
+              limitNotify('🚫 Bota karşı günlük XOX sınırına ulaştın (' + MAX_BOT_XOX + '/' + MAX_BOT_XOX + '). ' + getResetText() + ' sonra yenilenir.');
+              updateLimitUI();
+              return;
+            }
+            isBotXox = true;
+          }
+          var res = orig.apply(this, arguments);
+          updateLimitUI();
+          return res;
+        };
+      });
+
+      wrapFn('openRPS', function (orig) {
+        return function () {
+          var res = orig.apply(this, arguments);
+          updateLimitUI();
+          if (getRemaining('rps') <= 0) {
+            var rpsRes = document.getElementById('rpsResult');
+            if (rpsRes) rpsRes.textContent = 'Bugünkü hakkın doldu! ' + getResetText() + ' sonra tekrar oyna.';
+          }
+          return res;
+        };
+      });
+
+      wrapFn('playRPS', function (orig) {
+        return function () {
+          if (!consumePlay('rps')) {
+            limitNotify('🚫 Taş-Kağıt-Makas günlük sınırına ulaştın (' + MAX_BOT_RPS + '/' + MAX_BOT_RPS + '). ' + getResetText() + ' sonra yenilenir.');
+            var rpsRes = document.getElementById('rpsResult');
+            if (rpsRes) rpsRes.textContent = 'Günlük sınır doldu! (' + getResetText() + ' sonra yenilenir)';
+            updateLimitUI();
+            return;
+          }
+          var res = orig.apply(this, arguments);
+          updateLimitUI();
+          return res;
+        };
+      });
+
+      updateLimitUI();
+    }
+
+    installLimitHooks();
+    window.addEventListener('load', installLimitHooks);
+  }
+
+  // =========================================================================
+  // BÖLÜM B: AVCI ORMANI, ÇİFTÇİ TARLASI, KURYE VE 4 DOLAŞAN NPC
+  // =========================================================================
+  if (window.__gkForestJobsAdded) return;
+  if (typeof THREE === 'undefined' || typeof scene === 'undefined' || !scene) return;
+  window.__gkForestJobsAdded = true;
+
+  function getMe() {
+    if (typeof me !== 'undefined' && me && typeof me.x === 'number' && typeof me.z === 'number') return me;
+    return null;
+  }
+  function isInAuth() {
+    var el = document.getElementById('auth');
+    return el && el.style.display !== 'none';
+  }
+  function notify(txt) {
+    if (typeof showToast === 'function') showToast(txt);
+  }
+  function sfx(name) {
+    if (typeof playSfx === 'function') {
+      try { playSfx(name); } catch (e) {}
+    }
+  }
+  function giveStars(n) {
+    if (typeof addStars === 'function' && n > 0) addStars(n);
+  }
+  function roundRectPath(ctx, x, y, w, h, r) {
+    ctx.beginPath();
+    ctx.moveTo(x + r, y);
+    ctx.lineTo(x + w - r, y);
+    ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+    ctx.lineTo(x + w, y + h - r);
+    ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+    ctx.lineTo(x + r, y + h);
+    ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+    ctx.lineTo(x, y + r);
+    ctx.quadraticCurveTo(x, y, x + r, y);
+    ctx.closePath();
+  }
+  function createBoard(text, bg, fg, w, h) {
+    var c = document.createElement('canvas');
+    c.width = 512;
+    c.height = 128;
+    var ctx = c.getContext('2d');
+    ctx.fillStyle = bg;
+    roundRectPath(ctx, 4, 4, 504, 120, 20);
+    ctx.fill();
+    ctx.strokeStyle = fg;
+    ctx.lineWidth = 8;
+    ctx.stroke();
+    ctx.fillStyle = fg;
+    ctx.font = 'bold 42px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(text, 256, 66);
+    var tex = new THREE.CanvasTexture(c);
+    var mat = new THREE.MeshBasicMaterial({ map: tex, side: THREE.DoubleSide });
+    return new THREE.Mesh(new THREE.PlaneGeometry(w || 4.2, h || 1.05), mat);
+  }
+  function makeTagSprite(text, bg, fg) {
+    var c = document.createElement('canvas');
+    c.width = 384;
+    c.height = 80;
+    var ctx = c.getContext('2d');
+    ctx.fillStyle = bg || 'rgba(15,23,42,0.85)';
+    roundRectPath(ctx, 8, 8, 368, 64, 24);
+    ctx.fill();
+    ctx.strokeStyle = fg || '#fde047';
+    ctx.lineWidth = 4;
+    ctx.stroke();
+    ctx.fillStyle = fg || '#f8fafc';
+    ctx.font = 'bold 30px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(text, 192, 42);
+    var sp = new THREE.Sprite(new THREE.SpriteMaterial({
+      map: new THREE.CanvasTexture(c),
+      transparent: true
+    }));
+    sp.scale.set(2.9, 0.62, 1);
+    return sp;
+  }
+  function makeBubbleSprite() {
+    var c = document.createElement('canvas');
+    c.width = 512;
+    c.height = 160;
+    var ctx = c.getContext('2d');
+    var tex = new THREE.CanvasTexture(c);
+    var sp = new THREE.Sprite(new THREE.SpriteMaterial({
+      map: tex,
+      transparent: true
+    }));
+    sp.scale.set(4.5, 1.4, 1);
+    sp.visible = false;
+    function setText(msg) {
+      ctx.clearRect(0, 0, 512, 160);
+      ctx.fillStyle = 'rgba(255,255,255,0.95)';
+      roundRectPath(ctx, 10, 10, 492, 114, 26);
+      ctx.fill();
+      ctx.strokeStyle = '#0284c7';
+      ctx.lineWidth = 6;
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(238, 124);
+      ctx.lineTo(256, 152);
+      ctx.lineTo(274, 124);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#0f172a';
+      ctx.font = 'bold 24px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      var words = String(msg).split(' ');
+      var line1 = '';
+      var line2 = '';
+      for (var i = 0; i < words.length; i++) {
+        var test = line1 ? line1 + ' ' + words[i] : words[i];
+        if (test.length <= 32) line1 = test;
+        else line2 = line2 ? line2 + ' ' + words[i] : words[i];
+      }
+      if (line2.length > 34) line2 = line2.slice(0, 31) + '...';
+      if (line2) {
+        ctx.fillText(line1, 256, 50);
+        ctx.fillText(line2, 256, 86);
+      } else {
+        ctx.fillText(line1, 256, 68);
+      }
+      tex.needsUpdate = true;
+    }
+    return { sprite: sp, setText: setText };
+  }
+
+  // --- YEREL KAYIT ---
+  var SAVE_KEY = 'gk3b_jobs_v1';
+  var state = {
+    wood: 0,
+    mushroom: 0,
+    wheat: 0,
+    axeLvl: 1,
+    waterLvl: 1,
+    xp: { hunter: 0, farmer: 0, courier: 0 },
+    npcChatOn: true
+  };
+  try {
+    var saved = localStorage.getItem(SAVE_KEY);
+    if (saved) {
+      var parsed = JSON.parse(saved);
+      if (parsed && typeof parsed === 'object') {
+        if (typeof parsed.wood === 'number') state.wood = parsed.wood;
+        if (typeof parsed.mushroom === 'number') state.mushroom = parsed.mushroom;
+        if (typeof parsed.wheat === 'number') state.wheat = parsed.wheat;
+        if (typeof parsed.axeLvl === 'number') state.axeLvl = parsed.axeLvl;
+        if (typeof parsed.waterLvl === 'number') state.waterLvl = parsed.waterLvl;
+        if (typeof parsed.npcChatOn === 'boolean') state.npcChatOn = parsed.npcChatOn;
+        if (parsed.xp && typeof parsed.xp === 'object') {
+          if (typeof parsed.xp.hunter === 'number') state.xp.hunter = parsed.xp.hunter;
+          if (typeof parsed.xp.farmer === 'number') state.xp.farmer = parsed.xp.farmer;
+          if (typeof parsed.xp.courier === 'number') state.xp.courier = parsed.xp.courier;
+        }
+      }
+    }
+  } catch (e) {}
+  function saveState() {
+    try { localStorage.setItem(SAVE_KEY, JSON.stringify(state)); } catch (e) {}
+  }
+  function getJobLevel(job) {
+    return 1 + Math.floor((state.xp[job] || 0) / 50);
+  }
+  function addJobXP(job, amount, label) {
+    var prev = getJobLevel(job);
+    state.xp[job] = (state.xp[job] || 0) + amount;
+    var next = getJobLevel(job);
+    saveState();
+    if (next > prev) {
+      giveStars(15);
+      sfx('coin');
+      notify('🎉 ' + label + ' seviye atladı! Sv. ' + next + ' (+15 ⭐ bonus)');
+    }
+  }
+
+  var woodMat = new THREE.MeshStandardMaterial({ color: 0x78350f, roughness: 0.85 });
+  var lightWoodMat = new THREE.MeshStandardMaterial({ color: 0xb45309, roughness: 0.75 });
+  var stoneMat = new THREE.MeshStandardMaterial({ color: 0x64748b, roughness: 0.85 });
+  var skinMat = new THREE.MeshStandardMaterial({ color: 0xfde68a, roughness: 0.55 });
+  var darkMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.75 });
+
+  // --- 1) AVCI ORMANI ---
+  var FOREST_CX = -42;
+  var FOREST_CZ = -28;
+  var forestFloor = new THREE.Mesh(
+    new THREE.CircleGeometry(21, 28),
+    new THREE.MeshStandardMaterial({ color: 0x166534, roughness: 0.95 })
+  );
+  forestFloor.rotation.x = -Math.PI / 2;
+  forestFloor.position.set(FOREST_CX, 0.025, FOREST_CZ);
+  scene.add(forestFloor);
+
+  var gate = new THREE.Group();
+  gate.position.set(FOREST_CX, 0, FOREST_CZ + 13.5);
+  var gPostL = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.28, 4.2, 8), woodMat);
+  gPostL.position.set(-2.6, 2.1, 0);
+  var gPostR = gPostL.clone();
+  gPostR.position.x = 2.6;
+  var gTop = new THREE.Mesh(new THREE.BoxGeometry(5.8, 0.35, 0.45), woodMat);
+  gTop.position.set(0, 4.1, 0);
+  var gSign = createBoard('🌲 AVCI ORMANI', '#14532d', '#fde047', 4.6, 1.0);
+  gSign.position.set(0, 4.55, 0.26);
+  gate.add(gPostL, gPostR, gTop, gSign);
+  scene.add(gate);
+
+  // Kamp Ateşi
+  var campGrp = new THREE.Group();
+  campGrp.position.set(FOREST_CX - 4.8, 0.03, FOREST_CZ);
+  for (var si = 0; si < 8; si++) {
+    var ang = si * (Math.PI * 2 / 8);
+    var rock = new THREE.Mesh(new THREE.DodecahedronGeometry(0.26), stoneMat);
+    rock.position.set(Math.cos(ang) * 0.95, 0.14, Math.sin(ang) * 0.95);
+    campGrp.add(rock);
+  }
+  for (var li = 0; li < 3; li++) {
+    var log = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.12, 1.35, 7), woodMat);
+    log.rotation.z = Math.PI / 2;
+    log.rotation.y = li * (Math.PI / 3);
+    log.position.y = 0.14;
+    campGrp.add(log);
+  }
+  var flame1 = new THREE.Mesh(new THREE.ConeGeometry(0.42, 1.15, 7), new THREE.MeshBasicMaterial({ color: 0xf97316 }));
+  flame1.position.y = 0.68;
+  var flame2 = new THREE.Mesh(new THREE.ConeGeometry(0.24, 0.85, 6), new THREE.MeshBasicMaterial({ color: 0xfde047 }));
+  flame2.position.y = 0.62;
+  var campLight = new THREE.PointLight(0xfb923c, 1.0, 14);
+  campLight.position.y = 1.6;
+  campGrp.add(flame1, flame2, campLight);
+  scene.add(campGrp);
+
+  var chips = [];
+  var chipGeo = new THREE.BoxGeometry(0.18, 0.18, 0.28);
+  function spawnWoodChips(x, z) {
+    for (var i = 0; i < 6; i++) {
+      var m = new THREE.Mesh(chipGeo, lightWoodMat);
+      m.position.set(x + (Math.random() - 0.5) * 0.4, 1.3 + Math.random() * 0.6, z + (Math.random() - 0.5) * 0.4);
+      scene.add(m);
+      chips.push({
+        mesh: m,
+        vx: (Math.random() - 0.5) * 5.0,
+        vy: 2.2 + Math.random() * 2.8,
+        vz: (Math.random() - 0.5) * 5.0,
+        life: 0.65
+      });
+    }
+  }
+
+  function getMaxHits() {
+    if (state.axeLvl >= 3) return 1;
+    if (state.axeLvl === 2) return 2;
+    return 3;
+  }
+
+  var trees = [];
+  var treeOffsets = [
+    [-13, -6], [-15, 2], [-12, 9], [-7, 11], [7, 11],
+    [12, 8], [14, 1], [13, -7], [-10, -12], [10, -12]
+  ];
+  var pineMatA = new THREE.MeshStandardMaterial({ color: 0x15803d, roughness: 0.8 });
+  var pineMatB = new THREE.MeshStandardMaterial({ color: 0x16a34a, roughness: 0.78 });
+  var oakMat = new THREE.MeshStandardMaterial({ color: 0x22c55e, roughness: 0.8 });
+  var stumpMat = new THREE.MeshStandardMaterial({ color: 0xd97706, roughness: 0.85 });
+
+  treeOffsets.forEach(function (off, idx) {
+    var tx = FOREST_CX + off[0];
+    var tz = FOREST_CZ + off[1];
+    var stump = new THREE.Mesh(new THREE.CylinderGeometry(0.46, 0.54, 0.34, 8), woodMat);
+    stump.position.set(tx, 0.17, tz);
+    var stumpTop = new THREE.Mesh(new THREE.CylinderGeometry(0.4, 0.4, 0.04, 8), stumpMat);
+    stumpTop.position.set(tx, 0.35, tz);
+    scene.add(stump, stumpTop);
+
+    var grp = new THREE.Group();
+    grp.position.set(tx, 0, tz);
+    var trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.42, 2.7, 8), woodMat);
+    trunk.position.y = 1.35;
+    grp.add(trunk);
+
+    if (idx % 3 === 0) {
+      var crown = new THREE.Mesh(new THREE.DodecahedronGeometry(1.75), oakMat);
+      crown.position.y = 3.6;
+      grp.add(crown);
+    } else {
+      var c1 = new THREE.Mesh(new THREE.ConeGeometry(1.85, 2.6, 8), pineMatA);
+      c1.position.y = 3.0;
+      var c2 = new THREE.Mesh(new THREE.ConeGeometry(1.4, 2.3, 8), pineMatB);
+      c2.position.y = 4.45;
+      var c3 = new THREE.Mesh(new THREE.ConeGeometry(0.95, 1.8, 8), pineMatA);
+      c3.position.y = 5.6;
+      grp.add(c1, c2, c3);
+    }
+    scene.add(grp);
+    trees.push({ grp: grp, x: tx, z: tz, hp: getMaxHits(), state: 'alive', shake: 0, fallT: 0, respawnAt: 0 });
+  });
+
+  var forages = [];
+  var forageOffsets = [[-9, 2], [9, 3], [-6, -6], [6, -6], [-4, 6]];
+  var capRedMat = new THREE.MeshStandardMaterial({ color: 0xef4444, roughness: 0.6 });
+  var stemMat = new THREE.MeshStandardMaterial({ color: 0xfef3c7, roughness: 0.7 });
+  var berryBushMat = new THREE.MeshStandardMaterial({ color: 0x15803d, roughness: 0.85 });
+  var berryMat = new THREE.MeshBasicMaterial({ color: 0xa855f7 });
+
+  forageOffsets.forEach(function (off, idx) {
+    var fx = FOREST_CX + off[0];
+    var fz = FOREST_CZ + off[1];
+    var g = new THREE.Group();
+    g.position.set(fx, 0, fz);
+    if (idx % 2 === 0) {
+      var ms = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.18, 0.42, 7), stemMat);
+      ms.position.y = 0.21;
+      var mc = new THREE.Mesh(new THREE.ConeGeometry(0.45, 0.34, 9), capRedMat);
+      mc.position.y = 0.52;
+      g.add(ms, mc);
+    } else {
+      var bush = new THREE.Mesh(new THREE.DodecahedronGeometry(0.55), berryBushMat);
+      bush.position.y = 0.42;
+      g.add(bush);
+      for (var bi = 0; bi < 4; bi++) {
+        var ba = bi * (Math.PI / 2);
+        var br = new THREE.Mesh(new THREE.SphereGeometry(0.11, 6, 6), berryMat);
+        br.position.set(Math.cos(ba) * 0.46, 0.55, Math.sin(ba) * 0.46);
+        g.add(br);
+      }
+    }
+    scene.add(g);
+    forages.push({ grp: g, x: fx, z: fz, isBerry: idx % 2 === 1, respawnAt: 0 });
+  });
+
+  // Puanlı Hedef Tahtası
+  var targetX = FOREST_CX;
+  var targetZ = FOREST_CZ - 8.5;
+  var targetGrp = new THREE.Group();
+  targetGrp.position.set(targetX, 0, targetZ);
+  var tLegL = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 2.2, 6), woodMat);
+  tLegL.position.set(-0.65, 1.0, -0.35);
+  tLegL.rotation.x = 0.22;
+  var tLegR = tLegL.clone();
+  tLegR.position.x = 0.65;
+  var tc = document.createElement('canvas');
+  tc.width = 256;
+  tc.height = 256;
+  var tctx = tc.getContext('2d');
+  [
+    { r: 120, col: '#f8fafc' },
+    { r: 94, col: '#0284c7' },
+    { r: 68, col: '#ef4444' },
+    { r: 34, col: '#facc15' }
+  ].forEach(function (rg) {
+    tctx.beginPath();
+    tctx.arc(128, 128, rg.r, 0, Math.PI * 2);
+    tctx.fillStyle = rg.col;
+    tctx.fill();
+  });
+  var tTex = new THREE.CanvasTexture(tc);
+  var tBoard = new THREE.Mesh(
+    new THREE.CylinderGeometry(1.05, 1.05, 0.16, 20),
+    [lightWoodMat, new THREE.MeshBasicMaterial({ map: tTex }), new THREE.MeshBasicMaterial({ map: tTex })]
+  );
+  tBoard.rotation.x = Math.PI / 2;
+  tBoard.position.set(0, 1.65, 0);
+  var tSign = createBoard('🎯 AVCI HEDEFLERİ', '#7c2d12', '#fde047', 2.8, 0.65);
+  tSign.position.set(0, 3.15, 0.08);
+  targetGrp.add(tLegL, tLegR, tBoard, tSign);
+  scene.add(targetGrp);
+
+  var arrows = [];
+  var arrowCooldown = 0;
+  function shootArrow() {
+    var p = getMe();
+    if (!p) return;
+    var now = Date.now();
+    if (now < arrowCooldown) {
+      notify('⏳ Yayını tekrar germek için ' + Math.ceil((arrowCooldown - now) / 1000) + ' sn bekle.');
+      return;
+    }
+    arrowCooldown = now + 2600;
+    var bullseye = Math.random() < (0.35 + Math.min(0.35, (getJobLevel('hunter') - 1) * 0.08));
+    var offR = bullseye ? Math.random() * 0.22 : 0.35 + Math.random() * 0.45;
+    var offA = Math.random() * Math.PI * 2;
+    var endPos = new THREE.Vector3(targetX + Math.cos(offA) * offR, 1.65 + Math.sin(offA) * offR, targetZ + 0.14);
+    var startPos = new THREE.Vector3(p.x, 1.45, p.z);
+
+    var aGrp = new THREE.Group();
+    var shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 1.15, 6), lightWoodMat);
+    shaft.rotation.x = Math.PI / 2;
+    var tip = new THREE.Mesh(new THREE.ConeGeometry(0.075, 0.22, 6), stoneMat);
+    tip.rotation.x = Math.PI / 2;
+    tip.position.z = 0.64;
+    var fletch = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.04, 0.24), capRedMat);
+    fletch.position.z = -0.5;
+    aGrp.add(shaft, tip, fletch);
+    aGrp.position.copy(startPos);
+    scene.add(aGrp);
+
+    sfx('click');
+    arrows.push({ mesh: aGrp, start: startPos, end: endPos, t: 0, stuckLife: 4.5, done: false, bullseye: bullseye });
+  }
+
+  // --- 2) ÇİFTÇİ TARLASI ---
+  var FARM_CX = 34;
+  var FARM_CZ = -18;
+  var soilMat = new THREE.MeshStandardMaterial({ color: 0x713f12, roughness: 0.95 });
+  var wetSoilMat = new THREE.MeshStandardMaterial({ color: 0x451a03, roughness: 0.9 });
+  var farmPad = new THREE.Mesh(new THREE.BoxGeometry(18.5, 0.06, 11.5), soilMat);
+  farmPad.position.set(FARM_CX, 0.03, FARM_CZ);
+  scene.add(farmPad);
+
+  function addFenceRow(x1, z1, x2, z2) {
+    var len = Math.hypot(x2 - x1, z2 - z1);
+    var rail = new THREE.Mesh(new THREE.BoxGeometry(len, 0.14, 0.12), lightWoodMat);
+    rail.position.set((x1 + x2) / 2, 0.85, (z1 + z2) / 2);
+    rail.rotation.y = -Math.atan2(z2 - z1, x2 - x1);
+    scene.add(rail);
+    var rail2 = rail.clone();
+    rail2.position.y = 0.45;
+    scene.add(rail2);
+    var steps = Math.max(2, Math.floor(len / 3));
+    for (var i = 0; i <= steps; i++) {
+      var u = i / steps;
+      var post = new THREE.Mesh(new THREE.BoxGeometry(0.18, 1.15, 0.18), woodMat);
+      post.position.set(x1 + (x2 - x1) * u, 0.58, z1 + (z2 - z1) * u);
+      scene.add(post);
+    }
+  }
+  addFenceRow(FARM_CX - 9.4, FARM_CZ - 5.9, FARM_CX + 9.4, FARM_CZ - 5.9);
+  addFenceRow(FARM_CX - 9.4, FARM_CZ - 5.9, FARM_CX - 9.4, FARM_CZ + 5.9);
+  addFenceRow(FARM_CX + 9.4, FARM_CZ - 5.9, FARM_CX + 9.4, FARM_CZ + 5.9);
+  addFenceRow(FARM_CX - 9.4, FARM_CZ + 5.9, FARM_CX - 2.6, FARM_CZ + 5.9);
+  addFenceRow(FARM_CX + 2.6, FARM_CZ + 5.9, FARM_CX + 9.4, FARM_CZ + 5.9);
+
+  var farmSign = createBoard('🌾 ÇİFTÇİ TARLASI', '#854d0e', '#fef08a', 4.6, 1.0);
+  farmSign.position.set(FARM_CX, 2.8, FARM_CZ - 6.0);
+  scene.add(farmSign);
+
+  var plots = [];
+  var wheatGreen = new THREE.MeshStandardMaterial({ color: 0x22c55e, roughness: 0.75 });
+  var wheatGold = new THREE.MeshStandardMaterial({ color: 0xfacc15, roughness: 0.65 });
+
+  [-2.3, 2.3].forEach(function (oz) {
+    [-5.25, -1.75, 1.75, 5.25].forEach(function (ox) {
+      var px = FARM_CX + ox;
+      var pz = FARM_CZ + oz;
+      var bed = new THREE.Mesh(new THREE.BoxGeometry(2.8, 0.14, 2.6), soilMat);
+      bed.position.set(px, 0.08, pz);
+      scene.add(bed);
+      var cropGrp = new THREE.Group();
+      cropGrp.position.set(px, 0.16, pz);
+      var stalks = [];
+      for (var ix = -0.8; ix <= 0.85; ix += 0.8) {
+        for (var iz = -0.7; iz <= 0.75; iz += 0.7) {
+          var st = new THREE.Mesh(new THREE.BoxGeometry(0.18, 1.15, 0.18), wheatGreen);
+          st.position.set(ix, 0.58, iz);
+          cropGrp.add(st);
+          stalks.push(st);
+        }
+      }
+      cropGrp.visible = false;
+      scene.add(cropGrp);
+      plots.push({ x: px, z: pz, bed: bed, cropGrp: cropGrp, stalks: stalks, state: 'empty', watered: false, growT: 0, growDur: 8 });
+    });
+  });
+
+  // --- 3) KURYE İŞİ ---
+  var courierActive = false;
+  var courierStops = [[6, 18], [-8, 22], [14, 4], [-14, 4], [2, 38]];
+  var courierIdx = 0;
+  var courierMarker = new THREE.Mesh(new THREE.TorusGeometry(0.95, 0.16, 8, 20), new THREE.MeshBasicMaterial({ color: 0x06b6d4 }));
+  courierMarker.rotation.x = Math.PI / 2;
+  courierMarker.visible = false;
+  scene.add(courierMarker);
+
+  var courierBox = new THREE.Mesh(new THREE.BoxGeometry(0.75, 0.75, 0.75), new THREE.MeshStandardMaterial({ color: 0xf59e0b, roughness: 0.5 }));
+  courierBox.visible = false;
+  scene.add(courierBox);
+
+  function toggleCourierJob() {
+    courierActive = !courierActive;
+    if (courierActive) {
+      courierIdx = Math.floor(Math.random() * courierStops.length);
+      var sp = courierStops[courierIdx];
+      courierMarker.position.set(sp[0], 0.25, sp[1]);
+      courierBox.position.set(sp[0], 0.95, sp[1]);
+      courierMarker.visible = true;
+      courierBox.visible = true;
+      notify('📦 Kurye görevi başladı! Mavi halkalı pakete git.');
+    } else {
+      courierMarker.visible = false;
+      courierBox.visible = false;
+      notify('📦 Kurye görevi durduruldu.');
+    }
+    renderJobsModal();
+  }
+
+  // --- 4) 4 DOLAŞAN NPC (60 SANİYEDE BİR SOHBETE YAZAR) ---
+  var npcDefs = [
+    {
+      name: 'Avcı Kaya', tag: '🏹 Avcı Kaya', color: '#4ade80',
+      tunic: 0x15803d, pants: 0x422006, hat: 0x166534, prop: 'bow', speed: 1.9,
+      waypoints: [[-47, -24], [-36, -24], [-36, -33], [-48, -32], [-40, -20]],
+      msgs: [
+        'Ormanda çamlar bugün mis gibi kokuyor, odun toplayan var mı?',
+        'Avcı hedef tahtasında bugün kim tam isabet vuracak bakalım?',
+        'Mantarlar yağmur sonrası hemen çıkıyor, sepetleri kapın gelin!',
+        'Baltasını geliştiren ağaçları çok daha hızlı kesiyor, benden söylemesi.'
+      ]
+    },
+    {
+      name: 'Oduncu Mert', tag: '🪓 Oduncu Mert', color: '#f87171',
+      tunic: 0xb91c1c, pants: 0x1e293b, hat: 0x78350f, prop: 'axe', speed: 2.1,
+      waypoints: [[-35, -20], [-24, -12], [-16, -6], [-26, -15], [-38, -16]],
+      msgs: [
+        'Ormanın girişinde kütükler birikiyor, yardıma gelen herkese selam!',
+        'Kestiğiniz odunları Meslekler menüsünden yıldıza çevirebilirsiniz.',
+        'Bugün güzel yürüyüş havası var, şehirden ormana doğru uğrayın.',
+        'Altın baltayı alan bir vuruşta odun indiriyor, efsane rahatlık!'
+      ]
+    },
+    {
+      name: 'Çiftçi Ayşe', tag: '🌾 Çiftçi Ayşe', color: '#fde047',
+      tunic: 0x0284c7, pants: 0x1e3a8a, hat: 0xfacc15, prop: 'straw', speed: 1.7,
+      waypoints: [[28, -21], [39, -21], [39, -15], [28, -15], [34, -11]],
+      msgs: [
+        'Tarladaki buğdayları sulayan hasatta hiç beklemiyor, buyurun!',
+        'Ekinler altın sarısına dönünce hasat etmeyi unutmayın.',
+        'Taze hasat zamanı! Çiftçi seviyesi arttıkça bonus yıldız geliyor.',
+        'Güneş güzel vurdu, tohum ekmenin tam vakti!'
+      ]
+    },
+    {
+      name: 'Gezgin Selin', tag: '🎒 Gezgin Selin', color: '#c084fc',
+      tunic: 0x7c3aed, pants: 0x334155, hat: 0xec4899, prop: 'none', speed: 2.2,
+      waypoints: [[-4, 8], [5, 22], [2, 42], [-5, 48], [-5, 16]],
+      msgs: [
+        'Meydandan sahile kadar gezdim, herkesin keyfi yerinde görünüyor!',
+        'Sahildeki simitçiye uğradınız mı? Sıcacık simitleri kaçırmayın!',
+        'Yeni gelenler: Sağdaki Meslekler butonundan ormana ve tarlaya ışınlanabilirsiniz.',
+        'Kurye göreviyle şehri gezip bolca yıldız toplamak çok keyifli!'
+      ]
+    }
+  ];
+
+  var npcs = [];
+  function createNpcMesh(def) {
+    var grp = new THREE.Group();
+    var tunicMat = new THREE.MeshStandardMaterial({ color: def.tunic, roughness: 0.6 });
+    var pantsMat = new THREE.MeshStandardMaterial({ color: def.pants, roughness: 0.75 });
+    var hatMat = new THREE.MeshStandardMaterial({ color: def.hat, roughness: 0.65 });
+
+    var legL = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.76, 0.28), pantsMat);
+    legL.position.set(-0.18, 0.38, 0);
+    var legR = legL.clone();
+    legR.position.x = 0.18;
+    var torso = new THREE.Mesh(new THREE.BoxGeometry(0.76, 0.92, 0.42), tunicMat);
+    torso.position.y = 1.22;
+    var head = new THREE.Mesh(new THREE.BoxGeometry(0.54, 0.54, 0.54), skinMat);
+    head.position.y = 2.0;
+    var eyeL = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.08, 0.05), darkMat);
+    eyeL.position.set(-0.12, 2.05, 0.28);
+    var eyeR = eyeL.clone();
+    eyeR.position.x = 0.12;
+    var armL = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.72, 0.22), tunicMat);
+    armL.position.set(-0.5, 1.24, 0);
+    var armR = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.72, 0.22), tunicMat);
+    armR.position.set(0.5, 1.24, 0);
+    grp.add(legL, legR, torso, head, eyeL, eyeR, armL, armR);
+
+    if (def.prop === 'straw') {
+      var brim = new THREE.Mesh(new THREE.CylinderGeometry(0.56, 0.56, 0.06, 12), hatMat);
+      brim.position.y = 2.3;
+      var crown = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.32, 0.24, 10), hatMat);
+      crown.position.y = 2.42;
+      grp.add(brim, crown);
+    } else if (def.prop === 'bow') {
+      var cap = new THREE.Mesh(new THREE.ConeGeometry(0.38, 0.36, 8), hatMat);
+      cap.position.y = 2.42;
+      var bow = new THREE.Mesh(new THREE.TorusGeometry(0.42, 0.045, 6, 12, Math.PI), lightWoodMat);
+      bow.position.set(0, 1.35, -0.32);
+      bow.rotation.z = -Math.PI / 2;
+      grp.add(cap, bow);
+    } else if (def.prop === 'axe') {
+      var beanie = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.32, 0.22, 10), hatMat);
+      beanie.position.y = 2.36;
+      var handle = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 0.9, 6), lightWoodMat);
+      handle.position.set(0, -0.25, 0.28);
+      handle.rotation.x = Math.PI / 2;
+      var blade = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.32, 0.22), stoneMat);
+      blade.position.set(0, -0.25, 0.65);
+      armR.add(handle, blade);
+      grp.add(beanie);
+    } else {
+      var hair = new THREE.Mesh(new THREE.BoxGeometry(0.58, 0.22, 0.58), hatMat);
+      hair.position.y = 2.28;
+      grp.add(hair);
+    }
+
+    var tag = makeTagSprite(def.tag, 'rgba(15,23,42,0.88)', def.color);
+    tag.position.set(0, 2.95, 0);
+    grp.add(tag);
+
+    var bubble = makeBubbleSprite();
+    bubble.sprite.position.set(0, 3.95, 0);
+    grp.add(bubble.sprite);
+
+    var start = def.waypoints[0];
+    grp.position.set(start[0], 0, start[1]);
+    scene.add(grp);
+
+    return {
+      def: def, grp: grp, legL: legL, legR: legR, armL: armL, armR: armR,
+      bubble: bubble, bubbleUntil: 0, x: start[0], z: start[1],
+      wpIdx: 1 % def.waypoints.length, waitTimer: 0, lastMsgIdx: -1
+    };
+  }
+
+  npcDefs.forEach(function (d) { npcs.push(createNpcMesh(d)); });
+
+  var NPC_CHAT_INTERVAL = 60000;
+  var npcSpeakerIdx = 0;
+  var npcEnteredOnce = false;
+  var nextNpcChatAt = 0;
+
+  function appendNpcChat(npc, text) {
+    var msgsEl = document.getElementById('msgs');
+    if (msgsEl) {
+      var row = document.createElement('div');
+      row.className = 'msg-item';
+      row.style.background = 'rgba(2,132,199,0.14)';
+      row.style.borderRadius = '6px';
+      row.style.padding = '3px 6px';
+      var content = document.createElement('span');
+      var badge = document.createElement('b');
+      badge.style.color = npc.def.color;
+      badge.textContent = npc.def.tag + ': ';
+      content.appendChild(badge);
+      content.appendChild(document.createTextNode(text));
+      row.appendChild(content);
+      msgsEl.appendChild(row);
+      while (msgsEl.children.length > 60) msgsEl.removeChild(msgsEl.firstChild);
+      msgsEl.scrollTop = msgsEl.scrollHeight;
+    }
+    npc.bubble.setText(text);
+    npc.bubble.sprite.visible = true;
+    npc.bubbleUntil = Date.now() + 8000;
+  }
+
+  function triggerNpcSpeak(force) {
+    if (!npcs.length) return;
+    if (!force && !state.npcChatOn) return;
+    var npc = npcs[npcSpeakerIdx % npcs.length];
+    npcSpeakerIdx = (npcSpeakerIdx + 1) % npcs.length;
+    var pool = npc.def.msgs;
+    var pick = Math.floor(Math.random() * pool.length);
+    if (pool.length > 1 && pick === npc.lastMsgIdx) pick = (pick + 1) % pool.length;
+    npc.lastMsgIdx = pick;
+    appendNpcChat(npc, pool[pick]);
+  }
+
+  // --- 5) AKSİYON BUTONU (PC 'E' TUŞU + MOBİL) & MESLEKLER MENÜSÜ ---
+  var oldAction = document.getElementById('forestJobBtn');
+  if (oldAction) oldAction.remove();
+  var jobBtn = document.createElement('button');
+  jobBtn.type = 'button';
+  jobBtn.id = 'forestJobBtn';
+  jobBtn.style.cssText =
+    'position:fixed;top:128px;left:50%;transform:translateX(-50%);z-index:47;display:none;' +
+    'padding:9px 15px;border-radius:14px;border:2px solid #fde047;' +
+    'background:linear-gradient(90deg,#15803d,#0f766e);color:#fff;font-weight:bold;' +
+    'font-size:12px;box-shadow:0 6px 16px rgba(0,0,0,.48);cursor:pointer;';
+  var activeActionFn = null;
+  jobBtn.onclick = function () { if (activeActionFn) activeActionFn(); };
+  document.body.appendChild(jobBtn);
+
+  // PC klavye desteği: yakındayken 'E' tuşuyla etkileşim
+  window.addEventListener('keydown', function (e) {
+    if (!activeActionFn || e.repeat || isInAuth()) return;
+    var ae = document.activeElement;
+    if (ae && (ae.tagName === 'INPUT' || ae.tagName === 'TEXTAREA' || ae.tagName === 'SELECT')) return;
+    if (e.key === 'e' || e.key === 'E') activeActionFn();
+  });
+
+  var dock = document.querySelector('.quick-dock');
+  var oldDockBtn = document.getElementById('jobsQuickBtn');
+  if (oldDockBtn) oldDockBtn.remove();
+  var jobsQuickBtn = document.createElement('button');
+  jobsQuickBtn.type = 'button';
+  jobsQuickBtn.id = 'jobsQuickBtn';
+  jobsQuickBtn.className = 'qbtn qbtn-hi';
+  jobsQuickBtn.style.borderColor = '#4ade80';
+  jobsQuickBtn.textContent = '🧰 Meslekler';
+  jobsQuickBtn.onclick = function () {
+    jobsModal.style.display = 'flex';
+    renderJobsModal();
+  };
+  if (dock) {
+    dock.insertBefore(jobsQuickBtn, dock.firstChild);
+  } else {
+    jobsQuickBtn.style.cssText =
+      'position:fixed;bottom:16px;right:16px;z-index:55;padding:9px 13px;border-radius:12px;' +
+      'border:2px solid #4ade80;background:#0f172a;color:#fff;font-weight:bold;cursor:pointer;';
+    document.body.appendChild(jobsQuickBtn);
+  }
+
+  var oldModal = document.getElementById('jobsModal');
+  if (oldModal) oldModal.remove();
+  var jobsModal = document.createElement('div');
+  jobsModal.id = 'jobsModal';
+  jobsModal.style.cssText =
+    'position:fixed;inset:0;z-index:226;background:rgba(0,0,0,.78);display:none;' +
+    'justify-content:center;align-items:center;padding:14px;';
+  jobsModal.onclick = function (e) { if (e.target === jobsModal) jobsModal.style.display = 'none'; };
+  jobsModal.innerHTML =
+    '<div class="mcard">' +
+      '<h3 style="color:#4ade80">🧰 Meslekler, Orman &amp; NPC</h3>' +
+      '<div class="adm-tabs">' +
+        '<button type="button" class="adm-tab active" data-jt="jobs">📋 Meslekler</button>' +
+        '<button type="button" class="adm-tab" data-jt="sell">💰 Sat &amp; Alet</button>' +
+        '<button type="button" class="adm-tab" data-jt="npc">🤖 NPC</button>' +
+      '</div>' +
+      '<div id="jobsModalBody" style="text-align:left;font-size:12px"></div>' +
+      '<button type="button" class="btn" style="background:#334155;margin-top:8px" id="jobsCloseBtn">Kapat</button>' +
+    '</div>';
+  document.body.appendChild(jobsModal);
+  document.getElementById('jobsCloseBtn').onclick = function () { jobsModal.style.display = 'none'; };
+
+  var currentTab = 'jobs';
+  var bodyEl = document.getElementById('jobsModalBody');
+  jobsModal.querySelectorAll('[data-jt]').forEach(function (tb) {
+    tb.onclick = function () {
+      jobsModal.querySelectorAll('[data-jt]').forEach(function (b) { b.classList.remove('active'); });
+      tb.classList.add('active');
+      currentTab = tb.getAttribute('data-jt');
+      renderJobsModal();
+    };
+  });
+
+  function mkOpt(text, sub, cb, borderCol) {
+    var b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'mopt';
+    if (borderCol) b.style.borderColor = borderCol;
+    var left = document.createElement('div');
+    var t1 = document.createElement('div');
+    t1.textContent = text;
+    left.appendChild(t1);
+    if (sub) {
+      var t2 = document.createElement('div');
+      t2.style.cssText = 'font-size:10.5px;color:#94a3b8;font-weight:normal;margin-top:2px';
+      t2.textContent = sub;
+      left.appendChild(t2);
+    }
+    var arr = document.createElement('span');
+    arr.textContent = '▶';
+    b.appendChild(left);
+    b.appendChild(arr);
+    b.onclick = cb;
+    return b;
+  }
+
+  function spendStarsIfPossible(cost) {
+    if (typeof addStars !== 'function') {
+      notify('Puan sistemi bulunamadı.');
+      return false;
+    }
+    var badge = document.getElementById('ptsBadge');
+    var cur = 0;
+    if (badge) {
+      var m = String(badge.textContent || '').match(/\d+/);
+      if (m) cur = parseInt(m[0], 10);
+    }
+    if (cur < cost) {
+      notify('❌ Yetersiz yıldız! Gereken: ' + cost + ' ⭐ (Mevcut: ' + cur + ' ⭐)');
+      return false;
+    }
+    addStars(-cost);
+    return true;
+  }
+
+  function renderJobsModal() {
+    bodyEl.innerHTML = '';
+    if (currentTab === 'jobs') {
+      var lim = typeof window.__gkBotLimitStatus === 'function' ? window.__gkBotLimitStatus() : null;
+      var inv = document.createElement('div');
+      inv.style.cssText = 'background:#1e293b;border-radius:10px;padding:8px 10px;margin-bottom:8px;line-height:1.6';
+      inv.textContent =
+        '🪵 Odun: ' + state.wood + ' • 🍄 Mantar: ' + state.mushroom + ' • 🌾 Buğday: ' + state.wheat +
+        ' | Avcı Sv.' + getJobLevel('hunter') + ' • Çiftçi Sv.' + getJobLevel('farmer') + ' • Kurye Sv.' + getJobLevel('courier') +
+        (lim ? ' | 📅 Bot Hakları — XOX: ' + lim.xoxLeft + '/' + lim.xoxMax + ', TKM: ' + lim.rpsLeft + '/' + lim.rpsMax : '');
+      bodyEl.appendChild(inv);
+
+      bodyEl.appendChild(mkOpt(
+        '🌲 Avcı Ormanına Işınlan',
+        'Ağaç kes, mantar/böğürtlen topla, okçuluk hedefine atış yap (PC: E tuşu)',
+        function () {
+          var p = getMe();
+          if (p) { p.x = FOREST_CX; p.z = FOREST_CZ + 10; jobsModal.style.display = 'none'; notify('🌲 Avcı Ormanına ışınlandın!'); }
+        },
+        '#22c55e'
+      ));
+
+      bodyEl.appendChild(mkOpt(
+        '🌾 Çiftçi Tarlasına Işınlan',
+        'Tohum ek, sula, hasat et ve buğday sat (PC: E tuşu)',
+        function () {
+          var p = getMe();
+          if (p) { p.x = FARM_CX; p.z = FARM_CZ + 8; jobsModal.style.display = 'none'; notify('🌾 Çiftçi Tarlasına ışınlandın!'); }
+        },
+        '#facc15'
+      ));
+
+      bodyEl.appendChild(mkOpt(
+        courierActive ? '📦 Kurye Görevini Durdur' : '📦 Kurye Görevini Başlat',
+        'Şehirdeki mavi halkalara teslimat yap (+12 ⭐)',
+        toggleCourierJob,
+        '#06b6d4'
+      ));
+    } else if (currentTab === 'sell') {
+      var bal = document.createElement('div');
+      bal.style.cssText = 'background:#1e293b;border-radius:10px;padding:8px 10px;margin-bottom:8px';
+      bal.textContent = '🪵 Odun: ' + state.wood + ' • 🍄 Mantar: ' + state.mushroom + ' • 🌾 Buğday: ' + state.wheat;
+      bodyEl.appendChild(bal);
+
+      bodyEl.appendChild(mkOpt(
+        '🪵 Odunları Sat (Tanesi +5 ⭐)',
+        state.wood > 0 ? state.wood + ' adet = +' + (state.wood * 5) + ' ⭐' : 'Satılacak odun yok',
+        function () {
+          if (state.wood <= 0) { notify('Satacak odunun yok.'); return; }
+          var gain = state.wood * 5;
+          state.wood = 0; saveState(); giveStars(gain); sfx('coin');
+          notify('🪵 Odunlar satıldı! +' + gain + ' ⭐');
+          renderJobsModal();
+        }
+      ));
+
+      bodyEl.appendChild(mkOpt(
+        '🍄 Mantar & Böğürtlen Sat (Tanesi +6 ⭐)',
+        state.mushroom > 0 ? state.mushroom + ' adet = +' + (state.mushroom * 6) + ' ⭐' : 'Satılacak ürün yok',
+        function () {
+          if (state.mushroom <= 0) { notify('Satacak mantar/böğürtlen yok.'); return; }
+          var gain = state.mushroom * 6;
+          state.mushroom = 0; saveState(); giveStars(gain); sfx('coin');
+          notify('🍄 Orman ürünleri satıldı! +' + gain + ' ⭐');
+          renderJobsModal();
+        }
+      ));
+
+      bodyEl.appendChild(mkOpt(
+        '🌾 Buğdayları Sat (Tanesi +8 ⭐)',
+        state.wheat > 0 ? state.wheat + ' adet = +' + (state.wheat * 8) + ' ⭐' : 'Satılacak buğday yok',
+        function () {
+          if (state.wheat <= 0) { notify('Satılacak buğday yok.'); return; }
+          var gain = state.wheat * 8;
+          state.wheat = 0; saveState(); giveStars(gain); sfx('coin');
+          notify('🌾 Buğdaylar satıldı! +' + gain + ' ⭐');
+          renderJobsModal();
+        }
+      ));
+
+      if (state.axeLvl < 2) {
+        bodyEl.appendChild(mkOpt('🪓 Demir Balta Al (40 ⭐)', 'Ağaçları 2 vuruşta kesersin', function () {
+          if (!spendStarsIfPossible(40)) return;
+          state.axeLvl = 2; saveState(); sfx('coin'); notify('🪓 Demir Balta alındı!'); renderJobsModal();
+        }, '#38bdf8'));
+      } else if (state.axeLvl < 3) {
+        bodyEl.appendChild(mkOpt('✨ Altın Balta Al (95 ⭐)', 'Ağaçları tek vuruşta kesersin', function () {
+          if (!spendStarsIfPossible(95)) return;
+          state.axeLvl = 3; saveState(); sfx('coin'); notify('✨ Altın Balta alındı!'); renderJobsModal();
+        }, '#facc15'));
+      } else {
+        bodyEl.appendChild(mkOpt('✅ En İyi Balta: Altın Balta', 'Ağaçlar 1 vuruşta devriliyor', function () {}, '#4ade80'));
+      }
+
+      if (state.waterLvl < 2) {
+        bodyEl.appendChild(mkOpt('💧 Gelişmiş Sulama Kabı (55 ⭐)', 'Sulanan ekinler çok daha hızlı büyür', function () {
+          if (!spendStarsIfPossible(55)) return;
+          state.waterLvl = 2; saveState(); sfx('coin'); notify('💧 Gelişmiş Sulama Kabı alındı!'); renderJobsModal();
+        }, '#0ea5e9'));
+      } else {
+        bodyEl.appendChild(mkOpt('✅ Gelişmiş Sulama Kabı Aktif', 'Ekinler ekstra hızlı büyüyor', function () {}, '#4ade80'));
+      }
+    } else if (currentTab === 'npc') {
+      var info = document.createElement('div');
+      info.style.cssText = 'background:#1e293b;border-radius:10px;padding:8px 10px;margin-bottom:8px;line-height:1.5';
+      var leftSec = nextNpcChatAt > Date.now() ? Math.ceil((nextNpcChatAt - Date.now()) / 1000) : 0;
+      info.textContent = '4 NPC şehirde ve ormanda dolaşır. Sohbet: ' + (state.npcChatOn ? 'Açık (her 60 sn)' : 'Kapalı') + (state.npcChatOn && leftSec > 0 ? ' • Sonraki: ' + leftSec + ' sn' : '');
+      bodyEl.appendChild(info);
+
+      bodyEl.appendChild(mkOpt(
+        state.npcChatOn ? '🔕 NPC Sohbetini Kapat' : '🔔 NPC Sohbetini Aç',
+        '1 dakikada bir sohbete yazma ayarı',
+        function () {
+          state.npcChatOn = !state.npcChatOn;
+          saveState();
+          if (state.npcChatOn) nextNpcChatAt = Date.now() + NPC_CHAT_INTERVAL;
+          renderJobsModal();
+        }
+      ));
+
+      bodyEl.appendChild(mkOpt(
+        '💬 NPC\'yi Şimdi Konuştur (Test)',
+        'Beklemeden bir NPC mesajı gönder',
+        function () {
+          triggerNpcSpeak(true);
+          notify('💬 NPC sohbete yazdı!');
+        },
+        '#38bdf8'
+      ));
+    }
+  }
+
+  // --- 6) ANA DÖNGÜ ---
+  var lastTickAt = Date.now();
+  function tickForestJobs() {
+    requestAnimationFrame(tickForestJobs);
+    var now = Date.now();
+    var dt = Math.min(0.05, (now - lastTickAt) / 1000);
+    lastTickAt = now;
+    var t = now * 0.001;
+
+    flame1.scale.y = 0.9 + Math.sin(t * 10) * 0.14;
+    flame2.scale.y = 0.85 + Math.cos(t * 13) * 0.18;
+    campLight.intensity = 0.95 + Math.sin(t * 11) * 0.18;
+
+    for (var ci = chips.length - 1; ci >= 0; ci--) {
+      var ch = chips[ci];
+      ch.vy -= 10 * dt;
+      ch.mesh.position.x += ch.vx * dt;
+      ch.mesh.position.y += ch.vy * dt;
+      ch.mesh.position.z += ch.vz * dt;
+      ch.mesh.rotation.x += 6 * dt;
+      ch.life -= dt;
+      if (ch.life <= 0) {
+        scene.remove(ch.mesh);
+        chips.splice(ci, 1);
+      }
+    }
+
+    for (var ai = arrows.length - 1; ai >= 0; ai--) {
+      var ar = arrows[ai];
+      if (!ar.done) {
+        ar.t = Math.min(1, ar.t + dt * 2.4);
+        ar.mesh.position.lerpVectors(ar.start, ar.end, ar.t);
+        ar.mesh.position.y += Math.sin(ar.t * Math.PI) * 1.1;
+        ar.mesh.lookAt(ar.end);
+        if (ar.t >= 1) {
+          ar.done = true;
+          var basePts = ar.bullseye ? 12 : 7;
+          var totalPts = basePts + (getJobLevel('hunter') - 1);
+          giveStars(totalPts);
+          sfx('coin');
+          addJobXP('hunter', ar.bullseye ? 14 : 9, 'Avcı');
+          notify(ar.bullseye ? '🎯 TAM İSABET! +' + totalPts + ' ⭐' : '🏹 Hedefe vuruldu! +' + totalPts + ' ⭐');
+        }
+      } else {
+        ar.stuckLife -= dt;
+        if (ar.stuckLife <= 0) {
+          scene.remove(ar.mesh);
+          arrows.splice(ai, 1);
+        }
+      }
+    }
+
+    trees.forEach(function (tr) {
+      if (tr.state === 'alive') {
+        if (tr.shake > 0) {
+          tr.shake = Math.max(0, tr.shake - dt);
+          tr.grp.rotation.z = Math.sin(t * 45) * 0.08 * (tr.shake / 0.25);
+        } else {
+          tr.grp.rotation.z = 0;
+        }
+      } else if (tr.state === 'falling') {
+        tr.fallT += dt * 1.45;
+        tr.grp.rotation.z = Math.min(Math.PI / 2, tr.fallT * Math.PI / 2);
+        if (tr.fallT >= 1) {
+          tr.grp.visible = false;
+          tr.state = 'regrow';
+          tr.respawnAt = now + 18000;
+        }
+      } else if (tr.state === 'regrow' && now >= tr.respawnAt) {
+        tr.hp = getMaxHits();
+        tr.state = 'alive';
+        tr.fallT = 0;
+        tr.grp.rotation.z = 0;
+        tr.grp.visible = true;
+      }
+    });
+
+    forages.forEach(function (fg) { fg.grp.visible = now >= fg.respawnAt; });
+
+    plots.forEach(function (pl) {
+      if (pl.state === 'growing') {
+        var mult = (pl.watered ? 2.0 : 1.0) * (pl.watered && state.waterLvl >= 2 ? 1.4 : 1.0);
+        pl.growT += dt * mult;
+        var u = Math.min(1, pl.growT / pl.growDur);
+        pl.cropGrp.scale.set(1, 0.25 + 0.75 * u, 1);
+        if (u >= 1) {
+          pl.state = 'ready';
+          pl.stalks.forEach(function (st) { st.material = wheatGold; });
+        }
+      }
+    });
+
+    if (courierActive) {
+      courierMarker.rotation.z = t * 2.2;
+      courierBox.rotation.y = t * 1.5;
+      courierBox.position.y = 0.95 + Math.sin(t * 3) * 0.15;
+    }
+
+    npcs.forEach(function (npc, idx) {
+      if (npc.bubble.sprite.visible && now > npc.bubbleUntil) npc.bubble.sprite.visible = false;
+      if (npc.waitTimer > 0) {
+        npc.waitTimer -= dt;
+        npc.legL.rotation.x = 0;
+        npc.legR.rotation.x = 0;
+        npc.armL.rotation.x = 0;
+        npc.armR.rotation.x = Math.sin(t * 2 + idx) * 0.15;
+        return;
+      }
+      var wp = npc.def.waypoints[npc.wpIdx];
+      var dx = wp[0] - npc.x;
+      var dz = wp[1] - npc.z;
+      var dist = Math.hypot(dx, dz);
+      if (dist < 0.5) {
+        npc.waitTimer = 1.2 + Math.random() * 1.8;
+        npc.wpIdx = (npc.wpIdx + 1) % npc.def.waypoints.length;
+      } else {
+        var step = Math.min(dist, npc.def.speed * dt);
+        npc.x += (dx / dist) * step;
+        npc.z += (dz / dist) * step;
+        npc.grp.position.set(npc.x, 0, npc.z);
+        npc.grp.rotation.y = Math.atan2(dx, dz);
+        var swing = Math.sin(t * 7 + idx) * 0.45;
+        npc.legL.rotation.x = swing;
+        npc.legR.rotation.x = -swing;
+        npc.armL.rotation.x = -swing * 0.7;
+        npc.armR.rotation.x = swing * 0.7;
+      }
+    });
+
+    var inAuth = isInAuth();
+    var p = getMe();
+    if (!inAuth && p) {
+      if (!npcEnteredOnce) {
+        npcEnteredOnce = true;
+        nextNpcChatAt = now + 5000;
+      } else if (now >= nextNpcChatAt) {
+        nextNpcChatAt = now + NPC_CHAT_INTERVAL;
+        triggerNpcSpeak(false);
+      }
+    }
+
+    if (inAuth || !p) {
+      activeActionFn = null;
+      jobBtn.style.display = 'none';
+      return;
+    }
+
+    var found = null;
+    if (courierActive) {
+      var cs = courierStops[courierIdx];
+      if (Math.hypot(p.x - cs[0], p.z - cs[1]) < 3.0) {
+        found = {
+          label: '📦 Paketi Teslim Et (+12 ⭐) [E]',
+          run: function () {
+            var pts = 12 + (getJobLevel('courier') - 1);
+            giveStars(pts); sfx('coin'); addJobXP('courier', 15, 'Kurye');
+            courierIdx = (courierIdx + 1) % courierStops.length;
+            var nx = courierStops[courierIdx];
+            courierMarker.position.set(nx[0], 0.25, nx[1]);
+            courierBox.position.set(nx[0], 0.95, nx[1]);
+            notify('📦 Teslimat tamamlandı! +' + pts + ' ⭐');
+          }
+        };
+      }
+    }
+
+    if (!found) {
+      for (var pi = 0; pi < plots.length; pi++) {
+        var pl = plots[pi];
+        if (Math.hypot(p.x - pl.x, p.z - pl.z) < 2.6) {
+          if (pl.state === 'ready') {
+            found = {
+              label: '🌾 Hasat Et (+10 ⭐) [E]',
+              run: (function (plot) {
+                return function () {
+                  plot.state = 'empty'; plot.watered = false; plot.growT = 0;
+                  plot.cropGrp.visible = false; plot.bed.material = soilMat;
+                  state.wheat += 1; saveState();
+                  var pts = 10 + (getJobLevel('farmer') - 1);
+                  giveStars(pts); sfx('coin'); addJobXP('farmer', 12, 'Çiftçi');
+                  notify('🌾 Buğday hasat edildi! +' + pts + ' ⭐');
+                };
+              })(pl)
+            };
+          } else if (pl.state === 'growing' && !pl.watered) {
+            found = {
+              label: '💧 Ekinleri Sula (Hızlanır) [E]',
+              run: (function (plot) {
+                return function () {
+                  plot.watered = true; plot.bed.material = wetSoilMat;
+                  sfx('click'); notify('💧 Ekinler sulandı, hızlı büyüyor!');
+                };
+              })(pl)
+            };
+          } else if (pl.state === 'empty') {
+            found = {
+              label: '🌱 Tohum Ek [E]',
+              run: (function (plot) {
+                return function () {
+                  plot.state = 'growing'; plot.watered = false; plot.growT = 0;
+                  plot.bed.material = soilMat;
+                  plot.stalks.forEach(function (st) { st.material = wheatGreen; });
+                  plot.cropGrp.scale.set(1, 0.25, 1); plot.cropGrp.visible = true;
+                  sfx('click'); notify('🌱 Tohum ekildi! Sulayarak hızlandırabilirsin.');
+                };
+              })(pl)
+            };
+          }
+          if (found) break;
+        }
+      }
+    }
+
+    if (!found) {
+      for (var fi = 0; fi < forages.length; fi++) {
+        var fg = forages[fi];
+        if (fg.grp.visible && Math.hypot(p.x - fg.x, p.z - fg.z) < 2.6) {
+          found = {
+            label: (fg.isBerry ? '🫐 Böğürtlen Topla (+6 ⭐)' : '🍄 Mantar Topla (+6 ⭐)') + ' [E]',
+            run: (function (item) {
+              return function () {
+                item.respawnAt = Date.now() + 16000; item.grp.visible = false;
+                state.mushroom += 1; saveState();
+                var pts = 6 + (getJobLevel('hunter') - 1);
+                giveStars(pts); sfx('coin'); addJobXP('hunter', 8, 'Avcı');
+                notify((item.isBerry ? '🫐 Böğürtlen' : '🍄 Mantar') + ' toplandı! +' + pts + ' ⭐');
+              };
+            })(fg)
+          };
+          break;
+        }
+      }
+    }
+
+    if (!found && Math.hypot(p.x - targetX, p.z - targetZ) < 8.5 && p.z > targetZ + 1.2) {
+      found = { label: '🎯 Hedefe Ok At (+7/+12 ⭐) [E]', run: shootArrow };
+    }
+
+    if (!found) {
+      for (var ti = 0; ti < trees.length; ti++) {
+        var tr = trees[ti];
+        if (tr.state === 'alive' && Math.hypot(p.x - tr.x, p.z - tr.z) < 3.4) {
+          var maxH = getMaxHits();
+          if (tr.hp > maxH) tr.hp = maxH;
+          found = {
+            label: '🪓 Ağacı Kes (' + tr.hp + '/' + maxH + ') [E]',
+            run: (function (tree) {
+              return function () {
+                tree.hp -= 1; tree.shake = 0.25;
+                spawnWoodChips(tree.x, tree.z); sfx('click');
+                if (tree.hp <= 0) {
+                  tree.state = 'falling'; tree.fallT = 0;
+                  state.wood += 1; saveState();
+                  var pts = 8 + (getJobLevel('hunter') - 1);
+                  giveStars(pts); sfx('coin'); addJobXP('hunter', 12, 'Avcı');
+                  notify('🪵 Ağaç devrildi! +1 Odun, +' + pts + ' ⭐');
+                }
+              };
+            })(tr)
+          };
+          break;
+        }
+      }
+    }
+
+    if (found) {
+      activeActionFn = found.run;
+      jobBtn.textContent = found.label;
+      jobBtn.style.display = 'block';
+    } else {
+      activeActionFn = null;
+      jobBtn.style.display = 'none';
+    }
+  }
+  tickForestJobs();
+})();
+    </script>
 </body>
 </html>
