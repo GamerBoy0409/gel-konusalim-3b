@@ -4441,8 +4441,8 @@ initWorld(); initControls();
   var darkMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.75 });
 
   // --- 1) AVCI ORMANI ---
-  var FOREST_CX = -42;
-  var FOREST_CZ = -28;
+  var FOREST_CX = 0;
+var FOREST_CZ = -78;
   var forestFloor = new THREE.Mesh(
     new THREE.CircleGeometry(21, 28),
     new THREE.MeshStandardMaterial({ color: 0x166534, roughness: 0.95 })
@@ -4757,7 +4757,7 @@ initWorld(); initControls();
     {
       name: 'Avcı Kaya', tag: '🏹 Avcı Kaya', color: '#4ade80',
       tunic: 0x15803d, pants: 0x422006, hat: 0x166534, prop: 'bow', speed: 1.9,
-      waypoints: [[-47, -24], [-36, -24], [-36, -33], [-48, -32], [-40, -20]],
+      waypoints: [[-6, -72], [6, -72], [7, -82], [-7, -82], [0, -68]],
       msgs: [
         'Ormanda çamlar bugün mis gibi kokuyor, odun toplayan var mı?',
         'Avcı hedef tahtasında bugün kim tam isabet vuracak bakalım?',
@@ -4779,7 +4779,7 @@ initWorld(); initControls();
     {
       name: 'Çiftçi Ayşe', tag: '🌾 Çiftçi Ayşe', color: '#fde047',
       tunic: 0x0284c7, pants: 0x1e3a8a, hat: 0xfacc15, prop: 'straw', speed: 1.7,
-      waypoints: [[28, -21], [39, -21], [39, -15], [28, -15], [34, -11]],
+      waypoints: [[3, -64], [3, -44], [-3, -24], [-3, -46], [2, -62]],
       msgs: [
         'Tarladaki buğdayları sulayan hasatta hiç beklemiyor, buyurun!',
         'Ekinler altın sarısına dönünce hasat etmeyi unutmayın.',
@@ -5445,5 +5445,426 @@ initWorld(); initControls();
   tickForestJobs();
 })();
     </script>
+  <script>
+// === HARİTA GENİŞLETME + ORMAN YOLU + GÖRÜNÜR 3B LUNAPARK ===
+(function () {
+  if (window.__gkMapLunaAdded) return;
+  if (typeof THREE === 'undefined' || typeof scene === 'undefined' || !scene) return;
+  window.__gkMapLunaAdded = true;
+
+  function getMe() {
+    if (typeof me !== 'undefined' && me && typeof me.x === 'number' && typeof me.z === 'number') return me;
+    return null;
+  }
+  function isInAuth() {
+    var el = document.getElementById('auth');
+    return el && el.style.display !== 'none';
+  }
+  function notify(txt) {
+    if (typeof showToast === 'function') showToast(txt);
+  }
+  function sfx(name) {
+    if (typeof playSfx === 'function') {
+      try { playSfx(name); } catch (e) {}
+    }
+  }
+  function rrPath(ctx, x, y, w, h, r) {
+    ctx.beginPath();
+    ctx.moveTo(x + r, y);
+    ctx.lineTo(x + w - r, y);
+    ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+    ctx.lineTo(x + w, y + h - r);
+    ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+    ctx.lineTo(x + r, y + h);
+    ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+    ctx.lineTo(x, y + r);
+    ctx.quadraticCurveTo(x, y, x + r, y);
+    ctx.closePath();
+  }
+  function makeDoubleSign(line1, line2, bg, fg, w, h) {
+    var c = document.createElement('canvas');
+    c.width = 512;
+    c.height = 160;
+    var ctx = c.getContext('2d');
+    ctx.fillStyle = bg;
+    rrPath(ctx, 6, 6, 500, 148, 22);
+    ctx.fill();
+    ctx.strokeStyle = fg;
+    ctx.lineWidth = 8;
+    ctx.stroke();
+    ctx.fillStyle = fg;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    if (line2) {
+      ctx.font = 'bold 42px sans-serif';
+      ctx.fillText(line1, 256, 56);
+      ctx.font = 'bold 34px sans-serif';
+      ctx.fillText(line2, 256, 110);
+    } else {
+      ctx.font = 'bold 52px sans-serif';
+      ctx.fillText(line1, 256, 82);
+    }
+    var tex = new THREE.CanvasTexture(c);
+    var mat = new THREE.MeshBasicMaterial({ map: tex });
+    var grp = new THREE.Group();
+    var front = new THREE.Mesh(new THREE.PlaneGeometry(w, h), mat);
+    front.position.z = 0.08;
+    var back = new THREE.Mesh(new THREE.PlaneGeometry(w, h), mat);
+    back.position.z = -0.08;
+    back.rotation.y = Math.PI;
+    grp.add(front, back);
+    return grp;
+  }
+
+  // --- 1) HARİTA ZEMİNİNİ BÜYÜT (Denizin üzerine taşmaz, Z <= 71) ---
+  var extGrass = new THREE.Mesh(
+    new THREE.PlaneGeometry(240, 191),
+    new THREE.MeshStandardMaterial({ color: 0x22a152, roughness: 0.95 })
+  );
+  extGrass.rotation.x = -Math.PI / 2;
+  extGrass.position.set(0, -0.04, -24.5); // -120..+71
+  scene.add(extGrass);
+
+  // Yolun sonundaki ormanın arkasını dolduran sınır çam ağaçları
+  var borderTrunkMat = new THREE.MeshStandardMaterial({ color: 0x5c2d0c, roughness: 0.9 });
+  var borderLeafMat = new THREE.MeshStandardMaterial({ color: 0x14532d, roughness: 0.85 });
+  var borderCoords = [
+    [-26, -98], [-18, -104], [-9, -106], [0, -108], [9, -106], [18, -104], [26, -98],
+    [-34, -88], [34, -88], [-32, -74], [32, -74]
+  ];
+  borderCoords.forEach(function (bc) {
+    var tg = new THREE.Group();
+    tg.position.set(bc[0], 0, bc[1]);
+    var tr = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.55, 3.0, 7), borderTrunkMat);
+    tr.position.y = 1.5;
+    var c1 = new THREE.Mesh(new THREE.ConeGeometry(2.6, 4.2, 7), borderLeafMat);
+    c1.position.y = 4.2;
+    var c2 = new THREE.Mesh(new THREE.ConeGeometry(1.9, 3.4, 7), borderLeafMat);
+    c2.position.y = 6.6;
+    tg.add(tr, c1, c2);
+    scene.add(tg);
+  });
+
+  // --- 2) YOLUN SONUNDAKİ AVCI ORMANINA GİDEN DÜZ YOL (Z: -12 -> -64.5) ---
+  var asphaltMat = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.88 });
+  var curbMat = new THREE.MeshStandardMaterial({ color: 0x94a3b8, roughness: 0.85 });
+  var dashMat = new THREE.MeshBasicMaterial({ color: 0xfef08a });
+  var poleMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.55, metalness: 0.35 });
+  var lampGlowMat = new THREE.MeshBasicMaterial({ color: 0xfde047 });
+
+  var roadLen = 52.5;
+  var roadMidZ = -38.25;
+  var forestRoad = new THREE.Mesh(new THREE.BoxGeometry(10, 0.04, roadLen), asphaltMat);
+  forestRoad.position.set(0, 0.028, roadMidZ);
+  scene.add(forestRoad);
+
+  [-5.7, 5.7].forEach(function (sx) {
+    var curb = new THREE.Mesh(new THREE.BoxGeometry(1.4, 0.06, roadLen), curbMat);
+    curb.position.set(sx, 0.032, roadMidZ);
+    scene.add(curb);
+  });
+
+  for (var dz = -15; dz >= -62; dz -= 5.2) {
+    var dash = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.02, 2.4), dashMat);
+    dash.position.set(0, 0.052, dz);
+    scene.add(dash);
+  }
+
+  // Orman yolu boyunca sokak lambaları
+  [-20, -34, -48, -60].forEach(function (lz) {
+    [-6.3, 6.3].forEach(function (lx) {
+      var lg = new THREE.Group();
+      lg.position.set(lx, 0, lz);
+      var post = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.13, 4.4, 7), poleMat);
+      post.position.y = 2.2;
+      var arm = new THREE.Mesh(new THREE.BoxGeometry(0.75, 0.1, 0.1), poleMat);
+      arm.position.set(lx > 0 ? -0.35 : 0.35, 4.35, 0);
+      var bulb = new THREE.Mesh(new THREE.SphereGeometry(0.22, 8, 8), lampGlowMat);
+      bulb.position.set(lx > 0 ? -0.7 : 0.7, 4.2, 0);
+      lg.add(post, arm, bulb);
+      scene.add(lg);
+    });
+  });
+
+  // Ana meydanda yön tabelası (Orman + Lunapark)
+  var dirGrp = new THREE.Group();
+  dirGrp.position.set(7.5, 0, -10.5);
+  var dirPost = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.16, 4.2, 8), poleMat);
+  dirPost.position.y = 2.1;
+  var dirBoard = makeDoubleSign('⬆️ AVCI ORMANI (YOL SONU)', '➡️ LUNAPARK', '#0f172a', '#fde047', 4.6, 1.35);
+  dirBoard.position.y = 3.9;
+  dirGrp.add(dirPost, dirBoard);
+  scene.add(dirGrp);
+
+  // --- 3) GÖRÜNÜR 3B LUNAPARK (X: 36, Z: 26 — ana yolun sağında) ---
+  var LUNA_X = 36;
+  var LUNA_Z = 26;
+
+  // Ana yoldan Lunapark girişine bağlanan renkli yürüyüş yolu
+  var lunaPath = new THREE.Mesh(new THREE.BoxGeometry(20.5, 0.04, 6), asphaltMat);
+  lunaPath.position.set(15.25, 0.022, LUNA_Z);
+  scene.add(lunaPath);
+  [-3.2, 3.2].forEach(function (pz) {
+    var trim = new THREE.Mesh(new THREE.BoxGeometry(20.5, 0.05, 0.35), new THREE.MeshBasicMaterial({ color: 0xf472b6 }));
+    trim.position.set(15.25, 0.032, LUNA_Z + pz);
+    scene.add(trim);
+  });
+
+  // Lunapark zemini
+  var lunaFloor = new THREE.Mesh(
+    new THREE.BoxGeometry(22, 0.06, 24),
+    new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.78 })
+  );
+  lunaFloor.position.set(LUNA_X, 0.02, LUNA_Z);
+  scene.add(lunaFloor);
+
+  // Işıklı Giriş Kemeri (ana yola bakar: -X)
+  var gateGrp = new THREE.Group();
+  gateGrp.position.set(25.4, 0, LUNA_Z);
+  gateGrp.rotation.y = -Math.PI / 2;
+  var gatePink = new THREE.MeshStandardMaterial({ color: 0xdb2777, roughness: 0.4 });
+  var gPostL = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.34, 5.2, 10), gatePink);
+  gPostL.position.set(-3.2, 2.6, 0);
+  var gPostR = gPostL.clone();
+  gPostR.position.x = 3.2;
+  var gBeam = new THREE.Mesh(new THREE.BoxGeometry(7.2, 0.45, 0.45), new THREE.MeshBasicMaterial({ color: 0xfacc15 }));
+  gBeam.position.set(0, 5.2, 0);
+  var gBoard = makeDoubleSign('🎡 LUNAPARK', 'Dönme Dolap • Atlıkarınca', '#831843', '#fef08a', 6.4, 1.8);
+  gBoard.position.set(0, 6.2, 0);
+  gateGrp.add(gPostL, gPostR, gBeam, gBoard);
+  scene.add(gateGrp);
+
+  // --- DEV DÖNME DOLAP (Ana yoldan ve sahilden net görünür) ---
+  var WHEEL_X = 39;
+  var WHEEL_Z = 21.5;
+  var WHEEL_R = 6.8;
+  var ferrisGrp = new THREE.Group();
+  ferrisGrp.position.set(WHEEL_X, 0, WHEEL_Z);
+  ferrisGrp.rotation.y = Math.PI / 2; // Disk ana yola (-X) bakar!
+
+  var whiteMetal = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.35, metalness: 0.35 });
+  var cyanMetal = new THREE.MeshStandardMaterial({ color: 0x06b6d4, roughness: 0.35, metalness: 0.3 });
+
+  // A-şeklinde ayaklar
+  var legLen = Math.hypot(4.5, 9.5);
+  var legAng = Math.atan2(4.5, 9.5);
+  [-1.6, 1.6].forEach(function (lz) {
+    var lLeft = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.24, legLen, 8), whiteMetal);
+    lLeft.position.set(-2.25, 4.75, lz);
+    lLeft.rotation.z = -legAng;
+    var lRight = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.24, legLen, 8), whiteMetal);
+    lRight.position.set(2.25, 4.75, lz);
+    lRight.rotation.z = legAng;
+    ferrisGrp.add(lLeft, lRight);
+  });
+
+  var wheelGrp = new THREE.Group();
+  wheelGrp.position.set(0, 9.5, 0);
+
+  var hub = new THREE.Mesh(new THREE.CylinderGeometry(0.65, 0.65, 3.6, 12), cyanMetal);
+  hub.rotation.x = Math.PI / 2;
+  wheelGrp.add(hub);
+
+  [-1.1, 1.1].forEach(function (rz) {
+    var rim = new THREE.Mesh(new THREE.TorusGeometry(WHEEL_R, 0.16, 8, 28), whiteMetal);
+    rim.position.z = rz;
+    wheelGrp.add(rim);
+    for (var si = 0; si < 4; si++) {
+      var spoke = new THREE.Mesh(new THREE.BoxGeometry(WHEEL_R * 2, 0.14, 0.14), cyanMetal);
+      spoke.position.z = rz;
+      spoke.rotation.z = si * (Math.PI / 4);
+      wheelGrp.add(spoke);
+    }
+  });
+
+  // Çevredeki parlak neon ampuller
+  var bulbCols = [0xfde047, 0xf472b6, 0x38bdf8, 0x4ade80];
+  for (var bi = 0; bi < 16; bi++) {
+    var ba = bi * (Math.PI * 2 / 16);
+    var bMat = new THREE.MeshBasicMaterial({ color: bulbCols[bi % bulbCols.length] });
+    var bF = new THREE.Mesh(new THREE.SphereGeometry(0.22, 6, 6), bMat);
+    bF.position.set(Math.cos(ba) * WHEEL_R, Math.sin(ba) * WHEEL_R, 1.28);
+    var bB = bF.clone();
+    bB.position.z = -1.28;
+    wheelGrp.add(bF, bB);
+  }
+
+  // 8 renkli kabin (dönerken dik kalır)
+  var cabinCols = [0xef4444, 0x3b82f6, 0xfacc15, 0x10b981, 0xec4899, 0x8b5cf6, 0xf97316, 0x06b6d4];
+  var cabinPivots = [];
+  for (var ci = 0; ci < 8; ci++) {
+    var ca = ci * (Math.PI * 2 / 8);
+    var cp = new THREE.Group();
+    cp.position.set(Math.cos(ca) * WHEEL_R, Math.sin(ca) * WHEEL_R, 0);
+    var bar = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 2.25, 6), whiteMetal);
+    bar.rotation.x = Math.PI / 2;
+    var rod = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.65, 6), whiteMetal);
+    rod.position.y = -0.32;
+    var cabMat = new THREE.MeshStandardMaterial({ color: cabinCols[ci], roughness: 0.45 });
+    var body = new THREE.Mesh(new THREE.BoxGeometry(1.25, 0.9, 1.4), cabMat);
+    body.position.y = -1.05;
+    var roof = new THREE.Mesh(new THREE.BoxGeometry(1.42, 0.14, 1.56), whiteMetal);
+    roof.position.y = -0.58;
+    cp.add(bar, rod, body, roof);
+    wheelGrp.add(cp);
+    cabinPivots.push(cp);
+  }
+
+  ferrisGrp.add(wheelGrp);
+  scene.add(ferrisGrp);
+
+  var lunaLight = new THREE.PointLight(0xf472b6, 1.1, 28);
+  lunaLight.position.set(29, 8.5, LUNA_Z);
+  scene.add(lunaLight);
+
+  // --- IŞIKLI ATLIKARINCA ---
+  var carGrp = new THREE.Group();
+  carGrp.position.set(35, 0, 32.5);
+  var carBase = new THREE.Mesh(
+    new THREE.CylinderGeometry(4.0, 4.3, 0.42, 18),
+    new THREE.MeshStandardMaterial({ color: 0xbe123c, roughness: 0.5 })
+  );
+  carBase.position.y = 0.21;
+  carGrp.add(carBase);
+
+  var carSpin = new THREE.Group();
+  var cCol = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.48, 3.8, 12), new THREE.MeshStandardMaterial({ color: 0xfacc15, metalness: 0.4, roughness: 0.3 }));
+  cCol.position.y = 2.1;
+
+  // Çizgili çadır tavan
+  var tc = document.createElement('canvas');
+  tc.width = 256; tc.height = 64;
+  var tctx = tc.getContext('2d');
+  for (var st = 0; st < 8; st++) {
+    tctx.fillStyle = st % 2 === 0 ? '#ef4444' : '#ffffff';
+    tctx.fillRect(st * 32, 0, 32, 64);
+  }
+  var cRoof = new THREE.Mesh(
+    new THREE.ConeGeometry(4.4, 2.2, 16),
+    new THREE.MeshStandardMaterial({ map: new THREE.CanvasTexture(tc), roughness: 0.5 })
+  );
+  cRoof.position.y = 4.9;
+  var cTopBall = new THREE.Mesh(new THREE.SphereGeometry(0.32, 8, 8), lampGlowMat);
+  cTopBall.position.y = 6.1;
+  carSpin.add(cCol, cRoof, cTopBall);
+
+  var horses = [];
+  for (var hi = 0; hi < 6; hi++) {
+    var ha = hi * (Math.PI * 2 / 6);
+    var hx = Math.cos(ha) * 2.85;
+    var hz = Math.sin(ha) * 2.85;
+    var hpole = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.055, 3.6, 6), whiteMetal);
+    hpole.position.set(hx, 2.1, hz);
+    var hBody = new THREE.Mesh(
+      new THREE.BoxGeometry(0.55, 0.48, 1.15),
+      new THREE.MeshStandardMaterial({ color: cabinCols[hi], roughness: 0.45 })
+    );
+    hBody.position.set(hx, 1.5, hz);
+    hBody.rotation.y = -ha;
+    carSpin.add(hpole, hBody);
+    horses.push(hBody);
+  }
+  carGrp.add(carSpin);
+  scene.add(carGrp);
+
+  // Renkli balon standı
+  var balGrp = new THREE.Group();
+  balGrp.position.set(29.5, 0, 21);
+  var standPole = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.1, 1.8, 6), poleMat);
+  standPole.position.y = 0.9;
+  balGrp.add(standPole);
+  [[-0.45, 2.7, 0.1], [0.4, 2.9, -0.2], [0, 3.25, 0.2], [0.2, 2.5, 0.45]].forEach(function (bl, i) {
+    var sph = new THREE.Mesh(new THREE.SphereGeometry(0.36, 10, 10), new THREE.MeshBasicMaterial({ color: bulbCols[i] }));
+    sph.position.set(bl[0], bl[1], bl[2]);
+    balGrp.add(sph);
+  });
+  scene.add(balGrp);
+
+  // --- 4) SAĞ MENÜDE LUNAPARK IŞINLANMA & BİNİŞ BUTONU ---
+  var dock = document.querySelector('.quick-dock');
+  var oldLunaQ = document.getElementById('lunaQuickBtn');
+  if (oldLunaQ) oldLunaQ.remove();
+  var lunaQBtn = document.createElement('button');
+  lunaQBtn.type = 'button';
+  lunaQBtn.id = 'lunaQuickBtn';
+  lunaQBtn.className = 'qbtn qbtn-hi';
+  lunaQBtn.style.borderColor = '#f472b6';
+  lunaQBtn.textContent = '🎡 Lunapark';
+  lunaQBtn.onclick = function () {
+    var p = getMe();
+    if (p) { p.x = 21.5; p.z = LUNA_Z; notify('🎡 Lunaparka geldin!'); }
+  };
+  if (dock) {
+    dock.insertBefore(lunaQBtn, dock.firstChild);
+  } else {
+    lunaQBtn.style.cssText =
+      'position:fixed;bottom:62px;right:16px;z-index:55;padding:8px 12px;border-radius:12px;' +
+      'border:2px solid #f472b6;background:#0f172a;color:#fff;font-weight:bold;cursor:pointer;';
+    document.body.appendChild(lunaQBtn);
+  }
+
+  var rideCd = 0;
+  var oldAct = document.getElementById('lunaParkActionBtn');
+  if (oldAct) oldAct.remove();
+  var rideBtn = document.createElement('button');
+  rideBtn.type = 'button';
+  rideBtn.id = 'lunaParkActionBtn';
+  rideBtn.textContent = '🎡 Dönme Dolaba Bin (+5 ⭐) [E]';
+  rideBtn.style.cssText =
+    'position:fixed;top:128px;left:50%;transform:translateX(-50%);z-index:47;display:none;' +
+    'padding:9px 15px;border-radius:14px;border:2px solid #fde047;' +
+    'background:linear-gradient(90deg,#be185d,#7c3aed);color:#fff;font-weight:bold;' +
+    'font-size:12px;box-shadow:0 6px 16px rgba(0,0,0,.48);cursor:pointer;';
+
+  function rideLuna() {
+    var now = Date.now();
+    if (now < rideCd) {
+      notify('⏳ Birazdan tekrar binebilirsin (' + Math.ceil((rideCd - now) / 1000) + ' sn)');
+      return;
+    }
+    rideCd = now + 20000;
+    if (typeof addStars === 'function') addStars(5);
+    sfx('coin');
+    if (typeof triggerEmote === 'function') triggerEmote('🎡 Dönme dolapta eğleniyor!');
+    notify('🎡 Şehir yukarıdan harika görünüyor! (+5 ⭐)');
+  }
+  rideBtn.onclick = rideLuna;
+  document.body.appendChild(rideBtn);
+
+  window.addEventListener('keydown', function (e) {
+    if (rideBtn.style.display !== 'block' || e.repeat || isInAuth()) return;
+    var ae = document.activeElement;
+    if (ae && (ae.tagName === 'INPUT' || ae.tagName === 'TEXTAREA' || ae.tagName === 'SELECT')) return;
+    if (e.key === 'e' || e.key === 'E') rideLuna();
+  });
+
+  // --- 5) ANİMASYON DÖNGÜSÜ ---
+  function animateMapLuna() {
+    requestAnimationFrame(animateMapLuna);
+    var t = Date.now() * 0.001;
+
+    wheelGrp.rotation.z = t * 0.34;
+    for (var i = 0; i < cabinPivots.length; i++) {
+      cabinPivots[i].rotation.z = -wheelGrp.rotation.z;
+    }
+
+    carSpin.rotation.y = t * 0.68;
+    for (var j = 0; j < horses.length; j++) {
+      horses[j].position.y = 1.48 + Math.sin(t * 2.6 + j * 1.05) * 0.36;
+    }
+
+    var p = getMe();
+    var near = !isInAuth() && p && Math.hypot(p.x - 32.5, p.z - 25.5) < 9.5;
+    if (near) {
+      var left = Math.ceil((rideCd - Date.now()) / 1000);
+      rideBtn.textContent = left > 0 ? '⏳ Dönme Dolap (' + left + ' sn)' : '🎡 Dönme Dolaba Bin (+5 ⭐) [E]';
+      rideBtn.style.display = 'block';
+    } else {
+      rideBtn.style.display = 'none';
+    }
+  }
+  animateMapLuna();
+})();
+      </script>
 </body>
 </html>
